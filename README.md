@@ -34,7 +34,7 @@ with what its own Markdown renderer shows.
 
 `markdown-toolbar-actions/bundle` is the library in one script with no imports, for hosts without Node, such as a .NET
 application with a JavaScript interpreter. It defines the global `MarkdownActions`, with the same `press`, `buttons` and
-`readEmphasis`. It ends with the licences of the packages it includes.
+`readEmphasis`. It ends with the library's own MIT licence, then the licences of the packages it includes.
 
 ### Shared cases
 
