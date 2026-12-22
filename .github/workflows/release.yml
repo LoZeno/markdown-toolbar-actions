@@ -1,6 +1,7 @@
 name: Release
 
-# Publishes a version to npm when its tag, such as v0.1.0, is pushed. Needs the NPM_TOKEN repository secret.
+# Publishes a version to npm when its tag, such as v0.1.0, is pushed. It uses npm trusted publishing (OIDC), so no
+# token is stored: the package's npm settings name this repository and this workflow file, release.yml.
 on:
   push:
     tags: ['v*.*.*']
@@ -31,6 +32,6 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json version $version." >&2
             exit 1
           fi
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm --version
       - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

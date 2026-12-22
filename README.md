@@ -140,7 +140,9 @@ some of which cannot be marked.
 
 1. Raise `version` in `package.json` and commit it on `main`.
 2. Push the tag `v<version>`, such as `v0.1.0`.
-3. The Release workflow runs the checks and publishes the package to npm with the `NPM_TOKEN` repository secret.
+3. The Release workflow runs the checks and publishes the package to npm with
+   [trusted publishing](https://docs.npmjs.com/trusted-publishers): no token is stored. The package's settings on npm
+   name the `LoZeno/markdown-toolbar-actions` repository and the `release.yml` workflow.
 
 ## Licence
 
