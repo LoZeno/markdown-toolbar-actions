@@ -1,3 +1,3 @@
-export { buttons, press, type Button } from './press';
-export { readEmphasis, type EmphasisReading } from './emphasisReading';
-export type { TextSelection } from './textSelection';
+export { buttons, press, type Button } from './press.js';
+export { readEmphasis, type EmphasisReading } from './emphasisReading.js';
+export type { TextSelection } from './textSelection.js';

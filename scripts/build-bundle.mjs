@@ -8,7 +8,7 @@ import { build } from 'esbuild';
 const libraryDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 const bundlePath = join(libraryDirectory, 'bundle', 'markdown-actions.js');
 const banner =
-  '// Built from MarkdownActions/src by `npm run bundle`; do not edit. It defines the global `MarkdownActions`.';
+  '// markdown-toolbar-actions, MIT licence. Built from src by `npm run bundle`; do not edit. It defines the global `MarkdownActions`.';
 const packageDirectory = /^node_modules\/((?:@[^/]+\/)?[^/]+)\//;
 
 async function bundle() {

@@ -1,4 +1,4 @@
-import { marksOf, type Range } from './markdownTree';
+import { marksOf, type Range } from './markdownTree.js';
 
 /** The list, quote and heading markers at the start of a line, with the spaces around them. */
 const lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)]) )\s*)*/;

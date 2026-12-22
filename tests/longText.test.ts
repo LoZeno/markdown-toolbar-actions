@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { contentParser } from '../src/contentParser';
-import { press } from '../src/index';
+import { contentParser } from '../src/contentParser.js';
+import { press } from '../src/index.js';
 
 const hundredTimes = (lines: readonly string[]) =>
   Array.from({ length: 100 }, () => lines)

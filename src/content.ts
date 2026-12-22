@@ -1,4 +1,4 @@
-import { marksOf, type EmphasisPhrase, type NamedRange, type Range } from './markdownTree';
+import { marksOf, type EmphasisPhrase, type NamedRange, type Range } from './markdownTree.js';
 
 export type Marker = '*' | '**';
 

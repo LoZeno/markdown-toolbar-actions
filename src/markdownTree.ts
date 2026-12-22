@@ -1,5 +1,5 @@
 import type { SyntaxNode } from '@lezer/common';
-import { contentTree } from './contentTree';
+import { contentTree } from './contentTree.js';
 
 export interface Range {
   readonly start: number;

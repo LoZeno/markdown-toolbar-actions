@@ -1,5 +1,5 @@
-import type { Content, Marker, Spans, Unit, Units } from './content';
-import type { Range } from './markdownTree';
+import type { Content, Marker, Spans, Unit, Units } from './content.js';
+import type { Range } from './markdownTree.js';
 
 /** For each unit 1 when a span holds it, otherwise 0. */
 export function coverage(units: Units, spans: Spans): Uint8Array {

@@ -1,5 +1,5 @@
-import { startOfLine } from './lines';
-import { marksOf, type MarkdownMarks, type Range } from './markdownTree';
+import { startOfLine } from './lines.js';
+import { marksOf, type MarkdownMarks, type Range } from './markdownTree.js';
 
 /** A line that ends the paragraph before it, also inside a quote. */
 const blankLine = /^[\s>]*$/;

@@ -1,5 +1,5 @@
-import { startOfLine, wordLines } from './lines';
-import { marksOf, type NamedRange, type Range } from './markdownTree';
+import { startOfLine, wordLines } from './lines.js';
+import { marksOf, type NamedRange, type Range } from './markdownTree.js';
 import {
   columnIn,
   firstMarker,
@@ -9,8 +9,8 @@ import {
   markerWidth,
   widthOf,
   type MarkedLine,
-} from './markedLine';
-import type { TextSelection } from './textSelection';
+} from './markedLine.js';
+import type { TextSelection } from './textSelection.js';
 
 /** Markdown reads a marker after more spaces than this as code, or as words of the line above. */
 const widestIndent = 3;

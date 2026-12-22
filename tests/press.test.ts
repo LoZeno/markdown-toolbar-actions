@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buttons, press, readEmphasis, type Button } from '../src/index';
+import { buttons, press, readEmphasis, type Button } from '../src/index.js';
 
 describe('press', () => {
   it('keeps a selection past the end inside the text', () => {

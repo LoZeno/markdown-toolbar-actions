@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { press, type TextSelection } from '../src/index';
-import { marksOf } from '../src/markdownTree';
+import { press, type TextSelection } from '../src/index.js';
+import { marksOf } from '../src/markdownTree.js';
 
 type List = 'bulletedList' | 'numberedList';
 

@@ -1,7 +1,7 @@
-import { wrap } from './emphasis';
-import { prefixLines } from './linePrefixes';
-import { forgetMarks } from './markdownTree';
-import type { TextSelection } from './textSelection';
+import { wrap } from './emphasis.js';
+import { prefixLines } from './linePrefixes.js';
+import { forgetMarks } from './markdownTree.js';
+import type { TextSelection } from './textSelection.js';
 
 /** The buttons of the formatting toolbar. */
 export const buttons = ['bold', 'italic', 'heading', 'bulletedList', 'numberedList'] as const;

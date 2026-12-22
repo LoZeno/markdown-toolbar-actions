@@ -1,4 +1,4 @@
-import type { Range } from './markdownTree';
+import type { Range } from './markdownTree.js';
 
 const quoteMarker = /^[^\S\r\n]*> ?/;
 const spacesBefore = /^[^\S\r\n]*/;

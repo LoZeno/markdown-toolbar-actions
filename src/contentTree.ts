@@ -1,5 +1,5 @@
 import type { SyntaxNode, Tree } from '@lezer/common';
-import { contentParser } from './contentParser';
+import { contentParser } from './contentParser.js';
 
 /** A part of a text, as the parser gives it. */
 interface Part {

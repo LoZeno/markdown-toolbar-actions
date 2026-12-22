@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { lettersIn } from '../src/emphasisReading';
-import { press, type TextSelection } from '../src/index';
+import { lettersIn } from '../src/emphasisReading.js';
+import { press, type TextSelection } from '../src/index.js';
 
 type Style = 'bold' | 'italic';
 

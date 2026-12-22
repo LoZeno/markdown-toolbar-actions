@@ -8,9 +8,9 @@ import {
   type Typed,
   type Unit,
   type Units,
-} from './content';
-import { startOfLine, wordLines } from './lines';
-import { marksOf, type NamedRange, type Range } from './markdownTree';
+} from './content.js';
+import { startOfLine, wordLines } from './lines.js';
+import { marksOf, type NamedRange, type Range } from './markdownTree.js';
 import {
   coverage,
   isSolid,
@@ -21,9 +21,9 @@ import {
   without,
   withoutWords,
   withSpans,
-} from './phrases';
-import { paragraphAround, readingAround, readsAlone } from './paragraph';
-import type { TextSelection } from './textSelection';
+} from './phrases.js';
+import { paragraphAround, readingAround, readsAlone } from './paragraph.js';
+import type { TextSelection } from './textSelection.js';
 
 /**
  * Puts `marker` on both sides of the selected words, `**` for bold or `*` for italic, or takes it away when all of them

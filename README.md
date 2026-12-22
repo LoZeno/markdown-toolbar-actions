@@ -1,17 +1,24 @@
-# Markdown actions
+# markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading, Bulleted list and Numbered list. Give it a text, its
 selection and a button; it gives back the new text and the selection to show. It knows nothing about browsers, React or
-any other user interface.
+any other user interface, so any text box can use it.
 
-The web client of SciFiLarpNetwork uses it as a package, and the Management application runs the bundled file with
-[Jint](https://github.com/sebastienros/jint) ([SPEC-57](../docs/specifications/SPEC-57-shared-markdown-toolbar-library.md)).
-The folder uses nothing else from this repository, so it can move to its own repository later.
+It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
+instead of guessing with regular expressions. It started in
+[SciFiLarpNetwork](https://github.com/LoZeno/SciFiLarpNetwork), whose web client uses the package and whose .NET
+application runs the bundled file with [Jint](https://github.com/sebastienros/jint).
+
+## Install
+
+```sh
+npm install markdown-toolbar-actions
+```
 
 ## Use
 
 ```ts
-import { press } from '@scifilarpnetwork/markdown-actions';
+import { press } from 'markdown-toolbar-actions';
 
 press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 // { text: 'Owes **me** 200', start: 7, end: 9 }
@@ -20,37 +27,122 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 `buttons` lists the button names: `bold`, `italic`, `heading`, `bulletedList` and `numberedList`. A selection may be
 given backwards or past the end of the text.
 
-Every button toggles: pressed again on the selection it returns, it takes its own marks away. Each line or paragraph is
-marked by itself, and pictures alone on their line, dividers and code blocks are left alone. The marks already in the
-text are found with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser, so new marks nest inside
-or around them instead of crossing them. When no asterisks can show what a press asks for, as with Italic on
-`2*50 credits`, the text stays as it is; with several lines selected, only those lines do. With only a caret the marks
-are checked with something typed there. Beside asterisks that are text, as in `2*3`, a second press at a caret can still
-pair an empty mark with one of them.
-
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
 
 ### Bundled file
 
-`bundle/markdown-actions.js` is the library in one script with no imports. It defines the global `MarkdownActions`, with
-the same `press`, `buttons` and `readEmphasis`. It ends with the licences of the packages it includes. It is committed so that hosts without Node, such as a .NET application, can embed it.
+`markdown-toolbar-actions/bundle` is the library in one script with no imports, for hosts without Node, such as a .NET
+application with a JavaScript interpreter. It defines the global `MarkdownActions`, with the same `press`, `buttons` and
+`readEmphasis`. It ends with the licences of the packages it includes.
+
+### Shared cases
+
+`markdown-toolbar-actions/cases.json` holds every toolbar case: a text, a selection, a button, how many presses, and the
+expected text and selection. Cases marked `wellFormed` are also read back with the parser: the selected letters must gain
+the button's style and no other letter may change. A host can run the same file against the bundled file to prove its
+wiring.
+
+## Rules
+
+- Every button toggles: pressed again on the selection it returns, it takes its own marks away. Pressing the other list
+  button, or Heading on a list, replaces the marker.
+- A list marker goes after the spaces before a line, so a nested item stays nested, and each nested list has its own
+  numbers. When a marker becomes wider or narrower, as from `- ` to `1. `, the lines that its item holds move with it,
+  also those that are not selected. A Heading marker goes before spaces that would make its line code.
+- Each line or paragraph is marked by itself. Pictures alone on their line, dividers and code blocks are left alone.
+- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
+  a link's address. With several lines selected, only the lines where that happens stay as they are.
+- An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
+  on `200 credits*.` gives `**200 credits***.`.
+- Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
+  before a link into the link's text marks the word and the part of the text apart.
+- With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and
+  a second press joins it again.
+- Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
+  go (Italic twice on `Zed *pays*` gives `Zed pays`), and that a list line can come back with fewer spaces before it.
+
+### What the parser finds
+
+`@lezer/markdown` finds the bold and italic phrases written with asterisks; code blocks, dividers and the underlines of
+headings; the closing `##` of a heading such as `## Title ##`; pictures; inline code, characters after a backslash and
+entities such as `&amp;`, which the toolbar never splits; and everything else, such as links and phrases with
+underscores.
+
+HTML is turned off in the parser, so Bold and Italic work beside a tag; web and mail addresses in angle brackets stay
+links. A line such as `[Kira]: Yes.` is text unless a picture or a `[text][Kira]` link uses its label. Brackets without
+an address, as in `[OOC: late]`, are text too.
+
+For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then
+reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the
+text changed, the press leaves the text, or the lines where that happens, as it was.
+
+With only a caret, empty asterisks count as marks only once something is typed between them. So the library puts a
+letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there would move a
+style from one word to another, nobody can tell which reading is meant, and the text stays as it is.
+
+Regular expressions still read what the parser gives no node for: the heading, list and quote markers at the start of a
+line, and the asterisks and spaces right beside a caret. A case where they disagree with the parser is a bug, fixed with
+a new case.
+
+## Known limits
+
+### Lines that a list item held, when it loses its marker
+
+Taking away the marker of an item, or making the item a heading, leaves the lines it held without an item. Those that
+start with four or more spaces are then read as code, although the writer pressed a button on another line:
+
+| Text, with the caret in `a`          | Button        | Result                                 |
+| ------------------------------------ | ------------- | -------------------------------------- |
+| `- a`, then `    - b`                | Heading       | `## a`, and `    - b` is shown as code |
+| `- a`, a blank line, then `    more` | Bulleted list | `a`, and `    more` is shown as code   |
+
+A fix could give such lines at most three spaces, as the library already does for the selected lines that lose their
+marker, and leave out lines that were code before the press. A line with fewer spaces no longer tells how many it had,
+so a second press may not give the original text back.
+
+### The others
+
+- In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
+  such a line makes the next one code.
+- Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
+  them.
+- Bold or Italic can do nothing when the selection starts or ends inside a word, or beside an emoji, and an asterisk that
+  is text stands close by, as with only `edits*,` selected in `credits*,`.
+- Bold or Italic on one of two styled words with nothing between them, as in `*Kira**Go*`, can do nothing.
+- A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The
+  same can happen around a single emoji or symbol between two bold or italic words.
+- With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a
+  second press does not always take the marks away.
+- In a list nested with tabs that has blank lines, two presses of a list button bring the nested items back at the top
+  level: the library counts a tab as one space when it keeps such an item from becoming code.
+- In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces,
+  and a third level comes back on the second.
+- When one item in the middle of a numbered list becomes a bullet, Markdown reads the next number as words of that
+  bullet, unless a blank line stands between them.
 
 ## Develop
 
 ```sh
 npm ci
-npm run check     # format, lint, types, tests with the 80% coverage gate, and the bundle check
+npm run check     # format, lint, types, tests with the 80% coverage gate, bundle check, build and package check
 npm run bundle    # rebuild bundle/markdown-actions.js after changing src
 ```
 
-CI fails when the committed bundle does not match `src`. The bundle includes the parser packages, so a dependency update, Dependabot's included, also needs `npm run bundle` and the rebuilt file committed with it.
+CI fails when the committed bundle does not match `src`. The bundle includes the parser packages, so a dependency update,
+Dependabot's included, also needs `npm run bundle` and the rebuilt file committed with it.
 
-## Tests
+`tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same as the
+`wellFormed` cases. The texts are the same in every run. `tests/longText.test.ts` presses Italic on hundreds of lines,
+some of which cannot be marked.
 
-`tests/cases.json` holds every toolbar case: a text, a selection, a button, how many presses, and the expected text and
-selection. Cases marked `wellFormed` are also read back with the parser: the selected letters must gain the button's style
-and no other letter may change. Hosts can run the same file against the bundle.
+## Release
 
-`tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same of each. The texts
-are the same in every run. `tests/longText.test.ts` presses Italic on hundreds of lines, some of which cannot be marked.
+1. Raise `version` in `package.json` and commit it on `main`.
+2. Push the tag `v<version>`, such as `v0.1.0`.
+3. The Release workflow runs the checks and publishes the package to npm with the `NPM_TOKEN` repository secret.
+
+## Licence
+
+[MIT](LICENSE). The bundled file includes `@lezer/markdown`, `@lezer/common` and `@lezer/highlight`, all MIT, and ends
+with their licences.

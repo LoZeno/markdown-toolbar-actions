@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentOf } from '../src/content';
-import { joinedWithAll, plansWith } from '../src/phrases';
+import { contentOf } from '../src/content.js';
+import { joinedWithAll, plansWith } from '../src/phrases.js';
 
 const spansOf = (count: number, first: number) =>
   Array.from({ length: count }, (_, index) => ({

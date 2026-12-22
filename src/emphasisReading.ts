@@ -1,4 +1,4 @@
-import { contentTree } from './contentTree';
+import { contentTree } from './contentTree.js';
 
 /** A letter or digit a reader sees, and whether it is shown bold and italic. */
 export interface StyledLetter {
