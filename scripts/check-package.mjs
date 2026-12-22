@@ -43,6 +43,14 @@ async function pressWithBundle() {
   return JSON.stringify(context.MarkdownActions.press('bold', sample));
 }
 
+async function bundleHoldsOwnLicence() {
+  const [script, licence] = await Promise.all([
+    readFile(join(libraryDirectory, 'bundle', 'markdown-actions.js'), 'utf8'),
+    readFile(join(libraryDirectory, 'LICENSE'), 'utf8'),
+  ]);
+  return script.includes(licence.trim());
+}
+
 const files = packedFiles();
 const problems = [
   ...requiredFiles
@@ -56,6 +64,8 @@ if ((await pressWithBuiltModule()) !== expected)
   problems.push('dist/index.js does not press Bold as expected');
 if ((await pressWithBundle()) !== expected)
   problems.push('the bundle does not press Bold as expected');
+if (!(await bundleHoldsOwnLicence()))
+  problems.push('the bundle lacks the full text of the library LICENSE');
 
 if (problems.length > 0) {
   error(problems.join('\n'));

@@ -29,22 +29,24 @@ async function bundle() {
   return result.outputFiles[0].text + (await licences(result.metafile));
 }
 
-/** The licence of every package the bundle includes, which their terms ask to ship with it. */
+async function notice(name, licencePath) {
+  const text = await readFile(licencePath, 'utf8');
+  return `${name}\n\n${text.trim()}`;
+}
+
+/** The library's own licence, then that of every package the bundle includes, as their terms ask. */
 async function licences(metafile) {
   const packages = [
     ...new Set(
       Object.keys(metafile.inputs).flatMap((input) => packageDirectory.exec(input)?.[1] ?? []),
     ),
   ].sort((one, another) => one.localeCompare(another, 'en'));
-  const notices = await Promise.all(
-    packages.map(async (name) => {
-      const text = await readFile(join(libraryDirectory, 'node_modules', name, 'LICENSE'), 'utf8');
-      return `${name}\n\n${text.trim()}`;
-    }),
+  const own = await notice('markdown-toolbar-actions', join(libraryDirectory, 'LICENSE'));
+  const thirdParty = await Promise.all(
+    packages.map((name) => notice(name, join(libraryDirectory, 'node_modules', name, 'LICENSE'))),
   );
-  return notices.length === 0
-    ? ''
-    : `/*\nThird-party licences\n\n${notices.join('\n\n---\n\n').replaceAll('*/', '* /')}\n*/\n`;
+  const sections = [own, ...thirdParty.map((text) => `Third-party licence: ${text}`)];
+  return `/*\nLicences\n\n${sections.join('\n\n---\n\n').replaceAll('*/', '* /')}\n*/\n`;
 }
 
 const built = await bundle();
