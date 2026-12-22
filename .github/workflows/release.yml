@@ -1,7 +1,8 @@
 name: Release
 
-# Publishes a version to npm when its tag, such as v0.1.0, is pushed. It uses npm trusted publishing (OIDC), so no
-# token is stored: the package's npm settings name this repository and this workflow file, release.yml.
+# Stages a version on npm when its tag, such as v0.1.0, is pushed. It uses npm trusted publishing (OIDC), so no
+# token is stored: the package's npm settings name this repository and this workflow file, release.yml. The trusted
+# publisher may only stage: a maintainer approves the staged version with two-factor authentication to publish it.
 on:
   push:
     tags: ['v*.*.*']
@@ -32,6 +33,6 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match package.json version $version." >&2
             exit 1
           fi
-      # Trusted publishing needs npm 11.5.1 or later.
+      # Trusted publishing needs npm 11.5.1 or later, and staging a newer one.
       - run: npm --version
-      - run: npm publish
+      - run: npm stage publish
