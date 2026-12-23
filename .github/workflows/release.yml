@@ -1,18 +1,47 @@
 name: Release
 
-# Stages a version on npm when its tag, such as v0.1.0, is pushed. It uses npm trusted publishing (OIDC), so no
-# token is stored: the package's npm settings name this repository and this workflow file, release.yml. The trusted
-# publisher may only stage: a maintainer approves the staged version with two-factor authentication to publish it.
+# Releases the version in package.json when a push to main carries a version that has no tag yet, which happens when a
+# pull request with a release label (see version-label.yml) is merged. It stages the version on npm with trusted
+# publishing (OIDC), so no token is stored: the package's npm settings name this repository and this workflow file,
+# release.yml. The trusted publisher may only stage: a maintainer approves the staged version with two-factor
+# authentication to publish it. A second job then tags the merge commit and creates the GitHub release, with the
+# package attached and notes from the merged pull requests.
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
 
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  version:
+    name: Find an unreleased version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      unreleased: ${{ steps.version.outputs.unreleased }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compare package.json with the tags
+        id: version
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already released."
+            echo "unreleased=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "unreleased=true" >> "$GITHUB_OUTPUT"
+          fi
+
   publish:
     name: Publish to npm
+    needs: version
+    if: needs.version.outputs.unreleased == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -26,13 +55,37 @@ jobs:
           registry-url: https://registry.npmjs.org
       - run: npm ci --ignore-scripts
       - run: npm run check
-      - name: Check that the tag matches the version
-        run: |
-          version="$(node -p "require('./package.json').version")"
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package.json version $version." >&2
-            exit 1
-          fi
       # Trusted publishing needs npm 11.5.1 or later, and staging a newer one.
       - run: npm --version
       - run: npm stage publish
+      # Packed again after staging so the release page carries the same files npm staged.
+      - name: Pack the staged files
+        run: npm pack --ignore-scripts
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: '*.tgz'
+          if-no-files-found: error
+
+  github-release:
+    name: Tag and create the GitHub release
+    needs: [version, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: package
+      # Creating the release creates the tag on the merge commit, so nothing is pushed to the repository.
+      - name: Create the release with the package attached
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          gh release create "v$VERSION" ./*.tgz \
+            --target "$GITHUB_SHA" \
+            --title "markdown-toolbar-actions $VERSION" \
+            --notes "On npm as [markdown-toolbar-actions@$VERSION](https://www.npmjs.com/package/markdown-toolbar-actions/v/$VERSION) once a maintainer approves the staged version." \
+            --generate-notes

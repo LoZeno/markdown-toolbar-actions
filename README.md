@@ -138,12 +138,16 @@ some of which cannot be marked.
 
 ## Release
 
-1. Raise `version` in `package.json` and commit it on `main`.
-2. Push the tag `v<version>`, such as `v0.1.0`.
-3. The Release workflow runs the checks and stages the version on npm with
-   [trusted publishing](https://docs.npmjs.com/trusted-publishers): no token is stored. The package's settings on npm
-   name the `LoZeno/markdown-toolbar-actions` repository and the `release.yml` workflow, and allow it only to stage.
-4. A maintainer approves the staged version with two-factor authentication, which publishes it:
+1. Put one label on the pull request: `release:patch`, `release:minor` or `release:major`. The Version label workflow
+   commits the next version, counted from `main`, to the pull request's branch and runs the checks on that commit.
+   If more than one is set, the largest wins. Removing the label puts `main`'s version back.
+2. Merge the pull request. The Release workflow sees a version in `package.json` that has no tag yet, runs the checks
+   and stages the version on npm with [trusted publishing](https://docs.npmjs.com/trusted-publishers): no token is
+   stored. The package's settings on npm name the `LoZeno/markdown-toolbar-actions` repository and the `release.yml`
+   workflow, and allow it only to stage. It then tags the merge commit `v<version>` and creates the
+   [GitHub release](https://github.com/LoZeno/markdown-toolbar-actions/releases), with the package file attached and
+   notes listing the merged pull requests.
+3. A maintainer approves the staged version with two-factor authentication, which publishes it:
    `npm stage list markdown-toolbar-actions`, then `npm stage approve <stage-id>`.
 
 ## Licence
