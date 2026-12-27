@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
-The actions of a Markdown formatting toolbar: Bold, Italic, Heading, Bulleted list and Numbered list. Give it a text, its
-selection and a button; it gives back the new text and the selection to show. It knows nothing about browsers, React or
-any other user interface, so any text box can use it.
+The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list and Numbered list.
+Give it a text, its selection and a button; it gives back the new text and the selection to show. It knows nothing about
+browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -24,8 +24,8 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 // { text: 'Owes **me** 200', start: 7, end: 9 }
 ```
 
-`buttons` lists the button names: `bold`, `italic`, `heading`, `bulletedList` and `numberedList`. A selection may be
-given backwards or past the end of the text.
+`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList` and
+`numberedList`. `heading` does the same as `heading2`. A selection may be given backwards or past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -46,7 +46,7 @@ wiring.
 ## Rules
 
 - Every button toggles: pressed again on the selection it returns, it takes its own marks away. Pressing the other list
-  button, or Heading on a list, replaces the marker.
+  button, another heading level, or Heading on a list, replaces the marker.
 - A list marker goes after the spaces before a line, so a nested item stays nested, and each nested list has its own
   numbers. When a marker becomes wider or narrower, as from `- ` to `1. `, the lines that its item holds move with it,
   also those that are not selected. A Heading marker goes before spaces that would make its line code.

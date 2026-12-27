@@ -5651,11 +5651,29 @@ var MarkdownActions = (() => {
   }
 
   // src/press.ts
-  var buttons = ["bold", "italic", "heading", "bulletedList", "numberedList"];
+  var buttons = [
+    "bold",
+    "italic",
+    "heading",
+    "heading1",
+    "heading2",
+    "heading3",
+    "heading4",
+    "heading5",
+    "heading6",
+    "bulletedList",
+    "numberedList"
+  ];
   var actions = {
     bold: (selection) => wrap(selection, "**"),
     italic: (selection) => wrap(selection, "*"),
-    heading: (selection) => prefixLines(selection, () => "## "),
+    heading: headingOf(2),
+    heading1: headingOf(1),
+    heading2: headingOf(2),
+    heading3: headingOf(3),
+    heading4: headingOf(4),
+    heading5: headingOf(5),
+    heading6: headingOf(6),
     bulletedList: (selection) => prefixLines(selection, () => "- "),
     numberedList: (selection) => prefixLines(selection, (position) => `${position}. `)
   };
@@ -5671,6 +5689,10 @@ var MarkdownActions = (() => {
     } finally {
       forgetMarks();
     }
+  }
+  function headingOf(level) {
+    const marker = `${"#".repeat(level)} `;
+    return (selection) => prefixLines(selection, () => marker);
   }
   function clamp2(position, length) {
     return Math.min(Math.max(position, 0), length);

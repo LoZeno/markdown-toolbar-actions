@@ -34,8 +34,20 @@ describe('press', () => {
     ]);
   });
 
-  it('lists the five toolbar buttons', () => {
-    expect(buttons).toEqual(['bold', 'italic', 'heading', 'bulletedList', 'numberedList']);
+  it('lists the toolbar buttons', () => {
+    expect(buttons).toEqual([
+      'bold',
+      'italic',
+      'heading',
+      'heading1',
+      'heading2',
+      'heading3',
+      'heading4',
+      'heading5',
+      'heading6',
+      'bulletedList',
+      'numberedList',
+    ]);
   });
 });
 
