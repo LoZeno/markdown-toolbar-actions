@@ -5644,11 +5644,11 @@ var MarkdownActions = (() => {
     if (line === void 0) {
       return { text, start, end };
     }
-    const { before, beforeWords, after, afterWords } = line;
+    const { before, beforeWords: beforeWords2, after, afterWords } = line;
     const position = start - before.start;
-    const isInWords = position >= beforeWords;
+    const isInWords = position >= beforeWords2;
     const inHead = prefix === null ? Math.min(position, afterWords) : afterWords;
-    const caret = after.start + (isInWords ? position - beforeWords + afterWords : inHead);
+    const caret = after.start + (isInWords ? position - beforeWords2 + afterWords : inHead);
     return { text, start: caret, end: caret };
   }
   function endOfLine2(text, position) {
@@ -5660,6 +5660,7 @@ var MarkdownActions = (() => {
   }
 
   // src/quotes.ts
+  var beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
   var spacesBefore2 = /^[^\S\r\n]*/;
   var widestGap2 = 4;
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
@@ -5667,22 +5668,27 @@ var MarkdownActions = (() => {
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
   var listNodes = /* @__PURE__ */ new Set(["BulletList", "OrderedList", "ListItem"]);
   function toggleQuote(selection) {
-    const { text, start, end } = selection;
-    const blocks = blocksOf(text);
-    const endsAfterLine = end > start && text[end - 1] === "\n";
-    const selected = wholeLines(text, { start, end: endsAfterLine ? end - 1 : end });
+    const { start, end } = selection;
+    const spaced = spacedText(selection.text);
+    const { text, blocks } = spaced;
+    const endsAfterLine = end > start && selection.text[end - 1] === "\n";
+    const selected = wholeLines(text, {
+      start: spacedPosition(selection.text, spaced, start),
+      end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end)
+    });
     const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
     const isLeft = (one) => leaves.length === 0 ? touches(one, selected) : leaves.every((leaf) => contains(one, leaf));
     const quote = blocks.quotes.filter(isLeft).at(-1);
     const range = wholeBlocks(text, blocks, selected, quote);
     if (quote === void 0) {
       const change = quotedLine(text, blocks, range, start === end && leaves.length === 0);
-      return changedText(selection, blocks, selected, range, change);
+      return changedText(selection, spaced, selected, range, change);
     }
     const first = quote.blocks.find((block) => touches(block, range));
-    const unquoted = (outdented) => changedText(selection, blocks, selected, range, unquotedLine(text, blocks, quote, outdented));
+    const unquoted = (outdented) => changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented));
     const result = unquoted();
-    const isInItemAbove = first !== void 0 && first.name !== "CodeBlock" && itemsFromAbove(result.text, blocksOf(result.text), range.start) > itemsFromAbove(text, blocks, range.start);
+    const after = spacedText(result.text);
+    const isInItemAbove = first !== void 0 && first.name !== "CodeBlock" && itemsFromAbove(after.text, after.blocks, range.start) > itemsFromAbove(text, blocks, range.start);
     if (!isInItemAbove) {
       return result;
     }
@@ -5691,6 +5697,65 @@ var MarkdownActions = (() => {
   function itemsFromAbove(text, { items }, lineStart) {
     const words = lineStart + text.slice(lineStart).search(/[^\s>]/);
     return items.filter(({ start, end }) => start < lineStart && words <= end).length;
+  }
+  function spacedText(original) {
+    const originalLines = original.split("\n");
+    const plainLines = originalLines.map((line) => spacedLine(line));
+    const plain = textOf(plainLines);
+    const blocks = blocksOf(plain);
+    if (plain === original) {
+      return { text: plain, blocks, lines: plainLines };
+    }
+    const columns = codeColumns(plain, blocks);
+    const lines = originalLines.map((line, index) => spacedLine(line, columns.get(index)));
+    const text = textOf(lines);
+    return { text, blocks: text === plain ? blocks : blocksOf(text), lines };
+  }
+  function textOf(lines) {
+    return lines.map(({ written: written2 }) => written2).join("\n");
+  }
+  function spacedLine(line, column = Infinity) {
+    const wordsStart = beforeWords.exec(line)?.[0].length ?? 0;
+    let head = "";
+    let oldHead = 0;
+    while (oldHead < wordsStart && head.length < column) {
+      const character = line.charAt(oldHead);
+      head += character === "	" ? " ".repeat(widthOf(character, head.length)) : character;
+      oldHead += 1;
+    }
+    return { written: head + line.slice(oldHead), head: head.length, oldHead };
+  }
+  function codeColumns(text, blocks) {
+    const lineNumbers = new Map(linesOf(text).map(({ start }, index) => [start, index]));
+    const columns = /* @__PURE__ */ new Map();
+    for (const code of blocks.codeBlocks) {
+      const depth = blocks.quotes.filter((quote) => contains(quote, code)).length;
+      const [firstLine, ...moreLines] = linesIn(text, code);
+      if (firstLine === void 0) {
+        continue;
+      }
+      const outerEnd = (line) => afterMark(text, line.start, marksIn(blocks, line)[depth - 1]);
+      const indent = code.start - outerEnd(firstLine);
+      columns.set(lineNumbers.get(firstLine.start) ?? 0, code.start - firstLine.start);
+      for (const line of moreLines) {
+        const start = outerEnd(line);
+        const spaces = spacesIn2(text.slice(start, line.end)).length;
+        columns.set(lineNumbers.get(line.start) ?? 0, start - line.start + Math.min(indent, spaces));
+      }
+    }
+    return columns;
+  }
+  function spacedPosition(original, spaced, position) {
+    const above = original.slice(0, position).split("\n");
+    const words = above.at(-1) ?? "";
+    const line = linesOf(spaced.text)[above.length - 1];
+    return (line?.start ?? 0) + spacedColumn(words, spaced.lines[above.length - 1]);
+  }
+  function spacedColumn(part, line) {
+    if (line === void 0 || part.length < line.oldHead) {
+      return widthOf(part);
+    }
+    return part.length - line.oldHead + line.head;
   }
   function isPartOfContainer(name2) {
     return containers.has(name2) || markers.has(name2);
@@ -5719,13 +5784,9 @@ var MarkdownActions = (() => {
     const leaves = [];
     const paragraphs = [];
     const quoteMarks = /* @__PURE__ */ new Map();
-    const markerEnds = /* @__PURE__ */ new Map();
+    const codeBlocks = [];
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
-        if (markers.has(name2)) {
-          const lineStart = startOfLine(text, from);
-          markerEnds.set(lineStart, [...markerEnds.get(lineStart) ?? [], to]);
-        }
         const range = { start: from, end: listNodes.has(name2) ? endOfWords(node) : to };
         if (name2 === "Blockquote") {
           quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
@@ -5740,6 +5801,9 @@ var MarkdownActions = (() => {
           quoteMarks.set(lineStart, [...quoteMarks.get(lineStart) ?? [], from]);
         } else if (!isPartOfContainer(name2) && containers.has(node.parent?.name ?? "")) {
           leaves.push(range);
+          if (name2 === "FencedCode" || name2 === "CodeBlock") {
+            codeBlocks.push(range);
+          }
           if (name2 === "Paragraph" || name2.startsWith("SetextHeading")) {
             paragraphs.push(range);
           }
@@ -5751,7 +5815,7 @@ var MarkdownActions = (() => {
         }
       }
     });
-    return { quotes, items, numberedLists, leaves, paragraphs, quoteMarks, markerEnds };
+    return { quotes, items, numberedLists, leaves, codeBlocks, paragraphs, quoteMarks };
   }
   function wholeBlocks(text, blocks, selected, quote) {
     const isInside = (block) => quote === void 0 || contains(quote, block);
@@ -5796,18 +5860,14 @@ var MarkdownActions = (() => {
     const change = (line) => {
       const words = text.slice(line.start, line.end);
       if (quotedLines.has(line.start)) {
-        return { written: words, head: 0, oldHead: 0 };
+        return void 0;
       }
       const indent = spacesIn2(words);
       const rest = words.slice(indent.length);
-      const spaces = " ".repeat(Math.max(0, widthOf(indent) - column));
+      const spaces = indent.slice(column);
       const isBlank = rest.trim() === "" && spaces === "" && !isCaret;
       const head = `${pad}>${isBlank ? "" : " "}${spaces}`;
-      return withHead(
-        head,
-        indent.length,
-        withoutTabs(text, blocks, line, line.start + indent.length)
-      );
+      return { written: head + rest, head: head.length, oldHead: indent.length };
     };
     return {
       change,
@@ -5821,19 +5881,16 @@ var MarkdownActions = (() => {
     const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
     const isInOuter = holder !== void 0 && (outer === void 0 || contains(outer, holder));
     const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
-    const spacesAfter = (mark, line) => {
-      const markColumn = widthOf(text.slice(line.start, mark + 1));
-      return Math.max(0, widthOf(spacesIn2(text.slice(mark + 1, line.end)), markColumn) - 1);
-    };
+    const spacesAfter = (mark, line) => spacesIn2(text.slice(mark + 1, line.end)).slice(1);
     const [firstLine] = outdented === void 0 ? [] : linesIn(text, outdented);
     const firstMark = firstLine === void 0 ? void 0 : marksIn(blocks, firstLine)[depth - 1];
-    const extraSpaces = firstLine === void 0 || firstMark === void 0 ? 0 : spacesAfter(firstMark, firstLine);
+    const extraSpaces = firstLine === void 0 || firstMark === void 0 ? 0 : spacesAfter(firstMark, firstLine).length;
     const change = (line) => {
       const words = text.slice(line.start, line.end);
       const marks = marksIn(blocks, line);
       const mark = marks[depth - 1];
       if (mark === void 0) {
-        return { written: words, head: 0, oldHead: 0 };
+        return void 0;
       }
       const outerEnd = afterMark(text, line.start, marks[depth - 2]);
       const between = text.slice(outerEnd, mark);
@@ -5842,52 +5899,25 @@ var MarkdownActions = (() => {
       const indent = spacesIn2(after);
       const rest = after.slice(indent.length);
       const isOutdented = outdented !== void 0 && touches(outdented, line);
-      const spaces = " ".repeat(
-        Math.max(0, spacesAfter(mark, line) - (isOutdented ? extraSpaces : 0))
-      );
+      const spaces = spacesAfter(mark, line).slice(isOutdented ? extraSpaces : 0);
       const isEmpty = rest.trim() === "";
       const kept = isEmpty && (indent === "" || before.trim() === "") ? before.trimEnd() : before;
       const head = kept + spaces;
-      const oldHead = words.length - rest.length;
-      return withHead(head, oldHead, withoutTabs(text, blocks, line, line.start + oldHead));
+      return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
     };
     const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
     return { change, separator, separatesQuotes: false };
-  }
-  function withHead(head, oldHead, rest) {
-    return {
-      written: head + rest.written,
-      head: head.length + rest.head,
-      oldHead: oldHead + rest.oldHead
-    };
-  }
-  function withoutTabs(text, blocks, line, start) {
-    let written2 = "";
-    let position = start;
-    for (const markerEnd of blocks.markerEnds.get(line.start) ?? []) {
-      const gap = spacesIn2(text.slice(markerEnd, line.end));
-      if (markerEnd > start && gap.includes("	")) {
-        const width = widthOf(gap, widthOf(text.slice(line.start, markerEnd)));
-        written2 += text.slice(position, markerEnd) + " ".repeat(width);
-        position = markerEnd + gap.length;
-      }
-    }
-    return {
-      written: written2 + text.slice(position, line.end),
-      head: written2.length,
-      oldHead: position - start
-    };
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);
     const depth = blocks.quotes.filter((quote) => contains(quote, item)).length;
     const line = { start: lineStart, end: endOfLine3(text, item.start) };
     const outerEnd = afterMark(text, lineStart, marksIn(blocks, line)[depth - 1]);
-    const markerColumn = widthOf(text.slice(lineStart, item.markerEnd));
+    const markerColumn = item.markerEnd - lineStart;
     const words = text.slice(item.markerEnd, line.end);
-    const gap = widthOf(spacesIn2(words), markerColumn);
+    const gap = spacesIn2(words).length;
     const isOneSpace = words.trim() === "" || gap > widestGap2;
-    return markerColumn + (isOneSpace ? 1 : gap) - widthOf(text.slice(lineStart, outerEnd));
+    return markerColumn + (isOneSpace ? 1 : gap) - (outerEnd - lineStart);
   }
   function afterMark(text, lineStart, mark) {
     if (mark === void 0) {
@@ -5895,35 +5925,51 @@ var MarkdownActions = (() => {
     }
     return text[mark + 1] === " " ? mark + 2 : mark + 1;
   }
-  function changedText(selection, blocks, selected, range, lineChange) {
-    const { text } = selection;
-    const lines = linesOf(text).map((line) => {
+  var unmoved = { head: 0, oldHead: 0 };
+  function changedText(selection, spaced, selected, range, lineChange) {
+    const originalLines = linesOf(selection.text);
+    const lines = linesOf(spaced.text).map((line, index) => {
       const isChanged = range.start <= line.start && line.end <= range.end;
-      const unchanged = { written: text.slice(line.start, line.end), head: 0, oldHead: 0 };
-      return { line, isChanged, ...isChanged ? lineChange.change(line) : unchanged };
+      const change = isChanged ? lineChange.change(line) : void 0;
+      if (change !== void 0) {
+        return { line, isChanged, read: change.written, ...change };
+      }
+      const original = originalLines[index] ?? line;
+      return {
+        line,
+        isChanged,
+        read: spaced.text.slice(line.start, line.end),
+        written: selection.text.slice(original.start, original.end),
+        ...unmoved
+      };
     });
-    const { text: result, starts } = separated(text, blocks, lines, lineChange);
+    const apart = linesToSeparate(spaced, lines, lineChange);
+    const { text: result, starts } = joinedText(lines, apart, lineChange, "written");
     let { start, end } = selection;
     lines.forEach((changed, index) => {
       const { line, written: written2 } = changed;
+      const original = originalLines[index] ?? line;
       const newStart = starts[index] ?? 0;
       if (selection.start !== selection.end) {
         start = line.start === selected.start ? newStart : start;
         end = line.end === selected.end ? newStart + written2.length : end;
-      } else if (line.start <= selection.start && selection.start <= line.end) {
-        start = newStart + caretIn(changed, selection.start - line.start);
+      } else if (original.start <= selection.start && selection.start <= original.end) {
+        const part = selection.text.slice(original.start, selection.start);
+        const isMoved = changed.head !== 0 || changed.oldHead !== 0;
+        const position = isMoved ? spacedColumn(part, spaced.lines[index]) : part.length;
+        start = newStart + caretIn(changed, position);
         end = start;
       }
     });
     return { text: result, start, end };
   }
-  function separated(text, blocks, lines, lineChange) {
+  function linesToSeparate({ blocks }, lines, lineChange) {
     const oldStarts = lines.map(({ line }) => line.start);
     const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
     const heldBefore = heldAcross(oldStarts, blocks);
     const apart = /* @__PURE__ */ new Set();
     for (let pass = 1; ; pass += 1) {
-      const result = joinedText(lines, apart, lineChange);
+      const result = joinedText(lines, apart, lineChange, "read");
       const newBlocks = blocksOf(result.text);
       const blocksAfter = blocksAcross(result.starts, newBlocks.paragraphs);
       const heldAfter = heldAcross(result.starts, newBlocks);
@@ -5934,15 +5980,16 @@ var MarkdownActions = (() => {
         return !apart.has(index) && (isTakenIn || isMore(blocksAfter, blocksBefore, index));
       });
       if (joined2.length === 0) {
-        return result;
+        return apart;
       }
       joined2.filter((index) => pass > mostPasses2 || !joined2.includes(index - 1)).forEach((index) => apart.add(index));
     }
   }
-  function joinedText(lines, apart, { separator }) {
+  function joinedText(lines, apart, { separator }, version) {
     const starts = [];
     let text = "";
-    lines.forEach(({ line, written: written2, isChanged }, index) => {
+    lines.forEach((changed, index) => {
+      const { line, isChanged } = changed;
       const above = lines[index - 1];
       if (above !== void 0) {
         text += "\n";
@@ -5952,7 +5999,7 @@ var MarkdownActions = (() => {
         text += separator(isChanged ? line : above.line, isChanged && above.isChanged) + lineBreak;
       }
       starts.push(text.length);
-      text += written2;
+      text += changed[version];
     });
     return { text, starts };
   }

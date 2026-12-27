@@ -9,6 +9,8 @@ const plainBlocks: readonly string[] = [
   'Title\n===',
   '```\ncode\n\nmore\n```',
   '    code\n    more',
+  '```\n\tcode\n-\tmore\n```',
+  '- a\n\n  ```\n  \tcode\n  ```',
   '- a\n- b',
   '- a\n  - b\n    wrapped\n- c',
   '- a\n    - b\n        - c',
@@ -27,6 +29,8 @@ const quotedBlocks: readonly string[] = [
   '> 10. a\n>\n>     more',
   '> a\n>\n> > b',
   '> ```\n> code\n> ```',
+  '> ```\n> \tcode\n> ```',
+  '> - a\n>\t- b\n>\n>\tmore',
   '> -\ta\n>   - b\n>\n>   more',
   '- > a\n  > b',
   '- a\n\n  > b\n  >\n  > c',
@@ -98,16 +102,24 @@ function rangesOf(text: string): readonly TextSelection[] {
   );
 }
 
-/** The items by their first lines, and the paragraphs, headings and code with all their words, in or out of quotes. */
-function blocksOf(text: string): readonly string[] {
+/** The items by their first lines, the other blocks with all their words, and code also with its tabs, in or out of quotes. */
+function blocksOf(original: string): readonly string[] {
+  // The parser puts words after a quote marker and a tab one column too far left.
+  const text = original.replaceAll('>\t', '>   ');
   const blocks: string[] = [];
   contentTree(text).tree.iterate({
     enter: ({ name, from, to }) => {
       if (/^(?:ListItem|Paragraph|FencedCode|CodeBlock|HorizontalRule|\w+Heading\d)$/.test(name)) {
+        const spaces = name.endsWith('Code') || name === 'CodeBlock' ? / +/g : /\s+/g;
         const lines = text
           .slice(from, to)
           .split('\n')
-          .map((line) => line.replaceAll('>', '').replaceAll(/\s+/g, ' ').trim());
+          .map((line) =>
+            line
+              .replaceAll('>', '')
+              .replaceAll(spaces, ' ')
+              .replaceAll(/^ | $|\r/g, ''),
+          );
         blocks.push(`${name}: ${name === 'ListItem' ? lines[0] : lines.join('\n')}`);
       }
     },

@@ -7479,5 +7479,380 @@
       "start": 16,
       "end": 16
     }
+  },
+  {
+    "name": "blockquote takes an item nested by a tab after the quote marker along",
+    "button": "blockquote",
+    "text": "> - k\n>\t- d",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- k\n  - d",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote takes an item nested by a tab after the quote marker along, pressed twice",
+    "button": "blockquote",
+    "text": "> - k\n>\t- d",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> - k\n>   - d",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote takes the item around one nested by a tab after the quote marker",
+    "button": "blockquote",
+    "text": "> - k\n>\t- d",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "- k\n  - d",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote takes the item around one nested by a tab after the quote marker, pressed twice",
+    "button": "blockquote",
+    "text": "> - k\n>\t- d",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- k\n  > - d",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote takes a paragraph indented by a tab after the quote marker along",
+    "button": "blockquote",
+    "text": "> - k\n>\n>\tmore",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- k\n\n  more",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote takes a paragraph indented by a tab after the quote marker along, pressed twice",
+    "button": "blockquote",
+    "text": "> - k\n>\n>\tmore",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> - k\n>\n>   more",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs of fenced code",
+    "button": "blockquote",
+    "text": "```\nall:\n\tgcc a.c\n```",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "> ```\n> all:\n> \tgcc a.c\n> ```",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs of fenced code, pressed twice",
+    "button": "blockquote",
+    "text": "```\nall:\n\tgcc a.c\n```",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "```\nall:\n\tgcc a.c\n```",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs of fenced code when it goes",
+    "button": "blockquote",
+    "text": "> ```\n> all:\n> \tgcc a.c\n> ```",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "```\nall:\n\tgcc a.c\n```",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs of fenced code when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "> ```\n> all:\n> \tgcc a.c\n> ```",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "> ```\n> all:\n> \tgcc a.c\n> ```",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs of fenced code in a list item",
+    "button": "blockquote",
+    "text": "- a\n\n  ```\n  \tx\n  ```",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "- a\n\n  > ```\n  > \tx\n  > ```",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs of fenced code in a list item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n  ```\n  \tx\n  ```",
+    "start": 15,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n  ```\n  \tx\n  ```",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote writes only the part of a tab that indents fenced code as spaces",
+    "button": "blockquote",
+    "text": "- ```\n  x\n\ty\n  ```",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> - ```\n>   x\n>     y\n>   ```",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote writes only the part of a tab that indents fenced code as spaces, pressed twice",
+    "button": "blockquote",
+    "text": "- ```\n  x\n\ty\n  ```",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n  x\n    y\n  ```",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs that come after the indent of indented code",
+    "button": "blockquote",
+    "text": "\t\tcode",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": ">     \tcode",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote leaves the tabs that come after the indent of indented code, pressed twice",
+    "button": "blockquote",
+    "text": "\t\tcode",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "    \tcode",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote leaves a tab after a marker that is code",
+    "button": "blockquote",
+    "text": "> ```\n> -\tx\n> ```",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "```\n-\tx\n```",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote leaves a tab after a marker that is code, pressed twice",
+    "button": "blockquote",
+    "text": "> ```\n> -\tx\n> ```",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "> ```\n> -\tx\n> ```",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote leaves a tab in a quoted line beside the press",
+    "button": "blockquote",
+    "text": "a\n>\t- d",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "> a\n>\t- d",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote leaves a tab in a quoted line beside the press, pressed twice",
+    "button": "blockquote",
+    "text": "a\n>\t- d",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "a\n>\t- d",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote keeps the caret before a bullet with a tab after it",
+    "button": "blockquote",
+    "text": "-\tone",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "> -   one",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote keeps the caret before a bullet with a tab after it, pressed twice",
+    "button": "blockquote",
+    "text": "-\tone",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "-   one",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "blockquote keeps the caret before a number with a tab after it",
+    "button": "blockquote",
+    "text": "1.\tone",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "> 1.  one",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote keeps the caret before a number with a tab after it, pressed twice",
+    "button": "blockquote",
+    "text": "1.\tone",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "1.  one",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "blockquote leaves a tab in fenced code with less indent than its fence",
+    "button": "blockquote",
+    "text": "  ```\n-\tx\n  ```",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": ">   ```\n> -\tx\n>   ```",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote leaves a tab in fenced code with less indent than its fence, pressed twice",
+    "button": "blockquote",
+    "text": "  ```\n-\tx\n  ```",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "  ```\n-\tx\n  ```",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote stays apart from an item indented by a tab after the quote marker",
+    "button": "blockquote",
+    "text": "-\tb\n>\t  - x",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> -   b\n\n>\t  - x",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote stays apart from an item indented by a tab after the quote marker, pressed twice",
+    "button": "blockquote",
+    "text": "-\tb\n>\t  - x",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "-   b\n\n>\t  - x",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps the spaces of a list below one indented by a tab after the quote marker",
+    "button": "blockquote",
+    "text": ">\t- a\n>\t2. b",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": ">\t- a\n  2. b",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote keeps the spaces of a list below one indented by a tab after the quote marker, pressed twice",
+    "button": "blockquote",
+    "text": ">\t- a\n>\t2. b",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": ">\t- a\n>   2. b",
+      "start": 14,
+      "end": 14
+    }
   }
 ]

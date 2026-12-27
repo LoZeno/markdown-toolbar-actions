@@ -5,6 +5,7 @@ import type { NamedRange, Range } from './markdownTree.js';
 import { widthOf } from './markedLine.js';
 import type { TextSelection } from './textSelection.js';
 
+const beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
 const spacesBefore = /^[^\S\r\n]*/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
@@ -35,12 +36,11 @@ interface Blocks {
   readonly numberedLists: readonly Range[];
   /** Paragraphs, headings, code blocks and dividers. */
   readonly leaves: readonly Range[];
+  readonly codeBlocks: readonly Range[];
   /** The leaves whose lines Markdown joins, which can also take in the line below them. */
   readonly paragraphs: readonly Range[];
   /** The quote markers of each line that has some, by where the line starts. */
   readonly quoteMarks: ReadonlyMap<number, readonly number[]>;
-  /** Where each quote and list marker of a line ends, by where the line starts. */
-  readonly markerEnds: ReadonlyMap<number, readonly number[]>;
 }
 
 /** A line after a press, with how much of it stands before its words, and stood there before the press. */
@@ -50,8 +50,20 @@ interface WrittenLine {
   readonly oldHead: number;
 }
 
+/**
+ * A text with the tabs before the words of each line as the spaces they stand for: a line that moves would otherwise
+ * give them another width, and the parser misreads one right after a quote marker. Tabs that belong to code stay.
+ */
+interface SpacedText {
+  readonly text: string;
+  readonly blocks: Blocks;
+  /** Each line with how much of it was rewritten, and how much of the original line that was. */
+  readonly lines: readonly WrittenLine[];
+}
+
 interface LineChange {
-  readonly change: (line: Range) => WrittenLine;
+  /** The line after the press, or nothing when the press leaves it as it is. */
+  readonly change: (line: Range) => WrittenLine | undefined;
   /** What a blank line holds that keeps a line apart from the one above it, both of them in the press or not. */
   readonly separator: (line: Range, areBothChanged: boolean) => string;
   /** Whether a blank line ends the quote above it, and with it every list and code block in that quote. */
@@ -65,10 +77,14 @@ interface LineChange {
  * a list item the marker goes where the item's words start.
  */
 export function toggleQuote(selection: TextSelection): TextSelection {
-  const { text, start, end } = selection;
-  const blocks = blocksOf(text);
-  const endsAfterLine = end > start && text[end - 1] === '\n';
-  const selected = wholeLines(text, { start, end: endsAfterLine ? end - 1 : end });
+  const { start, end } = selection;
+  const spaced = spacedText(selection.text);
+  const { text, blocks } = spaced;
+  const endsAfterLine = end > start && selection.text[end - 1] === '\n';
+  const selected = wholeLines(text, {
+    start: spacedPosition(selection.text, spaced, start),
+    end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end),
+  });
   const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
   const isLeft = (one: Range) =>
     leaves.length === 0 ? touches(one, selected) : leaves.every((leaf) => contains(one, leaf));
@@ -76,16 +92,17 @@ export function toggleQuote(selection: TextSelection): TextSelection {
   const range = wholeBlocks(text, blocks, selected, quote);
   if (quote === undefined) {
     const change = quotedLine(text, blocks, range, start === end && leaves.length === 0);
-    return changedText(selection, blocks, selected, range, change);
+    return changedText(selection, spaced, selected, range, change);
   }
   const first = quote.blocks.find((block) => touches(block, range));
   const unquoted = (outdented?: Range) =>
-    changedText(selection, blocks, selected, range, unquotedLine(text, blocks, quote, outdented));
+    changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented));
   const result = unquoted();
+  const after = spacedText(result.text);
   const isInItemAbove =
     first !== undefined &&
     first.name !== 'CodeBlock' &&
-    itemsFromAbove(result.text, blocksOf(result.text), range.start) >
+    itemsFromAbove(after.text, after.blocks, range.start) >
       itemsFromAbove(text, blocks, range.start);
   if (!isInItemAbove) {
     return result;
@@ -97,6 +114,74 @@ export function toggleQuote(selection: TextSelection): TextSelection {
 function itemsFromAbove(text: string, { items }: Blocks, lineStart: number): number {
   const words = lineStart + text.slice(lineStart).search(/[^\s>]/);
   return items.filter(({ start, end }) => start < lineStart && words <= end).length;
+}
+
+function spacedText(original: string): SpacedText {
+  const originalLines = original.split('\n');
+  const plainLines = originalLines.map((line) => spacedLine(line));
+  const plain = textOf(plainLines);
+  const blocks = blocksOf(plain);
+  if (plain === original) {
+    return { text: plain, blocks, lines: plainLines };
+  }
+  const columns = codeColumns(plain, blocks);
+  const lines = originalLines.map((line, index) => spacedLine(line, columns.get(index)));
+  const text = textOf(lines);
+  return { text, blocks: text === plain ? blocks : blocksOf(text), lines };
+}
+
+function textOf(lines: readonly WrittenLine[]): string {
+  return lines.map(({ written }) => written).join('\n');
+}
+
+/** Writes the tabs before the words of a line, and before a column, as spaces. */
+function spacedLine(line: string, column = Infinity): WrittenLine {
+  const wordsStart = beforeWords.exec(line)?.[0].length ?? 0;
+  let head = '';
+  let oldHead = 0;
+  while (oldHead < wordsStart && head.length < column) {
+    const character = line.charAt(oldHead);
+    head += character === '\t' ? ' '.repeat(widthOf(character, head.length)) : character;
+    oldHead += 1;
+  }
+  return { written: head + line.slice(oldHead), head: head.length, oldHead };
+}
+
+/** Where the code starts on each line of a code block, by the number of the line. */
+function codeColumns(text: string, blocks: Blocks): ReadonlyMap<number, number> {
+  const lineNumbers = new Map(linesOf(text).map(({ start }, index) => [start, index]));
+  const columns = new Map<number, number>();
+  for (const code of blocks.codeBlocks) {
+    const depth = blocks.quotes.filter((quote) => contains(quote, code)).length;
+    const [firstLine, ...moreLines] = linesIn(text, code);
+    if (firstLine === undefined) {
+      continue;
+    }
+    const outerEnd = (line: Range) => afterMark(text, line.start, marksIn(blocks, line)[depth - 1]);
+    const indent = code.start - outerEnd(firstLine);
+    columns.set(lineNumbers.get(firstLine.start) ?? 0, code.start - firstLine.start);
+    for (const line of moreLines) {
+      const start = outerEnd(line);
+      const spaces = spacesIn(text.slice(start, line.end)).length;
+      columns.set(lineNumbers.get(line.start) ?? 0, start - line.start + Math.min(indent, spaces));
+    }
+  }
+  return columns;
+}
+
+function spacedPosition(original: string, spaced: SpacedText, position: number): number {
+  const above = original.slice(0, position).split('\n');
+  const words = above.at(-1) ?? '';
+  const line = linesOf(spaced.text)[above.length - 1];
+  return (line?.start ?? 0) + spacedColumn(words, spaced.lines[above.length - 1]);
+}
+
+/** Where the end of the first part of a line is in the spaced line. */
+function spacedColumn(part: string, line: WrittenLine | undefined): number {
+  if (line === undefined || part.length < line.oldHead) {
+    return widthOf(part);
+  }
+  return part.length - line.oldHead + line.head;
 }
 
 function isPartOfContainer(name: string): boolean {
@@ -130,13 +215,9 @@ function blocksOf(text: string): Blocks {
   const leaves: Range[] = [];
   const paragraphs: Range[] = [];
   const quoteMarks = new Map<number, number[]>();
-  const markerEnds = new Map<number, number[]>();
+  const codeBlocks: Range[] = [];
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
-      if (markers.has(name)) {
-        const lineStart = startOfLine(text, from);
-        markerEnds.set(lineStart, [...(markerEnds.get(lineStart) ?? []), to]);
-      }
       const range = { start: from, end: listNodes.has(name) ? endOfWords(node) : to };
       if (name === 'Blockquote') {
         quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
@@ -151,6 +232,9 @@ function blocksOf(text: string): Blocks {
         quoteMarks.set(lineStart, [...(quoteMarks.get(lineStart) ?? []), from]);
       } else if (!isPartOfContainer(name) && containers.has(node.parent?.name ?? '')) {
         leaves.push(range);
+        if (name === 'FencedCode' || name === 'CodeBlock') {
+          codeBlocks.push(range);
+        }
         if (name === 'Paragraph' || name.startsWith('SetextHeading')) {
           paragraphs.push(range);
         }
@@ -162,7 +246,7 @@ function blocksOf(text: string): Blocks {
       }
     },
   });
-  return { quotes, items, numberedLists, leaves, paragraphs, quoteMarks, markerEnds };
+  return { quotes, items, numberedLists, leaves, codeBlocks, paragraphs, quoteMarks };
 }
 
 /** The lines of all blocks that the selected lines touch, inside the quote they leave if there is one. */
@@ -213,18 +297,14 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
   const change = (line: Range) => {
     const words = text.slice(line.start, line.end);
     if (quotedLines.has(line.start)) {
-      return { written: words, head: 0, oldHead: 0 };
+      return undefined;
     }
     const indent = spacesIn(words);
     const rest = words.slice(indent.length);
-    const spaces = ' '.repeat(Math.max(0, widthOf(indent) - column));
+    const spaces = indent.slice(column);
     const isBlank = rest.trim() === '' && spaces === '' && !isCaret;
     const head = `${pad}>${isBlank ? '' : ' '}${spaces}`;
-    return withHead(
-      head,
-      indent.length,
-      withoutTabs(text, blocks, line, line.start + indent.length),
-    );
+    return { written: head + rest, head: head.length, oldHead: indent.length };
   };
   return {
     change,
@@ -240,20 +320,20 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
   const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
   const isInOuter = holder !== undefined && (outer === undefined || contains(outer, holder));
   const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
-  const spacesAfter = (mark: number, line: Range) => {
-    const markColumn = widthOf(text.slice(line.start, mark + 1));
-    return Math.max(0, widthOf(spacesIn(text.slice(mark + 1, line.end)), markColumn) - 1);
-  };
+  const spacesAfter = (mark: number, line: Range) =>
+    spacesIn(text.slice(mark + 1, line.end)).slice(1);
   const [firstLine] = outdented === undefined ? [] : linesIn(text, outdented);
   const firstMark = firstLine === undefined ? undefined : marksIn(blocks, firstLine)[depth - 1];
   const extraSpaces =
-    firstLine === undefined || firstMark === undefined ? 0 : spacesAfter(firstMark, firstLine);
+    firstLine === undefined || firstMark === undefined
+      ? 0
+      : spacesAfter(firstMark, firstLine).length;
   const change = (line: Range) => {
     const words = text.slice(line.start, line.end);
     const marks = marksIn(blocks, line);
     const mark = marks[depth - 1];
     if (mark === undefined) {
-      return { written: words, head: 0, oldHead: 0 };
+      return undefined;
     }
     const outerEnd = afterMark(text, line.start, marks[depth - 2]);
     const between = text.slice(outerEnd, mark);
@@ -263,48 +343,15 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
     const indent = spacesIn(after);
     const rest = after.slice(indent.length);
     const isOutdented = outdented !== undefined && touches(outdented, line);
-    const spaces = ' '.repeat(
-      Math.max(0, spacesAfter(mark, line) - (isOutdented ? extraSpaces : 0)),
-    );
+    const spaces = spacesAfter(mark, line).slice(isOutdented ? extraSpaces : 0);
     const isEmpty = rest.trim() === '';
     const kept = isEmpty && (indent === '' || before.trim() === '') ? before.trimEnd() : before;
     const head = kept + spaces;
-    const oldHead = words.length - rest.length;
-    return withHead(head, oldHead, withoutTabs(text, blocks, line, line.start + oldHead));
+    return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
   };
   const separator = (line: Range) =>
     text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
   return { change, separator, separatesQuotes: false };
-}
-
-function withHead(head: string, oldHead: number, rest: WrittenLine): WrittenLine {
-  return {
-    written: head + rest.written,
-    head: head.length + rest.head,
-    oldHead: oldHead + rest.oldHead,
-  };
-}
-
-/**
- * The rest of a line, with the tabs after its markers as the spaces they stood for. In another column a tab can have
- * another width, which would move the words of an item away from the lines below that belong to it.
- */
-function withoutTabs(text: string, blocks: Blocks, line: Range, start: number): WrittenLine {
-  let written = '';
-  let position = start;
-  for (const markerEnd of blocks.markerEnds.get(line.start) ?? []) {
-    const gap = spacesIn(text.slice(markerEnd, line.end));
-    if (markerEnd > start && gap.includes('\t')) {
-      const width = widthOf(gap, widthOf(text.slice(line.start, markerEnd)));
-      written += text.slice(position, markerEnd) + ' '.repeat(width);
-      position = markerEnd + gap.length;
-    }
-  }
-  return {
-    written: written + text.slice(position, line.end),
-    head: written.length,
-    oldHead: position - start,
-  };
 }
 
 /** Where the words of a list item start, counted from the end of the markers of the quotes around the item. */
@@ -313,11 +360,11 @@ function wordsColumn(text: string, blocks: Blocks, item: ListItem): number {
   const depth = blocks.quotes.filter((quote) => contains(quote, item)).length;
   const line = { start: lineStart, end: endOfLine(text, item.start) };
   const outerEnd = afterMark(text, lineStart, marksIn(blocks, line)[depth - 1]);
-  const markerColumn = widthOf(text.slice(lineStart, item.markerEnd));
+  const markerColumn = item.markerEnd - lineStart;
   const words = text.slice(item.markerEnd, line.end);
-  const gap = widthOf(spacesIn(words), markerColumn);
+  const gap = spacesIn(words).length;
   const isOneSpace = words.trim() === '' || gap > widestGap;
-  return markerColumn + (isOneSpace ? 1 : gap) - widthOf(text.slice(lineStart, outerEnd));
+  return markerColumn + (isOneSpace ? 1 : gap) - (outerEnd - lineStart);
 }
 
 /** The position after a quote marker and the space that belongs to it, or the start of the line without one. */
@@ -328,34 +375,53 @@ function afterMark(text: string, lineStart: number, mark: number | undefined): n
   return text[mark + 1] === ' ' ? mark + 2 : mark + 1;
 }
 
+const unmoved = { head: 0, oldHead: 0 };
+
 interface ChangedLine extends WrittenLine {
   readonly line: Range;
   readonly isChanged: boolean;
+  /** The line as the parser should read it, where one that stays as it is can still have tabs. */
+  readonly read: string;
 }
 
 function changedText(
   selection: TextSelection,
-  blocks: Blocks,
+  spaced: SpacedText,
   selected: Range,
   range: Range,
   lineChange: LineChange,
 ): TextSelection {
-  const { text } = selection;
-  const lines = linesOf(text).map((line): ChangedLine => {
+  const originalLines = linesOf(selection.text);
+  const lines = linesOf(spaced.text).map((line, index): ChangedLine => {
     const isChanged = range.start <= line.start && line.end <= range.end;
-    const unchanged = { written: text.slice(line.start, line.end), head: 0, oldHead: 0 };
-    return { line, isChanged, ...(isChanged ? lineChange.change(line) : unchanged) };
+    const change = isChanged ? lineChange.change(line) : undefined;
+    if (change !== undefined) {
+      return { line, isChanged, read: change.written, ...change };
+    }
+    const original = originalLines[index] ?? line;
+    return {
+      line,
+      isChanged,
+      read: spaced.text.slice(line.start, line.end),
+      written: selection.text.slice(original.start, original.end),
+      ...unmoved,
+    };
   });
-  const { text: result, starts } = separated(text, blocks, lines, lineChange);
+  const apart = linesToSeparate(spaced, lines, lineChange);
+  const { text: result, starts } = joinedText(lines, apart, lineChange, 'written');
   let { start, end } = selection;
   lines.forEach((changed, index) => {
     const { line, written } = changed;
+    const original = originalLines[index] ?? line;
     const newStart = starts[index] ?? 0;
     if (selection.start !== selection.end) {
       start = line.start === selected.start ? newStart : start;
       end = line.end === selected.end ? newStart + written.length : end;
-    } else if (line.start <= selection.start && selection.start <= line.end) {
-      start = newStart + caretIn(changed, selection.start - line.start);
+    } else if (original.start <= selection.start && selection.start <= original.end) {
+      const part = selection.text.slice(original.start, selection.start);
+      const isMoved = changed.head !== 0 || changed.oldHead !== 0;
+      const position = isMoved ? spacedColumn(part, spaced.lines[index]) : part.length;
+      start = newStart + caretIn(changed, position);
       end = start;
     }
   });
@@ -369,21 +435,20 @@ interface JoinedText {
 }
 
 /**
- * The changed lines as one text, with a blank line above each that Markdown would otherwise join to the one above it. A
+ * The changed lines that need a blank line above them, since Markdown would otherwise join them to the one above. A
  * blank line can change how the lines below it are read, so this repeats until no line joins another.
  */
-function separated(
-  text: string,
-  blocks: Blocks,
+function linesToSeparate(
+  { blocks }: SpacedText,
   lines: readonly ChangedLine[],
   lineChange: LineChange,
-): JoinedText {
+): ReadonlySet<number> {
   const oldStarts = lines.map(({ line }) => line.start);
   const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
   const heldBefore = heldAcross(oldStarts, blocks);
   const apart = new Set<number>();
   for (let pass = 1; ; pass += 1) {
-    const result = joinedText(lines, apart, lineChange);
+    const result = joinedText(lines, apart, lineChange, 'read');
     const newBlocks = blocksOf(result.text);
     const blocksAfter = blocksAcross(result.starts, newBlocks.paragraphs);
     const heldAfter = heldAcross(result.starts, newBlocks);
@@ -398,7 +463,7 @@ function separated(
       return !apart.has(index) && (isTakenIn || isMore(blocksAfter, blocksBefore, index));
     });
     if (joined.length === 0) {
-      return result;
+      return apart;
     }
     // The lines below the first of a few often only join because it does.
     joined
@@ -411,10 +476,12 @@ function joinedText(
   lines: readonly ChangedLine[],
   apart: ReadonlySet<number>,
   { separator }: LineChange,
+  version: 'read' | 'written',
 ): JoinedText {
   const starts: number[] = [];
   let text = '';
-  lines.forEach(({ line, written, isChanged }, index) => {
+  lines.forEach((changed, index) => {
+    const { line, isChanged } = changed;
     const above = lines[index - 1];
     if (above !== undefined) {
       text += '\n';
@@ -424,7 +491,7 @@ function joinedText(
       text += separator(isChanged ? line : above.line, isChanged && above.isChanged) + lineBreak;
     }
     starts.push(text.length);
-    text += written;
+    text += changed[version];
   });
   return { text, starts };
 }
