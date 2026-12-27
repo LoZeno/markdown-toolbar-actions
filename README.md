@@ -55,7 +55,8 @@ wiring.
   whole of a numbered list, since Markdown would otherwise keep the other lines in the quote or lose the numbers. Inside
   a list item the quote stays in that item. When one quote holds everything selected, the press takes away the innermost such quote, and every list item in it that holds a selected line leaves with it; otherwise it
   marks the lines that have no quote yet. Where the press would make two paragraphs one, as with `Zed writes:` right
-  above `> hello`, it puts a blank line between them.
+  above `> hello`, it puts a blank line between them, and
+  also between a numbered list and a quoted one right beside it.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
@@ -70,7 +71,8 @@ wiring.
   go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
   Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
   brings tabs before words back as spaces, gives the unindented lines of a nested item the indent of the item around it,
-  and leaves the blank lines it put between paragraphs.
+  leaves the blank lines it put in, and in a list can put the quote back around other items: `- > a` gives `- a`, then
+  `> - a`.
 
 ### What the parser finds
 
@@ -118,7 +120,8 @@ so a second press may not give the original text back.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
   of the lines above it. In the same way, a code block without its closing fence takes in the text below the quote.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
-  the quote away from one of them, the later items get new numbers, and a second press quotes both lists.
+  the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
+  same goes for two lists quoted in one press.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of

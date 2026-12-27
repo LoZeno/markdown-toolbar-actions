@@ -6656,5 +6656,129 @@
       "start": 4,
       "end": 4
     }
+  },
+  {
+    "name": "blockquote leaves an item and comes back around it",
+    "button": "blockquote",
+    "text": "- > a",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- a",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote leaves an item and comes back around it, pressed twice",
+    "button": "blockquote",
+    "text": "- > a",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> - a",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote stays apart from the divider below and the item above",
+    "button": "blockquote",
+    "text": "- item\n> note\n---\nafter",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "- item\n\nnote\n\n---\nafter",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote stays apart from the divider below and the item above, pressed twice",
+    "button": "blockquote",
+    "text": "- item\n> note\n---\nafter",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- item\n\n> note\n\n---\nafter",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote stays apart from the divider and the item with CRLF line ends",
+    "button": "blockquote",
+    "text": "1. item\r\n> note\r\n---",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "1. item\r\n\r\nnote\r\n\r\n---",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote stays apart from the divider and the item in an outer quote",
+    "button": "blockquote",
+    "text": "> - item\n> > note\n> ---",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "> - item\n>\n> note\n>\n> ---",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "blockquote keeps a numbered list apart from the quoted one below",
+    "button": "blockquote",
+    "text": "1. a\n2. b\n> 1. c\n> 2. d",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> 1. a\n> 2. b\n\n> 1. c\n> 2. d",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps a numbered list apart from the quoted one below, pressed twice",
+    "button": "blockquote",
+    "text": "1. a\n2. b\n> 1. c\n> 2. d",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n2. b\n\n> 1. c\n> 2. d",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote keeps a numbered list apart from the quoted one above",
+    "button": "blockquote",
+    "text": "> 1. c\n> 2. d\n1. a\n2. b",
+    "start": 23,
+    "end": 23,
+    "expected": {
+      "text": "> 1. c\n> 2. d\n\n> 1. a\n> 2. b",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "blockquote keeps a numbered list apart from the quoted one above, pressed twice",
+    "button": "blockquote",
+    "text": "> 1. c\n> 2. d\n1. a\n2. b",
+    "start": 23,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. c\n> 2. d\n\n1. a\n2. b",
+      "start": 24,
+      "end": 24
+    }
   }
 ]

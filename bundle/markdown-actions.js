@@ -5674,27 +5674,36 @@ var MarkdownActions = (() => {
   }
   function blocksOf(text) {
     const quotes = [];
+    const openItems = [];
     const items = [];
     const numberedLists = [];
     const leaves = [];
     const paragraphs = [];
-    const quoteMarks = [];
+    const quoteMarks = /* @__PURE__ */ new Map();
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
         const range = { start: from, end: to };
         if (name2 === "Blockquote") {
-          quotes.push(range);
+          quotes.push({ ...range, holder: openItems.at(-1) });
         } else if (name2 === "ListItem") {
-          items.push({ ...range, markerEnd: node.getChild("ListMark")?.to ?? from });
+          const item = { ...range, markerEnd: node.getChild("ListMark")?.to ?? from };
+          items.push(item);
+          openItems.push(item);
         } else if (name2 === "OrderedList") {
           numberedLists.push(range);
         } else if (name2 === "QuoteMark") {
-          quoteMarks.push(from);
+          const lineStart = startOfLine(text, from);
+          quoteMarks.set(lineStart, [...quoteMarks.get(lineStart) ?? [], from]);
         } else if (!isPartOfContainer(name2) && containers.has(node.parent?.name ?? "")) {
           leaves.push(range);
           if (name2 === "Paragraph" || name2.startsWith("SetextHeading")) {
             paragraphs.push(range);
           }
+        }
+      },
+      leave: ({ name: name2 }) => {
+        if (name2 === "ListItem") {
+          openItems.pop();
         }
       }
     });
@@ -5734,11 +5743,16 @@ var MarkdownActions = (() => {
     const isAround = (item) => item.start < range.start && range.end <= item.end;
     const holder = blocks.items.filter(isAround).at(-1);
     const column = holder === void 0 ? 0 : wordsColumn(text, blocks, holder);
-    const siblings = blocks.quotes.filter((quote) => holderOf(blocks, quote) === holder);
+    const siblings = blocks.quotes.filter(
+      (quote) => touches(quote, range) && quote.holder === holder
+    );
+    const quotedLines = new Set(
+      siblings.flatMap((quote) => linesIn(text, quote)).map(({ start }) => start)
+    );
     const pad = " ".repeat(column);
     const change = (line) => {
       const words = text.slice(line.start, line.end);
-      if (siblings.some((quote) => touches(quote, line))) {
+      if (quotedLines.has(line.start)) {
         return { written: words, head: 0, oldHead: 0 };
       }
       const indent = spacesIn2(words);
@@ -5748,11 +5762,15 @@ var MarkdownActions = (() => {
       const head = `${pad}>${isBlank ? "" : " "}${spaces}`;
       return { written: head + rest, head: head.length, oldHead: indent.length };
     };
-    return { change, separator: (_, areBothChanged) => areBothChanged ? `${pad}>` : "" };
+    return {
+      change,
+      separator: (_, areBothChanged) => areBothChanged ? `${pad}>` : "",
+      separatesLists: true
+    };
   }
   function unquotedLine(text, blocks, quote) {
     const depth = blocks.quotes.filter((one) => contains(one, quote)).length;
-    const holder = holderOf(blocks, quote);
+    const { holder } = quote;
     const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
     const isInOuter = holder !== void 0 && (outer === void 0 || contains(outer, holder));
     const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
@@ -5778,10 +5796,9 @@ var MarkdownActions = (() => {
       return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
     };
     const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
-    return { change, separator };
+    return { change, separator, separatesLists: false };
   }
   function itemsBelowQuotedWords(text, blocks, quote, depth) {
-    const lines = linesOf(text).filter((line) => touches(quote, line));
     const startsItem = (line) => {
       const marks = marksIn(blocks, line);
       const words = text.slice(afterMark(text, line.start, marks[depth - 2]), line.end);
@@ -5790,7 +5807,7 @@ var MarkdownActions = (() => {
       return isInOuterQuote && widthOf(indent) <= widestIndent2 && itemMarker.test(words.slice(indent.length));
     };
     return new Set(
-      blocks.paragraphs.filter((paragraph) => contains(quote, paragraph)).map((paragraph) => lines.find((line) => touches(paragraph, line) && startsItem(line))).flatMap((line) => line === void 0 ? [] : [line.start])
+      blocks.paragraphs.filter((paragraph) => contains(quote, paragraph)).map((paragraph) => linesIn(text, paragraph).find(startsItem)).flatMap((line) => line === void 0 ? [] : [line.start])
     );
   }
   function wordsColumn(text, blocks, item) {
@@ -5810,61 +5827,93 @@ var MarkdownActions = (() => {
     }
     return text[mark + 1] === " " ? mark + 2 : mark + 1;
   }
-  function changedText(selection, blocks, selected, range, { change, separator }) {
+  function changedText(selection, blocks, selected, range, lineChange) {
     const { text } = selection;
     const lines = linesOf(text).map((line) => {
       const isChanged = range.start <= line.start && line.end <= range.end;
       const unchanged = { written: text.slice(line.start, line.end), head: 0, oldHead: 0 };
-      return { line, isChanged, ...isChanged ? change(line) : unchanged };
+      return { line, isChanged, ...isChanged ? lineChange.change(line) : unchanged };
     });
-    const joined2 = newlyJoined(text, blocks, lines);
-    let result = "";
+    const { text: result, starts } = separated(text, blocks, lines, lineChange);
     let { start, end } = selection;
     lines.forEach((changed, index) => {
-      const { line, written: written2, isChanged, startsItem = false } = changed;
-      const above = lines[index - 1];
-      if (above !== void 0) {
-        const lineBreak = above.written.endsWith("\r") ? "\r\n" : "\n";
-        const areBothChanged = isChanged && above.isChanged;
-        const separating = isChanged ? line : above.line;
-        result += joined2.has(index) || startsItem ? `
-${separator(separating, areBothChanged)}${lineBreak}` : "\n";
-      }
+      const { line, written: written2 } = changed;
+      const newStart = starts[index] ?? 0;
       if (selection.start !== selection.end) {
-        start = line.start === selected.start ? result.length : start;
-        end = line.end === selected.end ? result.length + written2.length : end;
+        start = line.start === selected.start ? newStart : start;
+        end = line.end === selected.end ? newStart + written2.length : end;
       } else if (line.start <= selection.start && selection.start <= line.end) {
-        start = result.length + caretIn(changed, selection.start - line.start);
+        start = newStart + caretIn(changed, selection.start - line.start);
         end = start;
       }
-      result += written2;
     });
     return { text: result, start, end };
   }
-  function newlyJoined(text, { leaves }, lines) {
-    const result = lines.map(({ written: written2 }) => written2).join("\n");
-    const before = joinedLines(text, leaves);
-    const after = joinedLines(result, blocksOf(result).paragraphs);
-    return new Set([...after].filter((line) => !before.has(line)));
+  function separated(text, blocks, lines, lineChange) {
+    const oldStarts = lines.map(({ line }) => line.start);
+    const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
+    const listsBefore = blocksAcross(oldStarts, blocks.numberedLists);
+    const apart = new Set(lines.flatMap(({ startsItem }, index) => startsItem ? [index] : []));
+    for (; ; ) {
+      const result = joinedText(lines, apart, lineChange);
+      const { paragraphs, numberedLists } = blocksOf(result.text);
+      const blocksAfter = blocksAcross(result.starts, paragraphs);
+      const listsAfter = blocksAcross(result.starts, numberedLists);
+      const isMore = (after, before, index) => (after[index] ?? 0) > (before[index] ?? 0);
+      const joined2 = [...lines.keys()].filter((index) => {
+        const isEdge = lines[index]?.isChanged !== lines[index - 1]?.isChanged;
+        const joinsList = lineChange.separatesLists && isEdge && isMore(listsAfter, listsBefore, index);
+        return !apart.has(index) && (joinsList || isMore(blocksAfter, blocksBefore, index));
+      });
+      if (joined2.length === 0) {
+        return result;
+      }
+      joined2.forEach((index) => apart.add(index));
+    }
   }
-  function joinedLines(text, blocks) {
-    const joined2 = /* @__PURE__ */ new Set();
-    let block = 0;
-    linesOf(text).forEach((line, index) => {
-      while ((blocks[block]?.end ?? Infinity) < line.start) {
-        block += 1;
+  function joinedText(lines, apart, { separator }) {
+    const starts = [];
+    let text = "";
+    lines.forEach(({ line, written: written2, isChanged }, index) => {
+      const above = lines[index - 1];
+      if (above !== void 0) {
+        text += "\n";
       }
-      if ((blocks[block]?.start ?? Infinity) < line.start) {
-        joined2.add(index);
+      if (above !== void 0 && apart.has(index)) {
+        const lineBreak = above.written.endsWith("\r") ? "\r\n" : "\n";
+        text += separator(isChanged ? line : above.line, isChanged && above.isChanged) + lineBreak;
       }
+      starts.push(text.length);
+      text += written2;
     });
-    return joined2;
+    return { text, starts };
+  }
+  function blocksAcross(lineStarts, blocks) {
+    let next = 0;
+    let open = [];
+    return lineStarts.map((lineStart) => {
+      const started = [];
+      for (let block = blocks[next]; block !== void 0 && block.start < lineStart; ) {
+        started.push(block);
+        next += 1;
+        block = blocks[next];
+      }
+      open = [...open, ...started].filter(({ end }) => end >= lineStart);
+      return open.length;
+    });
   }
   function caretIn({ head, oldHead }, position) {
     if (position >= oldHead) {
       return position - oldHead + head;
     }
     return head > oldHead ? head : Math.min(position, head);
+  }
+  function linesIn(text, block) {
+    const lines = wholeLines(text, block);
+    return linesOf(text.slice(lines.start, lines.end)).map(({ start, end }) => ({
+      start: lines.start + start,
+      end: lines.start + end
+    }));
   }
   function linesOf(text) {
     let start = 0;
@@ -5874,11 +5923,8 @@ ${separator(separating, areBothChanged)}${lineBreak}` : "\n";
       return line;
     });
   }
-  function holderOf({ items }, block) {
-    return items.filter((item) => contains(item, block)).at(-1);
-  }
   function marksIn({ quoteMarks }, line) {
-    return quoteMarks.filter((mark) => line.start <= mark && mark < line.end);
+    return quoteMarks.get(line.start) ?? [];
   }
   function spacesIn2(line) {
     return spacesBefore2.exec(line)?.[0] ?? "";

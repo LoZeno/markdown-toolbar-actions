@@ -52,6 +52,22 @@ const quoted = ['\n\n', '\n']
       !codeAfterQuotedList.test(text) && !underlineInQuote.test(text) && !itemBelowQuote.test(text),
   );
 
+const touchingBlocks: readonly string[] = [
+  'words',
+  '- item',
+  '1. item',
+  '# Title',
+  '---',
+  '> note',
+  '> - item',
+  '> 1. item',
+  '> > deep',
+];
+
+const touching = pairs(touchingBlocks, '\n').flatMap((two) =>
+  touchingBlocks.map((third) => `${two}\n${third}`),
+);
+
 /** A caret at the end of each line that has words, and all of the text. */
 function selectionsOf(text: string): readonly TextSelection[] {
   const carets = [...text.matchAll(/[^\s>](?=\r?$)/gm)].map(({ index }) => ({
@@ -67,7 +83,7 @@ function blocksOf(text: string): readonly string[] {
   const blocks: string[] = [];
   contentTree(text).tree.iterate({
     enter: ({ name, from, to }) => {
-      if (/^(?:ListItem|Paragraph|FencedCode|CodeBlock|\w+Heading\d)$/.test(name)) {
+      if (/^(?:ListItem|Paragraph|FencedCode|CodeBlock|HorizontalRule|\w+Heading\d)$/.test(name)) {
         const lines = text
           .slice(from, to)
           .split('\n')
@@ -102,7 +118,7 @@ describe('the quote button on every pair of blocks', () => {
   });
 
   it('changes no other block', () => {
-    const selections = quoted.flatMap(selectionsOf);
+    const selections = [...quoted, ...touching].flatMap(selectionsOf);
 
     const broken = selections
       .map((selection) => ({ selection, result: quote(selection).text }))
