@@ -4739,9 +4739,9 @@ var MarkdownActions = (() => {
   function fittedToWrappers(units, span, wrappers) {
     const crossed = wrappers.find((words) => {
       const isApart = span.end < words.start || span.start > words.end;
-      const isAround = span.start < words.start && span.end > words.end;
+      const isAround2 = span.start < words.start && span.end > words.end;
       const isInside = span.start >= words.start && span.end <= words.end;
-      return !isApart && !isAround && !isInside;
+      return !isApart && !isAround2 && !isInside;
     });
     if (crossed === void 0) {
       return [span];
@@ -5719,8 +5719,13 @@ var MarkdownActions = (() => {
     const leaves = [];
     const paragraphs = [];
     const quoteMarks = /* @__PURE__ */ new Map();
+    const markerEnds = /* @__PURE__ */ new Map();
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
+        if (markers.has(name2)) {
+          const lineStart = startOfLine(text, from);
+          markerEnds.set(lineStart, [...markerEnds.get(lineStart) ?? [], to]);
+        }
         const range = { start: from, end: listNodes.has(name2) ? endOfWords(node) : to };
         if (name2 === "Blockquote") {
           quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
@@ -5746,7 +5751,7 @@ var MarkdownActions = (() => {
         }
       }
     });
-    return { quotes, items, numberedLists, leaves, paragraphs, quoteMarks };
+    return { quotes, items, numberedLists, leaves, paragraphs, quoteMarks, markerEnds };
   }
   function wholeBlocks(text, blocks, selected, quote) {
     const isInside = (block) => quote === void 0 || contains(quote, block);
@@ -5755,7 +5760,7 @@ var MarkdownActions = (() => {
     const numberedLists = blocks.numberedLists.filter(isInside);
     const touchedBy = (lines) => {
       const wholeItems = items.filter(
-        (item) => quote === void 0 ? isSplitBy(item, lines) : touches(item, lines)
+        (item) => quote === void 0 ? touches(item, lines) && !isAround(text, item, lines) : touches(item, lines)
       );
       return [
         ...leaves.filter((leaf) => touches(leaf, lines)),
@@ -5779,8 +5784,7 @@ var MarkdownActions = (() => {
     return range;
   }
   function quotedLine(text, blocks, range, isCaret) {
-    const isAround = (item) => item.start < range.start && range.end <= item.end;
-    const holder = blocks.items.filter(isAround).at(-1);
+    const holder = blocks.items.filter((item) => isAround(text, item, range)).at(-1);
     const column = holder === void 0 ? 0 : wordsColumn(text, blocks, holder);
     const siblings = blocks.quotes.filter(
       (quote) => touches(quote, range) && quote.holder === holder
@@ -5799,7 +5803,11 @@ var MarkdownActions = (() => {
       const spaces = " ".repeat(Math.max(0, widthOf(indent) - column));
       const isBlank = rest.trim() === "" && spaces === "" && !isCaret;
       const head = `${pad}>${isBlank ? "" : " "}${spaces}`;
-      return { written: head + rest, head: head.length, oldHead: indent.length };
+      return withHead(
+        head,
+        indent.length,
+        withoutTabs(text, blocks, line, line.start + indent.length)
+      );
     };
     return {
       change,
@@ -5840,10 +5848,35 @@ var MarkdownActions = (() => {
       const isEmpty = rest.trim() === "";
       const kept = isEmpty && (indent === "" || before.trim() === "") ? before.trimEnd() : before;
       const head = kept + spaces;
-      return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
+      const oldHead = words.length - rest.length;
+      return withHead(head, oldHead, withoutTabs(text, blocks, line, line.start + oldHead));
     };
     const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
     return { change, separator, separatesQuotes: false };
+  }
+  function withHead(head, oldHead, rest) {
+    return {
+      written: head + rest.written,
+      head: head.length + rest.head,
+      oldHead: oldHead + rest.oldHead
+    };
+  }
+  function withoutTabs(text, blocks, line, start) {
+    let written2 = "";
+    let position = start;
+    for (const markerEnd of blocks.markerEnds.get(line.start) ?? []) {
+      const gap = spacesIn2(text.slice(markerEnd, line.end));
+      if (markerEnd > start && gap.includes("	")) {
+        const width = widthOf(gap, widthOf(text.slice(line.start, markerEnd)));
+        written2 += text.slice(position, markerEnd) + " ".repeat(width);
+        position = markerEnd + gap.length;
+      }
+    }
+    return {
+      written: written2 + text.slice(position, line.end),
+      head: written2.length,
+      oldHead: position - start
+    };
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);
@@ -5970,9 +6003,8 @@ var MarkdownActions = (() => {
   function wholeLines(text, { start, end }) {
     return { start: startOfLine(text, start), end: endOfLine3(text, end) };
   }
-  function isSplitBy(block, lines) {
-    const isAround = block.start < lines.start && lines.end <= block.end;
-    return touches(block, lines) && !isAround;
+  function isAround(text, block, lines) {
+    return block.start < lines.start && lines.end <= endOfLine3(text, block.end);
   }
   function touches(block, lines) {
     return block.start <= lines.end && lines.start <= block.end;

@@ -39,6 +39,8 @@ interface Blocks {
   readonly paragraphs: readonly Range[];
   /** The quote markers of each line that has some, by where the line starts. */
   readonly quoteMarks: ReadonlyMap<number, readonly number[]>;
+  /** Where each quote and list marker of a line ends, by where the line starts. */
+  readonly markerEnds: ReadonlyMap<number, readonly number[]>;
 }
 
 /** A line after a press, with how much of it stands before its words, and stood there before the press. */
@@ -128,8 +130,13 @@ function blocksOf(text: string): Blocks {
   const leaves: Range[] = [];
   const paragraphs: Range[] = [];
   const quoteMarks = new Map<number, number[]>();
+  const markerEnds = new Map<number, number[]>();
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
+      if (markers.has(name)) {
+        const lineStart = startOfLine(text, from);
+        markerEnds.set(lineStart, [...(markerEnds.get(lineStart) ?? []), to]);
+      }
       const range = { start: from, end: listNodes.has(name) ? endOfWords(node) : to };
       if (name === 'Blockquote') {
         quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
@@ -155,7 +162,7 @@ function blocksOf(text: string): Blocks {
       }
     },
   });
-  return { quotes, items, numberedLists, leaves, paragraphs, quoteMarks };
+  return { quotes, items, numberedLists, leaves, paragraphs, quoteMarks, markerEnds };
 }
 
 /** The lines of all blocks that the selected lines touch, inside the quote they leave if there is one. */
@@ -167,7 +174,9 @@ function wholeBlocks(text: string, blocks: Blocks, selected: Range, quote?: Rang
   const touchedBy = (lines: Range) => {
     // Without the item that holds it, a line that leaves the quote would be code or words of the line above.
     const wholeItems = items.filter((item) =>
-      quote === undefined ? isSplitBy(item, lines) : touches(item, lines),
+      quote === undefined
+        ? touches(item, lines) && !isAround(text, item, lines)
+        : touches(item, lines),
     );
     return [
       ...leaves.filter((leaf) => touches(leaf, lines)),
@@ -192,8 +201,7 @@ function wholeBlocks(text: string, blocks: Blocks, selected: Range, quote?: Rang
 }
 
 function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean): LineChange {
-  const isAround = (item: ListItem) => item.start < range.start && range.end <= item.end;
-  const holder = blocks.items.filter(isAround).at(-1);
+  const holder = blocks.items.filter((item) => isAround(text, item, range)).at(-1);
   const column = holder === undefined ? 0 : wordsColumn(text, blocks, holder);
   const siblings = blocks.quotes.filter(
     (quote) => touches(quote, range) && quote.holder === holder,
@@ -212,7 +220,11 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
     const spaces = ' '.repeat(Math.max(0, widthOf(indent) - column));
     const isBlank = rest.trim() === '' && spaces === '' && !isCaret;
     const head = `${pad}>${isBlank ? '' : ' '}${spaces}`;
-    return { written: head + rest, head: head.length, oldHead: indent.length };
+    return withHead(
+      head,
+      indent.length,
+      withoutTabs(text, blocks, line, line.start + indent.length),
+    );
   };
   return {
     change,
@@ -257,11 +269,42 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
     const isEmpty = rest.trim() === '';
     const kept = isEmpty && (indent === '' || before.trim() === '') ? before.trimEnd() : before;
     const head = kept + spaces;
-    return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
+    const oldHead = words.length - rest.length;
+    return withHead(head, oldHead, withoutTabs(text, blocks, line, line.start + oldHead));
   };
   const separator = (line: Range) =>
     text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
   return { change, separator, separatesQuotes: false };
+}
+
+function withHead(head: string, oldHead: number, rest: WrittenLine): WrittenLine {
+  return {
+    written: head + rest.written,
+    head: head.length + rest.head,
+    oldHead: oldHead + rest.oldHead,
+  };
+}
+
+/**
+ * The rest of a line, with the tabs after its markers as the spaces they stood for. In another column a tab can have
+ * another width, which would move the words of an item away from the lines below that belong to it.
+ */
+function withoutTabs(text: string, blocks: Blocks, line: Range, start: number): WrittenLine {
+  let written = '';
+  let position = start;
+  for (const markerEnd of blocks.markerEnds.get(line.start) ?? []) {
+    const gap = spacesIn(text.slice(markerEnd, line.end));
+    if (markerEnd > start && gap.includes('\t')) {
+      const width = widthOf(gap, widthOf(text.slice(line.start, markerEnd)));
+      written += text.slice(position, markerEnd) + ' '.repeat(width);
+      position = markerEnd + gap.length;
+    }
+  }
+  return {
+    written: written + text.slice(position, line.end),
+    head: written.length,
+    oldHead: position - start,
+  };
 }
 
 /** Where the words of a list item start, counted from the end of the markers of the quotes around the item. */
@@ -446,10 +489,9 @@ function wholeLines(text: string, { start, end }: Range): Range {
   return { start: startOfLine(text, start), end: endOfLine(text, end) };
 }
 
-/** Whether a block has a part in the lines without holding all of them from above. */
-function isSplitBy(block: Range, lines: Range): boolean {
-  const isAround = block.start < lines.start && lines.end <= block.end;
-  return touches(block, lines) && !isAround;
+/** Whether a block that starts above the lines holds all of them. An empty item ends before the spaces of its line. */
+function isAround(text: string, block: Range, lines: Range): boolean {
+  return block.start < lines.start && lines.end <= endOfLine(text, block.end);
 }
 
 function touches(block: Range, lines: Range): boolean {

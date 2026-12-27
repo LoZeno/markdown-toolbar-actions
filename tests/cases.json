@@ -7329,5 +7329,155 @@
       "start": 16,
       "end": 16
     }
+  },
+  {
+    "name": "blockquote keeps an item nested below a number with a tab after it",
+    "button": "blockquote",
+    "text": "1.\ta\n\t- b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "> 1.  a\n>     - b",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps an item nested below a number with a tab after it, pressed twice",
+    "button": "blockquote",
+    "text": "1.\ta\n\t- b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "1.  a\n    - b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps a paragraph in the item of a number with a tab after it",
+    "button": "blockquote",
+    "text": "1.\ta\n\n\tmore",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "> 1.  a\n>\n>     more",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps a paragraph in the item of a number with a tab after it, pressed twice",
+    "button": "blockquote",
+    "text": "1.\ta\n\n\tmore",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "1.  a\n\n    more",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps an item nested below a bullet with a tab after it when it goes",
+    "button": "blockquote",
+    "text": "> -\ta\n>   - b",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote keeps an item nested below a bullet with a tab after it when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "> -\ta\n>   - b",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  > - b",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote keeps a third level nested below two markers with a tab after each",
+    "button": "blockquote",
+    "text": "-\t1.\ta\n\t\t- b",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "> -   1.  a\n>         - b",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote keeps a third level nested below two markers with a tab after each, pressed twice",
+    "button": "blockquote",
+    "text": "-\t1.\ta\n\t\t- b",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "-   1.  a\n        - b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote stays in the item around a new empty one",
+    "button": "blockquote",
+    "text": "- a\n  - b\n  - ",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "- a\n  - b\n  > - ",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "blockquote stays in the item around a new empty one, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n  - ",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n  - ",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote stays in the item around a new empty one with CRLF line ends",
+    "button": "blockquote",
+    "text": "- a\r\n  - b\r\n  - \r\n- c",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- a\r\n  - b\r\n  > - \r\n- c",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote stays in the item around a new empty one with CRLF line ends, pressed twice",
+    "button": "blockquote",
+    "text": "- a\r\n  - b\r\n  - \r\n- c",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "- a\r\n  - b\r\n  - \r\n- c",
+      "start": 16,
+      "end": 16
+    }
   }
 ]

@@ -71,9 +71,9 @@ wiring.
 - Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
   go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
   Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
-  brings tabs before words back as spaces, gives the unindented lines of a nested item the indent of the item around it,
-  writes each marker as `> ` with no spaces before it, leaves the blank lines it put in, and in a list can put the quote
-  back around other items: `- > a` gives `- a`, then `> - a`.
+  brings tabs before words or after a marker back as spaces, gives the unindented lines of a nested item the indent of
+  the item around it, writes each marker as `> ` with no spaces before it, leaves the blank lines it put in, and in a
+  list can put the quote back around other items: `- > a` gives `- a`, then `> - a`.
 
 ### What the parser finds
 
@@ -126,7 +126,8 @@ so a second press may not give the original text back.
   `- a`, then `>   more`. Other indented words that leave a quote below a list lose their extra spaces, so that they
   stay out of it.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
-  of the lines above it. In the same way, a code block without its closing fence takes in the text below the quote.
+  of the lines above it. Quote on a paragraph in a list item does the same with an unindented line of `=` right below
+  the paragraph. In the same way, a code block without its closing fence takes in the text below the quote.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
   the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
   same goes for two lists quoted in one press.

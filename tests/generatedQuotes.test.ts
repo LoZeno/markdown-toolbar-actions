@@ -27,6 +27,7 @@ const quotedBlocks: readonly string[] = [
   '> 10. a\n>\n>     more',
   '> a\n>\n> > b',
   '> ```\n> code\n> ```',
+  '> -\ta\n>   - b\n>\n>   more',
   '- > a\n  > b',
   '- a\n\n  > b\n  >\n  > c',
 ];
@@ -39,12 +40,15 @@ const plain = pairs(plainBlocks, '\n\n').flatMap((text) => [text, text.replaceAl
 /** Outside the quote, Markdown would read the code as part of the list above it. */
 const codeAfterQuotedList = /^> (?:-|\d+\.).*\n\n {4}code/s;
 
-/** In the quote the last line is words; outside it, the same line makes a heading of the lines above it. */
-const underlineInQuote = /^> .*\nTitle\n===$/s;
+/** The last line is words of a paragraph in a quote or an item; right below that paragraph it would make a heading. */
+const underlineOutside = /^(?:> .*|1\.\t.*more)\nTitle\n===$/s;
+
+/** Two presses bring the tabs back as spaces, so these are left out of the tests that compare the text. */
+const tabbedBlocks: readonly string[] = ['1.\ta\n\t- b\n\n\tmore', '-\t1.\ta\n\t\t- b\n-\tc'];
 
 const quotedPairs = (between: string) =>
-  pairs([...plainBlocks, ...quotedBlocks], between).filter(
-    (text) => !codeAfterQuotedList.test(text) && !underlineInQuote.test(text),
+  pairs([...plainBlocks, ...tabbedBlocks, ...quotedBlocks], between).filter(
+    (text) => !codeAfterQuotedList.test(text) && !underlineOutside.test(text),
   );
 
 const touchingBlocks: readonly string[] = [
