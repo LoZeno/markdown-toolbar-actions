@@ -9,6 +9,11 @@ const spacesBefore = /^[^\S\r\n]*/;
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
 
+/** Markdown reads a marker after more spaces than this as words of the line above. */
+const widestIndent = 3;
+
+const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
+
 const containers = new Set(['Document', 'BulletList', 'OrderedList', 'ListItem', 'Blockquote']);
 const markers = new Set(['ListMark', 'QuoteMark']);
 
@@ -33,6 +38,7 @@ interface WrittenLine {
   readonly written: string;
   readonly head: number;
   readonly oldHead: number;
+  readonly startsItem?: boolean;
 }
 
 interface LineChange {
@@ -157,12 +163,13 @@ function unquotedLine(text: string, blocks: Blocks, quote: Range): LineChange {
   const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
   const isInOuter = holder !== undefined && (outer === undefined || contains(outer, holder));
   const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
+  const itemStarts = itemsBelowQuotedWords(text, blocks, quote, depth);
   const change = (line: Range) => {
     const words = text.slice(line.start, line.end);
     const marks = marksIn(blocks, line);
     const mark = marks[depth - 1];
     if (mark === undefined) {
-      return { written: words, head: 0, oldHead: 0 };
+      return { written: words, head: 0, oldHead: 0, startsItem: itemStarts.has(line.start) };
     }
     const outerEnd = afterMark(text, line.start, marks[depth - 2]);
     const between = text.slice(outerEnd, mark);
@@ -173,13 +180,44 @@ function unquotedLine(text: string, blocks: Blocks, quote: Range): LineChange {
     const rest = after.slice(indent.length);
     const markColumn = widthOf(text.slice(line.start, mark + 1));
     const spaces = ' '.repeat(Math.max(0, widthOf(indent, markColumn) - 1));
-    const isBlank = rest.trim() === '' && indent === '';
-    const head = isBlank ? before.trimEnd() : before + spaces;
+    const isEmpty = rest.trim() === '';
+    const kept = isEmpty && (indent === '' || before.trim() === '') ? before.trimEnd() : before;
+    const head = kept + spaces;
     return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
   };
   const separator = (line: Range) =>
     text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
   return { change, separator };
+}
+
+/**
+ * Where a line without the marker of the quote starts a list item. The parser reads such a line as words of the quoted
+ * paragraph above it when its number is not 1, but CommonMark starts a list there.
+ */
+function itemsBelowQuotedWords(
+  text: string,
+  blocks: Blocks,
+  quote: Range,
+  depth: number,
+): ReadonlySet<number> {
+  const lines = linesOf(text).filter((line) => touches(quote, line));
+  const startsItem = (line: Range) => {
+    const marks = marksIn(blocks, line);
+    const words = text.slice(afterMark(text, line.start, marks[depth - 2]), line.end);
+    const isInOuterQuote = marks.length === depth - 1;
+    const indent = spacesIn(words);
+    return (
+      isInOuterQuote &&
+      widthOf(indent) <= widestIndent &&
+      itemMarker.test(words.slice(indent.length))
+    );
+  };
+  return new Set(
+    blocks.paragraphs
+      .filter((paragraph) => contains(quote, paragraph))
+      .map((paragraph) => lines.find((line) => touches(paragraph, line) && startsItem(line)))
+      .flatMap((line) => (line === undefined ? [] : [line.start])),
+  );
 }
 
 /** Where the words of a list item start, counted from the end of the markers of the quotes around the item. */
@@ -225,13 +263,16 @@ function changedText(
   let result = '';
   let { start, end } = selection;
   lines.forEach((changed, index) => {
-    const { line, written, isChanged } = changed;
+    const { line, written, isChanged, startsItem = false } = changed;
     const above = lines[index - 1];
     if (above !== undefined) {
       const lineBreak = above.written.endsWith('\r') ? '\r\n' : '\n';
       const areBothChanged = isChanged && above.isChanged;
       const separating = isChanged ? line : above.line;
-      result += joined.has(index) ? `\n${separator(separating, areBothChanged)}${lineBreak}` : '\n';
+      result +=
+        joined.has(index) || startsItem
+          ? `\n${separator(separating, areBothChanged)}${lineBreak}`
+          : '\n';
     }
     if (selection.start !== selection.end) {
       start = line.start === selected.start ? result.length : start;

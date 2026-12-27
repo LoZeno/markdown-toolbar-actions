@@ -6470,5 +6470,191 @@
       "start": 6,
       "end": 6
     }
+  },
+  {
+    "name": "blockquote starts on a blank line of an item",
+    "button": "blockquote",
+    "text": "- a\n\n  more",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  > \n  more",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote starts on a blank line of an item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n  more",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n  more",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote starts on a blank line of a numbered item",
+    "button": "blockquote",
+    "text": "1. a\n\n   more",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "1. a\n   > \n   more",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote starts on a blank line of a numbered item, pressed twice",
+    "button": "blockquote",
+    "text": "1. a\n\n   more",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n\n   more",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps the spaces of a line without words",
+    "button": "blockquote",
+    "text": "a\n\n  ",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "a\n\n>   ",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps the spaces of a line without words, pressed twice",
+    "button": "blockquote",
+    "text": "a\n\n  ",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n  ",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote lets a numbered list join the one below",
+    "button": "blockquote",
+    "text": "> 1. a\n> 2. b\n\n1. c\n2. d",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "1. a\n2. b\n\n1. c\n2. d",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote lets a numbered list join the one below, pressed twice",
+    "button": "blockquote",
+    "text": "> 1. a\n> 2. b\n\n1. c\n2. d",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. a\n> 2. b\n>\n> 1. c\n> 2. d",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote stays apart from the numbered item below when it goes",
+    "button": "blockquote",
+    "text": "> note\n2. b\n3. c",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "note\n\n2. b\n3. c",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote stays apart from the numbered item below when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "> note\n2. b\n3. c",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "> note\n\n2. b\n3. c",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote stays apart from the numbered items around it when it goes",
+    "button": "blockquote",
+    "text": "1. a\n> note\n2. b",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "1. a\n\nnote\n\n2. b",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote stays apart from the numbered items around it when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "1. a\n> note\n2. b",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n\n> note\n\n2. b",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote stays in the outer quote apart from the numbered item below",
+    "button": "blockquote",
+    "text": "> > note\n> 2. b",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "> note\n>\n> 2. b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote leaves a numbered line below the outer quote alone",
+    "button": "blockquote",
+    "text": "> > note\n2. b",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "> note\n2. b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote reads a number indented by four spaces as words of the quote",
+    "button": "blockquote",
+    "text": "> note\n    2. b",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "note\n    2. b",
+      "start": 4,
+      "end": 4
+    }
   }
 ]

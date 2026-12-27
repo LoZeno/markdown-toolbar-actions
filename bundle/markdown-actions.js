@@ -5653,6 +5653,8 @@ var MarkdownActions = (() => {
   // src/quotes.ts
   var spacesBefore2 = /^[^\S\r\n]*/;
   var widestGap2 = 4;
+  var widestIndent2 = 3;
+  var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
   function toggleQuote(selection) {
@@ -5754,12 +5756,13 @@ var MarkdownActions = (() => {
     const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
     const isInOuter = holder !== void 0 && (outer === void 0 || contains(outer, holder));
     const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
+    const itemStarts = itemsBelowQuotedWords(text, blocks, quote, depth);
     const change = (line) => {
       const words = text.slice(line.start, line.end);
       const marks = marksIn(blocks, line);
       const mark = marks[depth - 1];
       if (mark === void 0) {
-        return { written: words, head: 0, oldHead: 0 };
+        return { written: words, head: 0, oldHead: 0, startsItem: itemStarts.has(line.start) };
       }
       const outerEnd = afterMark(text, line.start, marks[depth - 2]);
       const between = text.slice(outerEnd, mark);
@@ -5769,12 +5772,26 @@ var MarkdownActions = (() => {
       const rest = after.slice(indent.length);
       const markColumn = widthOf(text.slice(line.start, mark + 1));
       const spaces = " ".repeat(Math.max(0, widthOf(indent, markColumn) - 1));
-      const isBlank = rest.trim() === "" && indent === "";
-      const head = isBlank ? before.trimEnd() : before + spaces;
+      const isEmpty = rest.trim() === "";
+      const kept = isEmpty && (indent === "" || before.trim() === "") ? before.trimEnd() : before;
+      const head = kept + spaces;
       return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
     };
     const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
     return { change, separator };
+  }
+  function itemsBelowQuotedWords(text, blocks, quote, depth) {
+    const lines = linesOf(text).filter((line) => touches(quote, line));
+    const startsItem = (line) => {
+      const marks = marksIn(blocks, line);
+      const words = text.slice(afterMark(text, line.start, marks[depth - 2]), line.end);
+      const isInOuterQuote = marks.length === depth - 1;
+      const indent = spacesIn2(words);
+      return isInOuterQuote && widthOf(indent) <= widestIndent2 && itemMarker.test(words.slice(indent.length));
+    };
+    return new Set(
+      blocks.paragraphs.filter((paragraph) => contains(quote, paragraph)).map((paragraph) => lines.find((line) => touches(paragraph, line) && startsItem(line))).flatMap((line) => line === void 0 ? [] : [line.start])
+    );
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);
@@ -5804,13 +5821,13 @@ var MarkdownActions = (() => {
     let result = "";
     let { start, end } = selection;
     lines.forEach((changed, index) => {
-      const { line, written: written2, isChanged } = changed;
+      const { line, written: written2, isChanged, startsItem = false } = changed;
       const above = lines[index - 1];
       if (above !== void 0) {
         const lineBreak = above.written.endsWith("\r") ? "\r\n" : "\n";
         const areBothChanged = isChanged && above.isChanged;
         const separating = isChanged ? line : above.line;
-        result += joined2.has(index) ? `
+        result += joined2.has(index) || startsItem ? `
 ${separator(separating, areBothChanged)}${lineBreak}` : "\n";
       }
       if (selection.start !== selection.end) {

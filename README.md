@@ -53,8 +53,7 @@ wiring.
   also those that are not selected. A Heading marker goes before spaces that would make its line code.
 - `blockquote` takes in the whole of each paragraph and code block it touches, each list item with all it holds, and the
   whole of a numbered list, since Markdown would otherwise keep the other lines in the quote or lose the numbers. Inside
-  a list item the quote stays in that item. When one quote holds everything selected, the press
-  takes away the innermost such quote, and every list item in it that holds a selected line leaves with it; otherwise it
+  a list item the quote stays in that item. When one quote holds everything selected, the press takes away the innermost such quote, and every list item in it that holds a selected line leaves with it; otherwise it
   marks the lines that have no quote yet. Where the press would make two paragraphs one, as with `Zed writes:` right
   above `> hello`, it puts a blank line between them.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
@@ -118,6 +117,8 @@ so a second press may not give the original text back.
   both in one quote, makes that code part of the list.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
   of the lines above it. In the same way, a code block without its closing fence takes in the text below the quote.
+- Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
+  the quote away from one of them, the later items get new numbers, and a second press quotes both lists.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of

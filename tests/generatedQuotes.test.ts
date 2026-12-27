@@ -42,9 +42,15 @@ const codeAfterQuotedList = /^> (?:-|\d+\.).*\n\n {4}code/s;
 /** In the quote the last line is words; outside it, the same line makes a heading of the lines above it. */
 const underlineInQuote = /^> .*\nTitle\n===$/s;
 
+/** The parser reads the item as words of the inner quote; CommonMark, and so the button, starts a list there. */
+const itemBelowQuote = /^> > .*\n> 10\. /m;
+
 const quoted = ['\n\n', '\n']
   .flatMap((between) => pairs([...plainBlocks, ...quotedBlocks], between))
-  .filter((text) => !codeAfterQuotedList.test(text) && !underlineInQuote.test(text));
+  .filter(
+    (text) =>
+      !codeAfterQuotedList.test(text) && !underlineInQuote.test(text) && !itemBelowQuote.test(text),
+  );
 
 /** A caret at the end of each line that has words, and all of the text. */
 function selectionsOf(text: string): readonly TextSelection[] {
