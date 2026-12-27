@@ -34,6 +34,9 @@ const quotedBlocks: readonly string[] = [
   '>> - a\n>>   - b',
   '>> ```\n>>   code\n>> ```',
   '> 2. a\n>    more\n> 3. b',
+  '>   - a\n> - b\n>   - c',
+  '1. a\n   > 2. b\n   > 3. c',
+  '-   >   words',
   '> -\ta\n>   - b\n>\n>   more',
   '- > a\n  > b',
   '- a\n\n  > b\n  >\n  > c',
@@ -45,7 +48,7 @@ function pairs(blocks: readonly string[], between: string): readonly string[] {
 
 const plain = pairs(plainBlocks, '\n\n').flatMap((text) => [text, text.replaceAll('\n', '\r\n')]);
 /** Outside the quote, Markdown would read the code as part of the list above it. */
-const codeAfterQuotedList = /^> (?:-|\d+\.).*\n\n {4}code/s;
+const codeAfterQuotedList = /(?:^|\n) *> *(?:-|\d+\.).*\n\n {4}code/s;
 
 /** The last line is words of a paragraph in a quote or an item; right below that paragraph it would make a heading. */
 const underlineOutside = /^(?:> .*|1\.\t.*more)\nTitle\n===$/s;

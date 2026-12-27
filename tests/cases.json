@@ -8179,5 +8179,205 @@
       "start": 10,
       "end": 10
     }
+  },
+  {
+    "name": "blockquote keeps a list from 2 in a numbered item apart from the words above when it goes",
+    "button": "blockquote",
+    "text": "1. Steps\n   > 2. mix\n   > 3. bake",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "1. Steps\n\n   2. mix\n   3. bake",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "blockquote keeps a list from 2 in a numbered item apart from the words above when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "1. Steps\n   > 2. mix\n   > 3. bake",
+    "start": 20,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. Steps\n>\n>    2. mix\n>    3. bake",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "blockquote stays apart from a list from 2 below it in a numbered item when it goes",
+    "button": "blockquote",
+    "text": "1. Steps\n\n   > note\n   2. mix",
+    "start": 19,
+    "end": 19,
+    "expected": {
+      "text": "1. Steps\n\n   note\n\n   2. mix",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "blockquote stays apart from a list from 2 below it in a numbered item when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "1. Steps\n\n   > note\n   2. mix",
+    "start": 19,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "1. Steps\n\n   > note\n\n   2. mix",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "blockquote keeps a list from 2 in a nested bullet apart from the words above when it goes",
+    "button": "blockquote",
+    "text": "1. Steps\n   - a\n     > 2. mix",
+    "start": 29,
+    "end": 29,
+    "expected": {
+      "text": "1. Steps\n   - a\n\n     2. mix",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "blockquote keeps a list from 2 in a nested bullet apart from the words above when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "1. Steps\n   - a\n     > 2. mix",
+    "start": 29,
+    "end": 29,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. Steps\n>    - a\n>\n>      2. mix",
+      "start": 35,
+      "end": 35
+    }
+  },
+  {
+    "name": "blockquote keeps a paragraph in an item with less indent than the first when it goes",
+    "button": "blockquote",
+    "text": "- a\n\n>   1. b\n> 2. c\n>\n>    more",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "- a\n\n1. b\n2. c\n\n   more",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote keeps a paragraph in an item with less indent than the first when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n>   1. b\n> 2. c\n>\n>    more",
+    "start": 20,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n> 1. b\n> 2. c\n>\n>    more",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote keeps an item nested in one with less indent than the first when it goes",
+    "button": "blockquote",
+    "text": "- a\n\n>   - b\n> - c\n>   - d",
+    "start": 5,
+    "end": 26,
+    "expected": {
+      "text": "- a\n\n- b\n- c\n  - d",
+      "start": 5,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote keeps an item nested in one with less indent than the first when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n>   - b\n> - c\n>   - d",
+    "start": 5,
+    "end": 26,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n> - b\n> - c\n>   - d",
+      "start": 5,
+      "end": 24
+    }
+  },
+  {
+    "name": "blockquote leaves words after a wide marker as words",
+    "button": "blockquote",
+    "text": "-   >   words",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "-   words",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote leaves words after a wide marker as words, pressed twice",
+    "button": "blockquote",
+    "text": "-   >   words",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> -   words",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote leaves an item after a wide marker as an item",
+    "button": "blockquote",
+    "text": "-   >   - a\n    >   - b",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "-   - a\n    >   - b",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote leaves an item after a wide marker as an item, pressed twice",
+    "button": "blockquote",
+    "text": "-   >   - a\n    >   - b",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "> -   - a\n>     >   - b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote widens the indent of code after a wide marker",
+    "button": "blockquote",
+    "text": "-  >     code",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "-      code",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote widens the indent of code after a wide marker, pressed twice",
+    "button": "blockquote",
+    "text": "-  >     code",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> -      code",
+      "start": 13,
+      "end": 13
+    }
   }
 ]

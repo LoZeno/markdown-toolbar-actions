@@ -4219,16 +4219,21 @@ var MarkdownActions = (() => {
 
   // src/contentParser.ts
   var lessThan = "<".charCodeAt(0);
+  var noLists = { stack: [] };
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
   var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
-  function withoutTagsEndingParagraphs(parser2) {
-    const tagLine = { next: lessThan, text: "<div>", pos: 0 };
+  function endsAt(text, endsParagraph) {
+    const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from) => from };
+    return endsParagraph(noLists, line);
+  }
+  function withParagraphEnds(parser2) {
     const { endLeafBlock } = parser2;
+    const isForLists = (rule) => endsAt("- a", rule) || endsAt("1. a", rule);
     return Object.assign(parser2, {
-      endLeafBlock: endLeafBlock.filter((endsParagraph) => !endsParagraph(null, tagLine))
+      endLeafBlock: endLeafBlock.filter((rule) => !endsAt("<div>", rule)).map((rule) => isForLists(rule) ? (_, line) => rule(noLists, line) : rule)
     });
   }
-  var contentParser = withoutTagsEndingParagraphs(
+  var contentParser = withParagraphEnds(
     parser.configure({
       remove: ["HTMLBlock"],
       parseBlock: [
@@ -5686,14 +5691,21 @@ var MarkdownActions = (() => {
       return changedText(selection, spaced, selected, range, change);
     }
     const first = quote.blocks.find((block) => touches(block, range));
-    const unquoted = (outdented) => changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented));
+    const unquoted = (outdented2) => changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented2));
+    if (first === void 0 || first.name === "CodeBlock") {
+      return unquoted();
+    }
+    const outdented = { start: Math.max(first.start, range.start), end: first.end };
+    if (isRightAfterMarker(text, quote, first)) {
+      return unquoted(outdented);
+    }
     const result = unquoted();
     const after = spacedText(result.text);
-    const isInItemAbove = first !== void 0 && first.name !== "CodeBlock" && itemsFromAbove(after.text, after.blocks, range.start) > itemsFromAbove(text, blocks, range.start);
-    if (!isInItemAbove) {
-      return result;
-    }
-    return unquoted({ start: Math.max(first.start, range.start), end: first.end });
+    const isInItemAbove = itemsFromAbove(after.text, after.blocks, range.start) > itemsFromAbove(text, blocks, range.start);
+    return isInItemAbove ? unquoted(outdented) : result;
+  }
+  function isRightAfterMarker(text, { holder }, block) {
+    return holder !== void 0 && startOfLine(text, holder.start) === startOfLine(text, block.start);
   }
   function itemsFromAbove(text, { items }, lineStart) {
     const words = lineStart + text.slice(lineStart).search(/[^ \t\r\n>]/);
@@ -5883,9 +5895,21 @@ var MarkdownActions = (() => {
     const isInOuter = holder !== void 0 && (outer === void 0 || contains(outer, holder));
     const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
     const spacesAfter = (mark, line) => spacesIn2(text.slice(mark + 1, line.end)).slice(1);
-    const [firstLine] = outdented === void 0 ? [] : linesIn(text, outdented);
-    const firstMark = firstLine === void 0 ? void 0 : marksIn(blocks, firstLine)[depth - 1];
-    const extraSpaces = firstLine === void 0 || firstMark === void 0 ? 0 : spacesAfter(firstMark, firstLine).length;
+    const extraSpaces = /* @__PURE__ */ new Map();
+    const outdent = (block) => {
+      const lines = linesIn(text, block);
+      const [firstLine] = lines;
+      const mark = firstLine === void 0 ? void 0 : marksIn(blocks, firstLine)[depth - 1];
+      if (firstLine !== void 0 && mark !== void 0) {
+        const spaces = spacesAfter(mark, firstLine).length;
+        lines.forEach(({ start }) => extraSpaces.set(start, spaces));
+      }
+    };
+    if (outdented !== void 0) {
+      outdent(outdented);
+      const isInside = (item) => contains(quote, item) && touches(item, outdented);
+      outermost(blocks.items.filter(isInside)).forEach(outdent);
+    }
     const change = (line) => {
       const words = text.slice(line.start, line.end);
       const marks = marksIn(blocks, line);
@@ -5899,8 +5923,7 @@ var MarkdownActions = (() => {
       const after = text.slice(mark + 1, line.end);
       const indent = spacesIn2(after);
       const rest = after.slice(indent.length);
-      const isOutdented = outdented !== void 0 && touches(outdented, line);
-      const spaces = spacesAfter(mark, line).slice(isOutdented ? extraSpaces : 0);
+      const spaces = spacesAfter(mark, line).slice(extraSpaces.get(line.start) ?? 0);
       const isEmpty = blank.test(rest);
       const lacksSpace = outerMark !== void 0 && text[outerMark + 1] !== " " && !isEmpty;
       const before = text.slice(line.start, outerEnd) + (lacksSpace ? " " : "") + (between.trim() === "" ? " ".repeat(column) : between);
@@ -5910,6 +5933,14 @@ var MarkdownActions = (() => {
     };
     const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
     return { change, separator, separatesQuotes: false };
+  }
+  function outermost(blocks) {
+    let end = -1;
+    return blocks.filter((block) => {
+      const isOutermost = block.start > end;
+      end = Math.max(end, block.end);
+      return isOutermost;
+    });
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);

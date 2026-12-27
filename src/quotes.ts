@@ -99,17 +99,24 @@ export function toggleQuote(selection: TextSelection): TextSelection {
   const first = quote.blocks.find((block) => touches(block, range));
   const unquoted = (outdented?: Range) =>
     changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented));
+  if (first === undefined || first.name === 'CodeBlock') {
+    return unquoted();
+  }
+  const outdented = { start: Math.max(first.start, range.start), end: first.end };
+  if (isRightAfterMarker(text, quote, first)) {
+    return unquoted(outdented);
+  }
   const result = unquoted();
   const after = spacedText(result.text);
   const isInItemAbove =
-    first !== undefined &&
-    first.name !== 'CodeBlock' &&
     itemsFromAbove(after.text, after.blocks, range.start) >
-      itemsFromAbove(text, blocks, range.start);
-  if (!isInItemAbove) {
-    return result;
-  }
-  return unquoted({ start: Math.max(first.start, range.start), end: first.end });
+    itemsFromAbove(text, blocks, range.start);
+  return isInItemAbove ? unquoted(outdented) : result;
+}
+
+/** Whether a block starts on the line of the list marker before its quote, where its spaces would widen the item. */
+function isRightAfterMarker(text: string, { holder }: Quote, block: Range): boolean {
+  return holder !== undefined && startOfLine(text, holder.start) === startOfLine(text, block.start);
 }
 
 /** How many of the list items that start above a line hold the first words from there on. */
@@ -315,7 +322,10 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
   };
 }
 
-/** Takes the marker of a quote away, and from the lines of the outdented block also the spaces its first line has. */
+/**
+ * Takes the marker of a quote away, and from the lines of the outdented block also the spaces that its first line has. In
+ * a list, that is the first line of each item.
+ */
 function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Range): LineChange {
   const depth = blocks.quotes.filter((one) => contains(one, quote)).length;
   const { holder } = quote;
@@ -324,12 +334,21 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
   const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
   const spacesAfter = (mark: number, line: Range) =>
     spacesIn(text.slice(mark + 1, line.end)).slice(1);
-  const [firstLine] = outdented === undefined ? [] : linesIn(text, outdented);
-  const firstMark = firstLine === undefined ? undefined : marksIn(blocks, firstLine)[depth - 1];
-  const extraSpaces =
-    firstLine === undefined || firstMark === undefined
-      ? 0
-      : spacesAfter(firstMark, firstLine).length;
+  const extraSpaces = new Map<number, number>();
+  const outdent = (block: Range) => {
+    const lines = linesIn(text, block);
+    const [firstLine] = lines;
+    const mark = firstLine === undefined ? undefined : marksIn(blocks, firstLine)[depth - 1];
+    if (firstLine !== undefined && mark !== undefined) {
+      const spaces = spacesAfter(mark, firstLine).length;
+      lines.forEach(({ start }) => extraSpaces.set(start, spaces));
+    }
+  };
+  if (outdented !== undefined) {
+    outdent(outdented);
+    const isInside = (item: Range) => contains(quote, item) && touches(item, outdented);
+    outermost(blocks.items.filter(isInside)).forEach(outdent);
+  }
   const change = (line: Range) => {
     const words = text.slice(line.start, line.end);
     const marks = marksIn(blocks, line);
@@ -343,8 +362,7 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
     const after = text.slice(mark + 1, line.end);
     const indent = spacesIn(after);
     const rest = after.slice(indent.length);
-    const isOutdented = outdented !== undefined && touches(outdented, line);
-    const spaces = spacesAfter(mark, line).slice(isOutdented ? extraSpaces : 0);
+    const spaces = spacesAfter(mark, line).slice(extraSpaces.get(line.start) ?? 0);
     const isEmpty = blank.test(rest);
     // The space in `>> a` leaves with the inner marker, and the outer one would then take a space of the indent.
     const lacksSpace = outerMark !== undefined && text[outerMark + 1] !== ' ' && !isEmpty;
@@ -359,6 +377,16 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
   const separator = (line: Range) =>
     text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
   return { change, separator, separatesQuotes: false };
+}
+
+/** Of blocks in the order of the text, those that no other one holds. */
+function outermost(blocks: readonly Range[]): readonly Range[] {
+  let end = -1;
+  return blocks.filter((block) => {
+    const isOutermost = block.start > end;
+    end = Math.max(end, block.end);
+    return isOutermost;
+  });
 }
 
 /** Where the words of a list item start, counted from the end of the markers of the quotes around the item. */

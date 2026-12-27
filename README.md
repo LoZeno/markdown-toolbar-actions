@@ -124,7 +124,9 @@ so a second press may not give the original text back.
   too: `more` in `> - a`, a blank line, then `  more`. The same goes for code below a list when only the code leaves its
   quote. When one press quotes both a list and such lines that a quote kept out of it, they join the list too, as in
   `- a`, then `>   more`. Other indented words that leave a quote below a list lose their extra spaces, so that they
-  stay out of it.
+  stay out of it. So do those in a quote right after a list marker, since the item would otherwise become code. Code
+  there keeps its spaces, and gains those that stand between the marker and the quote after the first:
+  `-  >     code` gives `-      code`.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
   of the lines above it. Quote on a paragraph in a list item does the same with an unindented line of `=` right below
   the paragraph. In the same way, a code block without its closing fence takes in the text below the quote.

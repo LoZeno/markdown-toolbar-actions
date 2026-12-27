@@ -2,6 +2,8 @@ import { parser as markdownParser, type Line, type MarkdownParser } from '@lezer
 
 const lessThan = '<'.charCodeAt(0);
 
+const noLists = { stack: [] };
+
 /** A web or mail address between `<` and `>`, as CommonMark defines it. */
 const addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
 
@@ -12,17 +14,30 @@ interface HeldLine extends Line {
 
 const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
 
+type EndsParagraph = (context: object, line: object) => boolean;
+
 /** The parser's rules for lines that end the paragraph above them, which its types leave out. */
 interface ParagraphEnds {
-  readonly endLeafBlock: readonly ((context: null, line: object) => boolean)[];
+  readonly endLeafBlock: readonly EndsParagraph[];
 }
 
-/** Turns off the rule that a tag at the start of a line ends the paragraph above it; `configure` cannot do that. */
-function withoutTagsEndingParagraphs(parser: MarkdownParser): MarkdownParser {
-  const tagLine = { next: lessThan, text: '<div>', pos: 0 };
+function endsAt(text: string, endsParagraph: EndsParagraph): boolean {
+  const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from: number) => from };
+  return endsParagraph(noLists, line);
+}
+
+/**
+ * Changes the rules for the lines that end the paragraph above them, which `configure` cannot do. A tag no longer ends
+ * one. Inside a list, the parser lets every marker of that kind end one; CommonMark asks for words and the number 1 there
+ * too, except for the next item of the list, which `ItemBelowContainer` finds.
+ */
+function withParagraphEnds(parser: MarkdownParser): MarkdownParser {
   const { endLeafBlock } = parser as unknown as ParagraphEnds;
+  const isForLists = (rule: EndsParagraph) => endsAt('- a', rule) || endsAt('1. a', rule);
   return Object.assign(parser, {
-    endLeafBlock: endLeafBlock.filter((endsParagraph) => !endsParagraph(null, tagLine)),
+    endLeafBlock: endLeafBlock
+      .filter((rule) => !endsAt('<div>', rule))
+      .map((rule): EndsParagraph => (isForLists(rule) ? (_, line) => rule(noLists, line) : rule)),
   });
 }
 
@@ -30,7 +45,7 @@ function withoutTagsEndingParagraphs(parser: MarkdownParser): MarkdownParser {
  * The Markdown parser with HTML turned off, so that tags are text, as they are for a renderer that allows no HTML. The
  * rule for tags also finds addresses in angle brackets, so one that finds only those takes its place.
  */
-export const contentParser = withoutTagsEndingParagraphs(
+export const contentParser = withParagraphEnds(
   markdownParser.configure({
     remove: ['HTMLBlock'],
     parseBlock: [
