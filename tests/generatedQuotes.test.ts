@@ -84,6 +84,16 @@ function selectionsOf(text: string): readonly TextSelection[] {
   return [...carets, { text, start: 0, end: text.length }];
 }
 
+/** From the last word of each line to the end of each later one, which can start inside a list item and end below it. */
+function rangesOf(text: string): readonly TextSelection[] {
+  const ends = selectionsOf(text)
+    .filter(({ start, end }) => start === end)
+    .map(({ end }) => end);
+  return ends.flatMap((start, index) =>
+    ends.slice(index + 1).map((end) => ({ text, start: start - 1, end })),
+  );
+}
+
 /** The items by their first lines, and the paragraphs, headings and code with all their words, in or out of quotes. */
 function blocksOf(text: string): readonly string[] {
   const blocks: string[] = [];
@@ -110,6 +120,26 @@ describe('the quote button on generated texts', () => {
     const lost = selections.filter((selection) => quote(quote(selection)).text !== selection.text);
 
     expect(lost).toEqual([]);
+  });
+
+  it('gives the text back when pressed twice on several lines', { timeout }, () => {
+    const selections = plain.flatMap(rangesOf);
+
+    const lost = selections.filter((selection) => quote(quote(selection)).text !== selection.text);
+
+    expect(lost).toEqual([]);
+  });
+
+  it('changes no other block when pressed on several lines', { timeout }, () => {
+    const selections = plain.flatMap(rangesOf);
+
+    const broken = selections.filter(
+      (selection) =>
+        JSON.stringify(blocksOf(quote(selection).text)) !==
+        JSON.stringify(blocksOf(selection.text)),
+    );
+
+    expect(broken).toEqual([]);
   });
 
   it.each(textsWithQuotes)(

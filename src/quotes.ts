@@ -15,6 +15,7 @@ const containers = new Set(['Document', 'BulletList', 'OrderedList', 'ListItem',
 const mostPasses = 10;
 
 const markers = new Set(['ListMark', 'QuoteMark']);
+const listNodes = new Set(['BulletList', 'OrderedList', 'ListItem']);
 
 interface ListItem extends Range {
   readonly markerEnd: number;
@@ -51,8 +52,8 @@ interface LineChange {
   readonly change: (line: Range) => WrittenLine;
   /** What a blank line holds that keeps a line apart from the one above it, both of them in the press or not. */
   readonly separator: (line: Range, areBothChanged: boolean) => string;
-  /** Whether a blank line keeps numbered lists apart, as it does between two quotes. */
-  readonly separatesLists: boolean;
+  /** Whether a blank line ends the quote above it, and with it every list and code block in that quote. */
+  readonly separatesQuotes: boolean;
 }
 
 /**
@@ -110,6 +111,15 @@ function blocksIn(node: SyntaxNode): readonly NamedRange[] {
   return blocks;
 }
 
+/** Where a list or an item ends without the markers of the blank lines below it, which the parser counts as its own. */
+function endOfWords(node: SyntaxNode): number {
+  let last = node.lastChild;
+  while (last?.name === 'QuoteMark') {
+    last = last.prevSibling;
+  }
+  return last !== null && listNodes.has(last.name) ? endOfWords(last) : (last?.to ?? node.to);
+}
+
 function blocksOf(text: string): Blocks {
   const quotes: Quote[] = [];
   const openItems: ListItem[] = [];
@@ -120,7 +130,7 @@ function blocksOf(text: string): Blocks {
   const quoteMarks = new Map<number, number[]>();
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
-      const range = { start: from, end: to };
+      const range = { start: from, end: listNodes.has(name) ? endOfWords(node) : to };
       if (name === 'Blockquote') {
         quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
       } else if (name === 'ListItem') {
@@ -157,7 +167,7 @@ function wholeBlocks(text: string, blocks: Blocks, selected: Range, quote?: Rang
   const touchedBy = (lines: Range) => {
     // Without the item that holds it, a line that leaves the quote would be code or words of the line above.
     const wholeItems = items.filter((item) =>
-      quote === undefined ? startsIn(text, item, lines) : touches(item, lines),
+      quote === undefined ? isSplitBy(item, lines) : touches(item, lines),
     );
     return [
       ...leaves.filter((leaf) => touches(leaf, lines)),
@@ -207,7 +217,7 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
   return {
     change,
     separator: (_, areBothChanged) => (areBothChanged ? `${pad}>` : ''),
-    separatesLists: true,
+    separatesQuotes: true,
   };
 }
 
@@ -251,7 +261,7 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
   };
   const separator = (line: Range) =>
     text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
-  return { change, separator, separatesLists: false };
+  return { change, separator, separatesQuotes: false };
 }
 
 /** Where the words of a list item start, counted from the end of the markers of the quotes around the item. */
@@ -327,20 +337,22 @@ function separated(
 ): JoinedText {
   const oldStarts = lines.map(({ line }) => line.start);
   const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
-  const listsBefore = blocksAcross(oldStarts, blocks.numberedLists);
+  const heldBefore = heldAcross(oldStarts, blocks);
   const apart = new Set<number>();
   for (let pass = 1; ; pass += 1) {
     const result = joinedText(lines, apart, lineChange);
-    const { paragraphs, numberedLists } = blocksOf(result.text);
-    const blocksAfter = blocksAcross(result.starts, paragraphs);
-    const listsAfter = blocksAcross(result.starts, numberedLists);
+    const newBlocks = blocksOf(result.text);
+    const blocksAfter = blocksAcross(result.starts, newBlocks.paragraphs);
+    const heldAfter = heldAcross(result.starts, newBlocks);
     const isMore = (after: readonly number[], before: readonly number[], index: number) =>
       (after[index] ?? 0) > (before[index] ?? 0);
     const joined = [...lines.keys()].filter((index) => {
       const isEdge = lines[index]?.isChanged !== lines[index - 1]?.isChanged;
-      const joinsList =
-        lineChange.separatesLists && isEdge && isMore(listsAfter, listsBefore, index);
-      return !apart.has(index) && (joinsList || isMore(blocksAfter, blocksBefore, index));
+      const isTakenIn =
+        lineChange.separatesQuotes &&
+        isEdge &&
+        heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index));
+      return !apart.has(index) && (isTakenIn || isMore(blocksAfter, blocksBefore, index));
     });
     if (joined.length === 0) {
       return result;
@@ -390,6 +402,14 @@ function blocksAcross(lineStarts: readonly number[], blocks: readonly Range[]): 
   });
 }
 
+/** The same for each kind of block that can take in a line put in the quote right beside it. */
+function heldAcross(
+  lineStarts: readonly number[],
+  { numberedLists, items, leaves }: Blocks,
+): readonly (readonly number[])[] {
+  return [numberedLists, items, leaves].map((blocks) => blocksAcross(lineStarts, blocks));
+}
+
 function caretIn({ head, oldHead }: ChangedLine, position: number): number {
   if (position >= oldHead) {
     return position - oldHead + head;
@@ -426,9 +446,10 @@ function wholeLines(text: string, { start, end }: Range): Range {
   return { start: startOfLine(text, start), end: endOfLine(text, end) };
 }
 
-function startsIn(text: string, block: Range, lines: Range): boolean {
-  const lineStart = startOfLine(text, block.start);
-  return lines.start <= lineStart && lineStart <= lines.end;
+/** Whether a block has a part in the lines without holding all of them from above. */
+function isSplitBy(block: Range, lines: Range): boolean {
+  const isAround = block.start < lines.start && lines.end <= block.end;
+  return touches(block, lines) && !isAround;
 }
 
 function touches(block: Range, lines: Range): boolean {

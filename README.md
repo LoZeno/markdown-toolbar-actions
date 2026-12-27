@@ -53,10 +53,11 @@ wiring.
   also those that are not selected. A Heading marker goes before spaces that would make its line code.
 - `blockquote` takes in the whole of each paragraph and code block it touches, each list item with all it holds, and the
   whole of a numbered list, since Markdown would otherwise keep the other lines in the quote or lose the numbers. Inside
-  a list item the quote stays in that item. When one quote holds everything selected, the press takes away the innermost such quote, and every list item in it that holds a selected line leaves with it; otherwise it
-  marks the lines that have no quote yet. Where the press would make two paragraphs one, as with `Zed writes:` right
-  above `> hello`, it puts a blank line between them, and
-  also between a numbered list and a quoted one right beside it.
+  a list item the quote stays in that item, unless the selection goes on below the item. When one quote holds everything
+  selected, the press takes away the innermost such quote, and every list item in it that holds a selected line leaves
+  with it; otherwise it marks the lines that have no quote yet. Where the press would make two paragraphs one, as with
+  `Zed writes:` right above `> hello`, it puts a blank line between them. It does the same where a new quote would join
+  the one right beside it and so change a list or a code block, as with two numbered lists.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
@@ -71,8 +72,8 @@ wiring.
   go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
   Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
   brings tabs before words back as spaces, gives the unindented lines of a nested item the indent of the item around it,
-  leaves the blank lines it put in, and in a list can put the quote back around other items: `- > a` gives `- a`, then
-  `> - a`.
+  writes each marker as `> ` with no spaces before it, leaves the blank lines it put in, and in a list can put the quote
+  back around other items: `- > a` gives `- a`, then `> - a`.
 
 ### What the parser finds
 
@@ -121,8 +122,9 @@ so a second press may not give the original text back.
 - Lines below a list that are indented as far as its words belong to the list, also after a blank line. When Quote takes
   the quote away from a list, such a paragraph, item or code block below it joins the list, and a second press quotes it
   too: `more` in `> - a`, a blank line, then `  more`. The same goes for code below a list when only the code leaves its
-  quote, or when one press quotes both. Other indented words that leave a quote below a list lose their extra spaces, so
-  that they stay out of it.
+  quote. When one press quotes both a list and such lines that a quote kept out of it, they join the list too, as in
+  `- a`, then `>   more`. Other indented words that leave a quote below a list lose their extra spaces, so that they
+  stay out of it.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
   of the lines above it. In the same way, a code block without its closing fence takes in the text below the quote.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes

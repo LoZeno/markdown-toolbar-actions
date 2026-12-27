@@ -5665,6 +5665,7 @@ var MarkdownActions = (() => {
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var mostPasses2 = 10;
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
+  var listNodes = /* @__PURE__ */ new Set(["BulletList", "OrderedList", "ListItem"]);
   function toggleQuote(selection) {
     const { text, start, end } = selection;
     const blocks = blocksOf(text);
@@ -5703,6 +5704,13 @@ var MarkdownActions = (() => {
     }
     return blocks;
   }
+  function endOfWords(node) {
+    let last = node.lastChild;
+    while (last?.name === "QuoteMark") {
+      last = last.prevSibling;
+    }
+    return last !== null && listNodes.has(last.name) ? endOfWords(last) : last?.to ?? node.to;
+  }
   function blocksOf(text) {
     const quotes = [];
     const openItems = [];
@@ -5713,7 +5721,7 @@ var MarkdownActions = (() => {
     const quoteMarks = /* @__PURE__ */ new Map();
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
-        const range = { start: from, end: to };
+        const range = { start: from, end: listNodes.has(name2) ? endOfWords(node) : to };
         if (name2 === "Blockquote") {
           quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
         } else if (name2 === "ListItem") {
@@ -5747,7 +5755,7 @@ var MarkdownActions = (() => {
     const numberedLists = blocks.numberedLists.filter(isInside);
     const touchedBy = (lines) => {
       const wholeItems = items.filter(
-        (item) => quote === void 0 ? startsIn(text, item, lines) : touches(item, lines)
+        (item) => quote === void 0 ? isSplitBy(item, lines) : touches(item, lines)
       );
       return [
         ...leaves.filter((leaf) => touches(leaf, lines)),
@@ -5796,7 +5804,7 @@ var MarkdownActions = (() => {
     return {
       change,
       separator: (_, areBothChanged) => areBothChanged ? `${pad}>` : "",
-      separatesLists: true
+      separatesQuotes: true
     };
   }
   function unquotedLine(text, blocks, quote, outdented) {
@@ -5835,7 +5843,7 @@ var MarkdownActions = (() => {
       return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
     };
     const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
-    return { change, separator, separatesLists: false };
+    return { change, separator, separatesQuotes: false };
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);
@@ -5879,18 +5887,18 @@ var MarkdownActions = (() => {
   function separated(text, blocks, lines, lineChange) {
     const oldStarts = lines.map(({ line }) => line.start);
     const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
-    const listsBefore = blocksAcross(oldStarts, blocks.numberedLists);
+    const heldBefore = heldAcross(oldStarts, blocks);
     const apart = /* @__PURE__ */ new Set();
     for (let pass = 1; ; pass += 1) {
       const result = joinedText(lines, apart, lineChange);
-      const { paragraphs, numberedLists } = blocksOf(result.text);
-      const blocksAfter = blocksAcross(result.starts, paragraphs);
-      const listsAfter = blocksAcross(result.starts, numberedLists);
+      const newBlocks = blocksOf(result.text);
+      const blocksAfter = blocksAcross(result.starts, newBlocks.paragraphs);
+      const heldAfter = heldAcross(result.starts, newBlocks);
       const isMore = (after, before, index) => (after[index] ?? 0) > (before[index] ?? 0);
       const joined2 = [...lines.keys()].filter((index) => {
         const isEdge = lines[index]?.isChanged !== lines[index - 1]?.isChanged;
-        const joinsList = lineChange.separatesLists && isEdge && isMore(listsAfter, listsBefore, index);
-        return !apart.has(index) && (joinsList || isMore(blocksAfter, blocksBefore, index));
+        const isTakenIn = lineChange.separatesQuotes && isEdge && heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index));
+        return !apart.has(index) && (isTakenIn || isMore(blocksAfter, blocksBefore, index));
       });
       if (joined2.length === 0) {
         return result;
@@ -5929,6 +5937,9 @@ var MarkdownActions = (() => {
       return open.length;
     });
   }
+  function heldAcross(lineStarts, { numberedLists, items, leaves }) {
+    return [numberedLists, items, leaves].map((blocks) => blocksAcross(lineStarts, blocks));
+  }
   function caretIn({ head, oldHead }, position) {
     if (position >= oldHead) {
       return position - oldHead + head;
@@ -5959,9 +5970,9 @@ var MarkdownActions = (() => {
   function wholeLines(text, { start, end }) {
     return { start: startOfLine(text, start), end: endOfLine3(text, end) };
   }
-  function startsIn(text, block, lines) {
-    const lineStart = startOfLine(text, block.start);
-    return lines.start <= lineStart && lineStart <= lines.end;
+  function isSplitBy(block, lines) {
+    const isAround = block.start < lines.start && lines.end <= block.end;
+    return touches(block, lines) && !isAround;
   }
   function touches(block, lines) {
     return block.start <= lines.end && lines.start <= block.end;

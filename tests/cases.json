@@ -7004,5 +7004,330 @@
       "start": 8,
       "end": 23
     }
+  },
+  {
+    "name": "blockquote takes in the item around a nested one selected with the next item",
+    "button": "blockquote",
+    "text": "- a\n    - b\n- c",
+    "start": 10,
+    "end": 15,
+    "expected": {
+      "text": "> - a\n>     - b\n> - c",
+      "start": 6,
+      "end": 21
+    }
+  },
+  {
+    "name": "blockquote takes in the item around a nested one selected with the next item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n    - b\n- c",
+    "start": 10,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n    - b\n- c",
+      "start": 4,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote takes in the item around a nested one selected with the words below",
+    "button": "blockquote",
+    "text": "- a\n    - b\n\nafter",
+    "start": 10,
+    "end": 18,
+    "expected": {
+      "text": "> - a\n>     - b\n>\n> after",
+      "start": 6,
+      "end": 25
+    }
+  },
+  {
+    "name": "blockquote takes in the item around a nested one selected with the words below, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n    - b\n\nafter",
+    "start": 10,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n    - b\n\nafter",
+      "start": 4,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote takes in every item around a third level selected with the next item",
+    "button": "blockquote",
+    "text": "- a\n  - b\n    - c\n- d",
+    "start": 16,
+    "end": 21,
+    "expected": {
+      "text": "> - a\n>   - b\n>     - c\n> - d",
+      "start": 14,
+      "end": 29
+    }
+  },
+  {
+    "name": "blockquote takes in every item around a third level selected with the next item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n    - c\n- d",
+    "start": 16,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n    - c\n- d",
+      "start": 10,
+      "end": 21
+    }
+  },
+  {
+    "name": "blockquote takes in the item around a second paragraph selected with the next item",
+    "button": "blockquote",
+    "text": "- a\n\n    more\n- c",
+    "start": 9,
+    "end": 17,
+    "expected": {
+      "text": "> - a\n>\n>     more\n> - c",
+      "start": 8,
+      "end": 24
+    }
+  },
+  {
+    "name": "blockquote takes in the item around a second paragraph selected with the next item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n    more\n- c",
+    "start": 9,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n    more\n- c",
+      "start": 5,
+      "end": 17
+    }
+  },
+  {
+    "name": "blockquote takes in the item around one nested by two spaces selected with the next",
+    "button": "blockquote",
+    "text": "- a\n  - b\n- c",
+    "start": 8,
+    "end": 13,
+    "expected": {
+      "text": "> - a\n>   - b\n> - c",
+      "start": 6,
+      "end": 19
+    }
+  },
+  {
+    "name": "blockquote takes in the item around one nested by two spaces selected with the next, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n- c",
+    "start": 8,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n- c",
+      "start": 4,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote leaves the marker on the blank line below a list",
+    "button": "blockquote",
+    "text": "> - a\n>\n> x",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- a\n>\n> x",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote leaves the marker on the blank line below a list, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n>\n> x",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>\n> x",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote leaves the marker on the blank line below a numbered list",
+    "button": "blockquote",
+    "text": "> 1. a\n> 2. b\n>\n> after",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "1. a\n2. b\n>\n> after",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote leaves the marker on the blank line below a numbered list, pressed twice",
+    "button": "blockquote",
+    "text": "> 1. a\n> 2. b\n>\n> after",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. a\n> 2. b\n>\n> after",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote takes away a marker without a space",
+    "button": "blockquote",
+    "text": ">x",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "x",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote takes away a marker without a space, pressed twice",
+    "button": "blockquote",
+    "text": ">x",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "> x",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote takes away a marker with spaces before it",
+    "button": "blockquote",
+    "text": "   > x",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "x",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote takes away a marker with spaces before it, pressed twice",
+    "button": "blockquote",
+    "text": "   > x",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "> x",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted list above an indented item",
+    "button": "blockquote",
+    "text": "> - a\n  - b",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "> - a\n\n>   - b",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted list above an indented item, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n  - b",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n\n  - b",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted item below a list",
+    "button": "blockquote",
+    "text": "- a\n>   - b",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> - a\n\n>   - b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted item below a list, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n>   - b",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n>   - b",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted list above an indented heading",
+    "button": "blockquote",
+    "text": "> - a\n  # b",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "> - a\n\n>   # b",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted list above an indented heading, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n  # b",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n\n  # b",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted code above without its closing fence",
+    "button": "blockquote",
+    "text": "> ```\n> x\nafter",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "> ```\n> x\n\n> after",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quoted code above without its closing fence, pressed twice",
+    "button": "blockquote",
+    "text": "> ```\n> x\nafter",
+    "start": 15,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "> ```\n> x\n\nafter",
+      "start": 16,
+      "end": 16
+    }
   }
 ]
