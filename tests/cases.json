@@ -5369,5 +5369,359 @@
     "expected": {
       "text": "***Kira***/**(Go)**"
     }
+  },
+  {
+    "name": "heading1 starts the line with its own marker",
+    "button": "heading1",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "# Owes me 200",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "heading1 pressed twice restores the line",
+    "button": "heading1",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading1 takes the place of a level 2 heading",
+    "button": "heading1",
+    "text": "## Debts",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "# Debts",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "heading1 takes the place of a list marker",
+    "button": "heading1",
+    "text": "- Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "# Debts",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "heading2 starts the line with its own marker",
+    "button": "heading2",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "## Owes me 200",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "heading2 pressed twice restores the line",
+    "button": "heading2",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading2 takes the place of a level 3 heading",
+    "button": "heading2",
+    "text": "### Debts",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "## Debts",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "heading2 takes the place of a list marker",
+    "button": "heading2",
+    "text": "- Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "## Debts",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "heading3 starts the line with its own marker",
+    "button": "heading3",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "### Owes me 200",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "heading3 pressed twice restores the line",
+    "button": "heading3",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading3 takes the place of a level 4 heading",
+    "button": "heading3",
+    "text": "#### Debts",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "### Debts",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "heading3 takes the place of a list marker",
+    "button": "heading3",
+    "text": "- Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "### Debts",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "heading4 starts the line with its own marker",
+    "button": "heading4",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "#### Owes me 200",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "heading4 pressed twice restores the line",
+    "button": "heading4",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading4 takes the place of a level 5 heading",
+    "button": "heading4",
+    "text": "##### Debts",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "#### Debts",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading4 takes the place of a list marker",
+    "button": "heading4",
+    "text": "- Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "#### Debts",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading5 starts the line with its own marker",
+    "button": "heading5",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "##### Owes me 200",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "heading5 pressed twice restores the line",
+    "button": "heading5",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading5 takes the place of a level 6 heading",
+    "button": "heading5",
+    "text": "###### Debts",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "##### Debts",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "heading5 takes the place of a list marker",
+    "button": "heading5",
+    "text": "- Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "##### Debts",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "heading6 starts the line with its own marker",
+    "button": "heading6",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "###### Owes me 200",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "heading6 pressed twice restores the line",
+    "button": "heading6",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading6 takes the place of a level 1 heading",
+    "button": "heading6",
+    "text": "# Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "###### Debts",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "heading6 takes the place of a list marker",
+    "button": "heading6",
+    "text": "- Debts",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "###### Debts",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "heading2 takes away the marker that heading adds",
+    "button": "heading2",
+    "text": "## Debts",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Debts",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "heading3 gives every selected line its level",
+    "button": "heading3",
+    "text": "# one\n### two\nthree",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "### one\n### two\n### three",
+      "start": 0,
+      "end": 25
+    }
+  },
+  {
+    "name": "heading6 on a quoted line goes inside the quote",
+    "button": "heading6",
+    "text": "> Ask Zed",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "> ###### Ask Zed",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "heading1 leaves the underline of a heading alone",
+    "button": "heading1",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "# Title\n=====",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "bulletedList takes the place of a level 5 heading",
+    "button": "bulletedList",
+    "text": "##### Debts",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- Debts",
+      "start": 2,
+      "end": 2
+    }
   }
 ]
