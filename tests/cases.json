@@ -6221,5 +6221,254 @@
       "start": 16,
       "end": 16
     }
+  },
+  {
+    "name": "blockquote leaves with the item around a nested one",
+    "button": "blockquote",
+    "text": "> - a\n>     - b",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "- a\n    - b",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote leaves with the item around a nested one, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n>     - b",
+    "start": 15,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  >   - b",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote leaves with every item around a nested one",
+    "button": "blockquote",
+    "text": "> - a\n>   - b\n>     - c",
+    "start": 23,
+    "end": 23,
+    "expected": {
+      "text": "- a\n  - b\n    - c",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "blockquote leaves with every item around a nested one, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n>   - b\n>     - c",
+    "start": 23,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n    > - c",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "blockquote leaves with the item around its second paragraph",
+    "button": "blockquote",
+    "text": "> 10. a\n>\n>     more",
+    "start": 18,
+    "end": 18,
+    "expected": {
+      "text": "10. a\n\n    more",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote leaves with the item around its second paragraph, pressed twice",
+    "button": "blockquote",
+    "text": "> 10. a\n>\n>     more",
+    "start": 18,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "10. a\n\n    > more",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote indents the unindented lines of a nested item",
+    "button": "blockquote",
+    "text": "- b\n  - c\nlazy",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "- b\n  > - c\n  > lazy",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote indents the unindented lines of a nested item, pressed twice",
+    "button": "blockquote",
+    "text": "- b\n  - c\nlazy",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "- b\n  - c\n  lazy",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote stays apart from the paragraph above when it goes",
+    "button": "blockquote",
+    "text": "Zed writes:\n> hello",
+    "start": 19,
+    "end": 19,
+    "expected": {
+      "text": "Zed writes:\n\nhello",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote stays apart from the paragraph above when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "Zed writes:\n> hello",
+    "start": 19,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "Zed writes:\n\n> hello",
+      "start": 20,
+      "end": 20
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quote below when it starts",
+    "button": "blockquote",
+    "text": "hi\n> old",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "> hi\n\n> old",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote stays apart from the quote below when it starts, pressed twice",
+    "button": "blockquote",
+    "text": "hi\n> old",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "hi\n\n> old",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote keeps a selected paragraph and the quote below apart",
+    "button": "blockquote",
+    "text": "hi\n> old",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "> hi\n>\n> old",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote keeps a selected paragraph and the quote below apart, pressed twice",
+    "button": "blockquote",
+    "text": "hi\n> old",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "hi\n\nold",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote stays apart from the item above when it goes",
+    "button": "blockquote",
+    "text": "- a\n> b",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "- a\n\nb",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote stays apart from the item above when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n> b",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n> b",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote does not underline the paragraph above when it goes",
+    "button": "blockquote",
+    "text": "Intro\n> ---",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Intro\n\n---",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote does not underline the paragraph above when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "Intro\n> ---",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Intro\n\n> ---",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote stays in the outer quote apart from the paragraph above",
+    "button": "blockquote",
+    "text": "> a\n> > b",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> a\n>\n> b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote stays apart with CRLF line ends",
+    "button": "blockquote",
+    "text": "a\r\n> b\r\nc",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "a\r\n\r\nb\r\nc",
+      "start": 6,
+      "end": 6
+    }
   }
 ]

@@ -22,23 +22,29 @@ const quotedBlocks: readonly string[] = [
   '> a\n>\n> b',
   '> - a\n>   - b\n> - c',
   '> 1. a\n> 2. b',
+  '> - a\n>     - b',
+  '> - a\n>   - b\n>     - c',
+  '> 10. a\n>\n>     more',
   '> a\n>\n> > b',
   '> ```\n> code\n> ```',
   '- > a\n  > b',
   '- a\n\n  > b\n  >\n  > c',
 ];
 
-function pairs(blocks: readonly string[]): readonly string[] {
-  return blocks.flatMap((one) => blocks.map((other) => `${one}\n\n${other}`));
+function pairs(blocks: readonly string[], between: string): readonly string[] {
+  return blocks.flatMap((one) => blocks.map((other) => one + between + other));
 }
 
-const plain = pairs(plainBlocks).flatMap((text) => [text, text.replaceAll('\n', '\r\n')]);
+const plain = pairs(plainBlocks, '\n\n').flatMap((text) => [text, text.replaceAll('\n', '\r\n')]);
 /** Outside the quote, Markdown would read the code as part of the list above it. */
-const codeAfterQuotedList = /^> (?:-|1\.).*\n\n {4}code/s;
+const codeAfterQuotedList = /^> (?:-|\d+\.).*\n\n {4}code/s;
 
-const quoted = pairs([...plainBlocks, ...quotedBlocks]).filter(
-  (text) => !codeAfterQuotedList.test(text),
-);
+/** In the quote the last line is words; outside it, the same line makes a heading of the lines above it. */
+const underlineInQuote = /^> .*\nTitle\n===$/s;
+
+const quoted = ['\n\n', '\n']
+  .flatMap((between) => pairs([...plainBlocks, ...quotedBlocks], between))
+  .filter((text) => !codeAfterQuotedList.test(text) && !underlineInQuote.test(text));
 
 /** A caret at the end of each line that has words, and all of the text. */
 function selectionsOf(text: string): readonly TextSelection[] {

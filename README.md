@@ -53,8 +53,10 @@ wiring.
   also those that are not selected. A Heading marker goes before spaces that would make its line code.
 - `blockquote` takes in the whole of each paragraph and code block it touches, each list item with all it holds, and the
   whole of a numbered list, since Markdown would otherwise keep the other lines in the quote or lose the numbers. Inside
-  a list item the quote stays in that item. When one quote holds everything selected, the press takes away the innermost
-  such quote; otherwise it marks the lines that have no quote yet.
+  a list item the quote stays in that item. When one quote holds everything selected, the press
+  takes away the innermost such quote, and every list item in it that holds a selected line leaves with it; otherwise it
+  marks the lines that have no quote yet. Where the press would make two paragraphs one, as with `Zed writes:` right
+  above `> hello`, it puts a blank line between them.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
@@ -67,8 +69,9 @@ wiring.
   a second press joins it again.
 - Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
   go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
-  Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, and
-  brings tabs before words back as spaces.
+  Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
+  brings tabs before words back as spaces, gives the unindented lines of a nested item the indent of the item around it,
+  and leaves the blank lines it put between paragraphs.
 
 ### What the parser finds
 
@@ -113,6 +116,8 @@ so a second press may not give the original text back.
 
 - Code indented by four spaces belongs to a list above it, so taking a quote away from only one of the two, or putting
   both in one quote, makes that code part of the list.
+- A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
+  of the lines above it. In the same way, a code block without its closing fence takes in the text below the quote.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
