@@ -8154,5 +8154,30 @@
       "start": 11,
       "end": 11
     }
+  },
+  {
+    "name": "blockquote keeps a full-width space alone on its line out of the item above",
+    "button": "blockquote",
+    "text": "- > 　\n>   　",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "- > 　\n\n　",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote keeps a full-width space alone on its line out of the item above, pressed twice",
+    "button": "blockquote",
+    "text": "- > 　\n>   　",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- > 　\n\n> 　",
+      "start": 10,
+      "end": 10
+    }
   }
 ]
