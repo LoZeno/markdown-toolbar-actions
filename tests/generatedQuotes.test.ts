@@ -42,22 +42,20 @@ const codeAfterQuotedList = /^> (?:-|\d+\.).*\n\n {4}code/s;
 /** In the quote the last line is words; outside it, the same line makes a heading of the lines above it. */
 const underlineInQuote = /^> .*\nTitle\n===$/s;
 
-/** The parser reads the item as words of the inner quote; CommonMark, and so the button, starts a list there. */
-const itemBelowQuote = /^> > .*\n> 10\. /m;
-
 const quotedPairs = (between: string) =>
   pairs([...plainBlocks, ...quotedBlocks], between).filter(
-    (text) =>
-      !codeAfterQuotedList.test(text) && !underlineInQuote.test(text) && !itemBelowQuote.test(text),
+    (text) => !codeAfterQuotedList.test(text) && !underlineInQuote.test(text),
   );
 
 const touchingBlocks: readonly string[] = [
   'words',
   '- item',
   '1. item',
+  '2. item',
   '# Title',
   '---',
   '> note',
+  '>   far',
   '> - item',
   '> 1. item',
   '> > deep',

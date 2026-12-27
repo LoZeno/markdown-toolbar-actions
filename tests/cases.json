@@ -6780,5 +6780,229 @@
       "start": 24,
       "end": 24
     }
+  },
+  {
+    "name": "blockquote lets an item with less indent join the list above it",
+    "button": "blockquote",
+    "text": "> - a\n  - b",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote lets an item with less indent join the list above it, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n  - b",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>   - b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps indented words out of the item above",
+    "button": "blockquote",
+    "text": "- item\n>   words",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- item\n\nwords",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps indented words out of the item above, pressed twice",
+    "button": "blockquote",
+    "text": "- item\n>   words",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "- item\n\n> words",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote keeps indented words out of the numbered item above",
+    "button": "blockquote",
+    "text": "1. step\n\n>    note",
+    "start": 18,
+    "end": 18,
+    "expected": {
+      "text": "1. step\n\nnote",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps indented words out of the numbered item above, pressed twice",
+    "button": "blockquote",
+    "text": "1. step\n\n>    note",
+    "start": 18,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "1. step\n\n> note",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote keeps an indented list out of the item above",
+    "button": "blockquote",
+    "text": "- item\n\n>   - sub\n>     - deep",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "- item\n\n- sub\n  - deep",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps an indented list out of the item above, pressed twice",
+    "button": "blockquote",
+    "text": "- item\n\n>   - sub\n>     - deep",
+    "start": 17,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "- item\n\n> - sub\n>   - deep",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote leaves a numbered line below a nested bullet alone",
+    "button": "blockquote",
+    "text": "- a\n  - b\n2. c",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "- a\n  - b\n> 2. c",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "blockquote leaves a numbered line below a nested bullet alone, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n2. c",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n2. c",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote leaves the numbered line below a nested bullet out",
+    "button": "blockquote",
+    "text": "- a\n  - b\n2. c",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "- a\n  > - b\n2. c",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote leaves the numbered line below a nested bullet out, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n2. c",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n2. c",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote takes away only the first of two notes between steps",
+    "button": "blockquote",
+    "text": "1. one\n> note\n2. two\n> hint\n3. three",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "1. one\n\nnote\n\n2. two\n> hint\n3. three",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote takes away only the first of two notes between steps, pressed twice",
+    "button": "blockquote",
+    "text": "1. one\n> note\n2. two\n> hint\n3. three",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "1. one\n\n> note\n\n2. two\n> hint\n3. three",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote takes away only the second of two notes between steps",
+    "button": "blockquote",
+    "text": "1. one\n> note\n2. two\n> hint\n3. three",
+    "start": 27,
+    "end": 27,
+    "expected": {
+      "text": "1. one\n> note\n2. two\n\nhint\n\n3. three",
+      "start": 26,
+      "end": 26
+    }
+  },
+  {
+    "name": "blockquote takes away only the second of two notes between steps, pressed twice",
+    "button": "blockquote",
+    "text": "1. one\n> note\n2. two\n> hint\n3. three",
+    "start": 27,
+    "end": 27,
+    "presses": 2,
+    "expected": {
+      "text": "1. one\n> note\n2. two\n\n> hint\n\n3. three",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "blockquote keeps the spaces of code that joins the item above",
+    "button": "blockquote",
+    "text": "- item\n\n>     code",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- item\n\n    code",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote keeps code below indented words as code",
+    "button": "blockquote",
+    "text": "- item\n\n>   words\n>\n>     code",
+    "start": 8,
+    "end": 30,
+    "expected": {
+      "text": "- item\n\nwords\n\n    code",
+      "start": 8,
+      "end": 23
+    }
   }
 ]

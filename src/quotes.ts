@@ -1,6 +1,7 @@
+import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
 import { startOfLine } from './lines.js';
-import type { Range } from './markdownTree.js';
+import type { NamedRange, Range } from './markdownTree.js';
 import { widthOf } from './markedLine.js';
 import type { TextSelection } from './textSelection.js';
 
@@ -9,12 +10,10 @@ const spacesBefore = /^[^\S\r\n]*/;
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
 
-/** Markdown reads a marker after more spaces than this as words of the line above. */
-const widestIndent = 3;
-
-const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
-
 const containers = new Set(['Document', 'BulletList', 'OrderedList', 'ListItem', 'Blockquote']);
+/** Keeps a text made to need a blank line on every pass from costing the square of its length. */
+const mostPasses = 10;
+
 const markers = new Set(['ListMark', 'QuoteMark']);
 
 interface ListItem extends Range {
@@ -24,6 +23,8 @@ interface ListItem extends Range {
 interface Quote extends Range {
   /** The innermost list item around it. */
   readonly holder: ListItem | undefined;
+  /** The blocks right inside it, a list being one block. */
+  readonly blocks: readonly NamedRange[];
 }
 
 /** The blocks of a text that decide which lines a quote takes in; of each kind, the outer ones come first. */
@@ -44,7 +45,6 @@ interface WrittenLine {
   readonly written: string;
   readonly head: number;
   readonly oldHead: number;
-  readonly startsItem?: boolean;
 }
 
 interface LineChange {
@@ -71,15 +71,43 @@ export function toggleQuote(selection: TextSelection): TextSelection {
     leaves.length === 0 ? touches(one, selected) : leaves.every((leaf) => contains(one, leaf));
   const quote = blocks.quotes.filter(isLeft).at(-1);
   const range = wholeBlocks(text, blocks, selected, quote);
-  const change =
-    quote === undefined
-      ? quotedLine(text, blocks, range, start === end && leaves.length === 0)
-      : unquotedLine(text, blocks, quote);
-  return changedText(selection, blocks, selected, range, change);
+  if (quote === undefined) {
+    const change = quotedLine(text, blocks, range, start === end && leaves.length === 0);
+    return changedText(selection, blocks, selected, range, change);
+  }
+  const first = quote.blocks.find((block) => touches(block, range));
+  const unquoted = (outdented?: Range) =>
+    changedText(selection, blocks, selected, range, unquotedLine(text, blocks, quote, outdented));
+  const result = unquoted();
+  const isInItemAbove =
+    first !== undefined &&
+    first.name !== 'CodeBlock' &&
+    itemsFromAbove(result.text, blocksOf(result.text), range.start) >
+      itemsFromAbove(text, blocks, range.start);
+  if (!isInItemAbove) {
+    return result;
+  }
+  return unquoted({ start: Math.max(first.start, range.start), end: first.end });
+}
+
+/** How many of the list items that start above a line hold the first words from there on. */
+function itemsFromAbove(text: string, { items }: Blocks, lineStart: number): number {
+  const words = lineStart + text.slice(lineStart).search(/[^\s>]/);
+  return items.filter(({ start, end }) => start < lineStart && words <= end).length;
 }
 
 function isPartOfContainer(name: string): boolean {
   return containers.has(name) || markers.has(name);
+}
+
+function blocksIn(node: SyntaxNode): readonly NamedRange[] {
+  const blocks: NamedRange[] = [];
+  for (let child = node.firstChild; child !== null; child = child.nextSibling) {
+    if (!markers.has(child.name)) {
+      blocks.push({ name: child.name, start: child.from, end: child.to });
+    }
+  }
+  return blocks;
 }
 
 function blocksOf(text: string): Blocks {
@@ -94,7 +122,7 @@ function blocksOf(text: string): Blocks {
     enter: ({ name, from, to, node }) => {
       const range = { start: from, end: to };
       if (name === 'Blockquote') {
-        quotes.push({ ...range, holder: openItems.at(-1) });
+        quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
       } else if (name === 'ListItem') {
         const item = { ...range, markerEnd: node.getChild('ListMark')?.to ?? from };
         items.push(item);
@@ -183,19 +211,27 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
   };
 }
 
-function unquotedLine(text: string, blocks: Blocks, quote: Quote): LineChange {
+/** Takes the marker of a quote away, and from the lines of the outdented block also the spaces its first line has. */
+function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Range): LineChange {
   const depth = blocks.quotes.filter((one) => contains(one, quote)).length;
   const { holder } = quote;
   const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
   const isInOuter = holder !== undefined && (outer === undefined || contains(outer, holder));
   const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
-  const itemStarts = itemsBelowQuotedWords(text, blocks, quote, depth);
+  const spacesAfter = (mark: number, line: Range) => {
+    const markColumn = widthOf(text.slice(line.start, mark + 1));
+    return Math.max(0, widthOf(spacesIn(text.slice(mark + 1, line.end)), markColumn) - 1);
+  };
+  const [firstLine] = outdented === undefined ? [] : linesIn(text, outdented);
+  const firstMark = firstLine === undefined ? undefined : marksIn(blocks, firstLine)[depth - 1];
+  const extraSpaces =
+    firstLine === undefined || firstMark === undefined ? 0 : spacesAfter(firstMark, firstLine);
   const change = (line: Range) => {
     const words = text.slice(line.start, line.end);
     const marks = marksIn(blocks, line);
     const mark = marks[depth - 1];
     if (mark === undefined) {
-      return { written: words, head: 0, oldHead: 0, startsItem: itemStarts.has(line.start) };
+      return { written: words, head: 0, oldHead: 0 };
     }
     const outerEnd = afterMark(text, line.start, marks[depth - 2]);
     const between = text.slice(outerEnd, mark);
@@ -204,8 +240,10 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote): LineChange {
     const after = text.slice(mark + 1, line.end);
     const indent = spacesIn(after);
     const rest = after.slice(indent.length);
-    const markColumn = widthOf(text.slice(line.start, mark + 1));
-    const spaces = ' '.repeat(Math.max(0, widthOf(indent, markColumn) - 1));
+    const isOutdented = outdented !== undefined && touches(outdented, line);
+    const spaces = ' '.repeat(
+      Math.max(0, spacesAfter(mark, line) - (isOutdented ? extraSpaces : 0)),
+    );
     const isEmpty = rest.trim() === '';
     const kept = isEmpty && (indent === '' || before.trim() === '') ? before.trimEnd() : before;
     const head = kept + spaces;
@@ -214,35 +252,6 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote): LineChange {
   const separator = (line: Range) =>
     text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
   return { change, separator, separatesLists: false };
-}
-
-/**
- * Where a line without the marker of the quote starts a list item. The parser reads such a line as words of the quoted
- * paragraph above it when its number is not 1, but CommonMark starts a list there.
- */
-function itemsBelowQuotedWords(
-  text: string,
-  blocks: Blocks,
-  quote: Range,
-  depth: number,
-): ReadonlySet<number> {
-  const startsItem = (line: Range) => {
-    const marks = marksIn(blocks, line);
-    const words = text.slice(afterMark(text, line.start, marks[depth - 2]), line.end);
-    const isInOuterQuote = marks.length === depth - 1;
-    const indent = spacesIn(words);
-    return (
-      isInOuterQuote &&
-      widthOf(indent) <= widestIndent &&
-      itemMarker.test(words.slice(indent.length))
-    );
-  };
-  return new Set(
-    blocks.paragraphs
-      .filter((paragraph) => contains(quote, paragraph))
-      .map((paragraph) => linesIn(text, paragraph).find(startsItem))
-      .flatMap((line) => (line === undefined ? [] : [line.start])),
-  );
 }
 
 /** Where the words of a list item start, counted from the end of the markers of the quotes around the item. */
@@ -319,8 +328,8 @@ function separated(
   const oldStarts = lines.map(({ line }) => line.start);
   const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
   const listsBefore = blocksAcross(oldStarts, blocks.numberedLists);
-  const apart = new Set(lines.flatMap(({ startsItem }, index) => (startsItem ? [index] : [])));
-  for (;;) {
+  const apart = new Set<number>();
+  for (let pass = 1; ; pass += 1) {
     const result = joinedText(lines, apart, lineChange);
     const { paragraphs, numberedLists } = blocksOf(result.text);
     const blocksAfter = blocksAcross(result.starts, paragraphs);
@@ -336,7 +345,10 @@ function separated(
     if (joined.length === 0) {
       return result;
     }
-    joined.forEach((index) => apart.add(index));
+    // The lines below the first of a few often only join because it does.
+    joined
+      .filter((index) => pass > mostPasses || !joined.includes(index - 1))
+      .forEach((index) => apart.add(index));
   }
 }
 

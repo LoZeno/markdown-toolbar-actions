@@ -81,6 +81,9 @@ headings; the closing `##` of a heading such as `## Title ##`; pictures; inline 
 entities such as `&amp;`, which the toolbar never splits; and everything else, such as links and phrases with
 underscores.
 
+A line such as `2. b` right below a quoted paragraph starts a list, as CommonMark says. Some renderers, such as Markdig,
+read it as words of the quote instead.
+
 HTML is turned off in the parser, so Bold and Italic work beside a tag; web and mail addresses in angle brackets stay
 links. A line such as `[Kira]: Yes.` is text unless a picture or a `[text][Kira]` link uses its label. Brackets without
 an address, as in `[OOC: late]`, are text too.
@@ -115,8 +118,11 @@ so a second press may not give the original text back.
 
 ### The others
 
-- Code indented by four spaces belongs to a list above it, so taking a quote away from only one of the two, or putting
-  both in one quote, makes that code part of the list.
+- Lines below a list that are indented as far as its words belong to the list, also after a blank line. When Quote takes
+  the quote away from a list, such a paragraph, item or code block below it joins the list, and a second press quotes it
+  too: `more` in `> - a`, a blank line, then `  more`. The same goes for code below a list when only the code leaves its
+  quote, or when one press quotes both. Other indented words that leave a quote below a list lose their extra spaces, so
+  that they stay out of it.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
   of the lines above it. In the same way, a code block without its closing fence takes in the text below the quote.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
@@ -137,8 +143,6 @@ so a second press may not give the original text back.
   level: the library counts a tab as one space when it keeps such an item from becoming code.
 - In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces,
   and a third level comes back on the second.
-- When one item in the middle of a numbered list becomes a bullet, Markdown reads the next number as words of that
-  bullet, unless a blank line stands between them.
 
 ## Develop
 

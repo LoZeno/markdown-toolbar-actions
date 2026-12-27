@@ -1,9 +1,16 @@
-import { parser as markdownParser, type MarkdownParser } from '@lezer/markdown';
+import { parser as markdownParser, type Line, type MarkdownParser } from '@lezer/markdown';
 
 const lessThan = '<'.charCodeAt(0);
 
 /** A web or mail address between `<` and `>`, as CommonMark defines it. */
 const addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
+
+/** How many quotes and list items around a line hold it, which the parser's types leave out. */
+interface HeldLine extends Line {
+  readonly depth: number;
+}
+
+const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
 
 /** The parser's rules for lines that end the paragraph above them, which its types leave out. */
 interface ParagraphEnds {
@@ -26,6 +33,15 @@ function withoutTagsEndingParagraphs(parser: MarkdownParser): MarkdownParser {
 export const contentParser = withoutTagsEndingParagraphs(
   markdownParser.configure({
     remove: ['HTMLBlock'],
+    parseBlock: [
+      {
+        // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
+        // the paragraph of a quote or of a list item that the line is not in, which the parser misses.
+        name: 'ItemBelowContainer',
+        endLeaf: (context, line) =>
+          itemMarker.test(line.text.slice(line.pos)) && (line as HeldLine).depth < context.depth,
+      },
+    ],
     parseInline: [
       {
         name: 'HTMLTag',
