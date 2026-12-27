@@ -31,6 +31,9 @@ const quotedBlocks: readonly string[] = [
   '> ```\n> code\n> ```',
   '> ```\n> \tcode\n> ```',
   '> - a\n>\t- b\n>\n>\tmore',
+  '>> - a\n>>   - b',
+  '>> ```\n>>   code\n>> ```',
+  '> 2. a\n>    more\n> 3. b',
   '> -\ta\n>   - b\n>\n>   more',
   '- > a\n  > b',
   '- a\n\n  > b\n  >\n  > c',
@@ -127,6 +130,16 @@ function blocksOf(original: string): readonly string[] {
   return blocks;
 }
 
+function quotesIn(text: string): number {
+  let quotes = 0;
+  contentTree(text).tree.iterate({
+    enter: ({ name }) => {
+      quotes += name === 'Blockquote' ? 1 : 0;
+    },
+  });
+  return quotes;
+}
+
 const quote = (selection: TextSelection) => press('blockquote', selection);
 
 describe('the quote button on generated texts', () => {
@@ -172,6 +185,16 @@ describe('the quote button on generated texts', () => {
       expect(lost).toEqual([]);
     },
   );
+
+  it.each(textsWithQuotes)('splits no quote beside the press: $name', { timeout }, ({ texts }) => {
+    const carets = texts.flatMap(selectionsOf).filter(({ start, end }) => start === end);
+
+    const split = carets.filter(
+      (selection) => quotesIn(quote(selection).text) > quotesIn(selection.text) + 1,
+    );
+
+    expect(split).toEqual([]);
+  });
 
   it.each(textsWithQuotes)('changes no other block: $name', { timeout }, ({ texts }) => {
     const selections = texts.flatMap(selectionsOf);

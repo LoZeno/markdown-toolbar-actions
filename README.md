@@ -128,6 +128,8 @@ so a second press may not give the original text back.
 - A line of `=` right after a quoted paragraph is words of the quote. When Quote takes the quote away, it makes a heading
   of the lines above it. Quote on a paragraph in a list item does the same with an unindented line of `=` right below
   the paragraph. In the same way, a code block without its closing fence takes in the text below the quote.
+- A divider quoted right after a bullet, as in `- > ---`, makes the whole line a divider when Quote takes the quote away, so
+  the list goes. This only happens when the divider has the character of the bullet.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
   the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
   same goes for two lists quoted in one press.

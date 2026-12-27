@@ -7854,5 +7854,305 @@
       "start": 14,
       "end": 14
     }
+  },
+  {
+    "name": "blockquote keeps an item nested when its quote has no space after the outer marker",
+    "button": "blockquote",
+    "text": ">> - a\n>>   - b",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "> - a\n>   - b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps an item nested when its quote has no space after the outer marker, pressed twice",
+    "button": "blockquote",
+    "text": ">> - a\n>>   - b",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote keeps a paragraph in its item when its quote has no space after the outer marker",
+    "button": "blockquote",
+    "text": ">> 1. a\n>>\n>>    more",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "> 1. a\n>\n>    more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote keeps a paragraph in its item when its quote has no space after the outer marker, pressed twice",
+    "button": "blockquote",
+    "text": ">> 1. a\n>>\n>>    more",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n\n   more",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote keeps the indent of code when its quote has no space after the outer marker",
+    "button": "blockquote",
+    "text": ">> ```\n>> if x:\n>>   y\n>> ```",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "> ```\n> if x:\n>   y\n> ```",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps the indent of code when its quote has no space after the outer marker, pressed twice",
+    "button": "blockquote",
+    "text": ">> ```\n>> if x:\n>>   y\n>> ```",
+    "start": 15,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "```\nif x:\n  y\n```",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote keeps full-width spaces when it goes",
+    "button": "blockquote",
+    "text": ">　　words",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "　　words",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps full-width spaces when it goes, pressed twice",
+    "button": "blockquote",
+    "text": ">　　words",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> 　　words",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote keeps a no-break space when it goes",
+    "button": "blockquote",
+    "text": "> words",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": " words",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote keeps a no-break space when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "> words",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": ">  words",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote keeps a full-width space in a list item",
+    "button": "blockquote",
+    "text": "- a\n  - b\n　c",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "- a\n  > - b\n  > 　c",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "blockquote keeps a full-width space in a list item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n　c",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n  　c",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote keeps the quoted numbered list below in one piece",
+    "button": "blockquote",
+    "text": "Then:\n> 2. mix\n>    slowly\n> 3. bake",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "> Then:\n\n> 2. mix\n>    slowly\n> 3. bake",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps the quoted numbered list below in one piece, pressed twice",
+    "button": "blockquote",
+    "text": "Then:\n> 2. mix\n>    slowly\n> 3. bake",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Then:\n\n> 2. mix\n>    slowly\n> 3. bake",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote keeps the numbered list below a paragraph in one piece when it goes",
+    "button": "blockquote",
+    "text": "Then:\n> 2. mix\n>    slowly\n> 3. bake",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "Then:\n\n2. mix\n   slowly\n3. bake",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps the numbered list below a paragraph in one piece when it goes, pressed twice",
+    "button": "blockquote",
+    "text": "Then:\n> 2. mix\n>    slowly\n> 3. bake",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "Then:\n\n> 2. mix\n>    slowly\n> 3. bake",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote lets a bullet and the divider in it become one divider",
+    "button": "blockquote",
+    "text": "- > ---\n\n  a",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "- ---\n\n  a",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote lets a bullet and the divider in it become one divider, pressed twice",
+    "button": "blockquote",
+    "text": "- > ---\n\n  a",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "> - ---\n\n  a",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps the full-width space of a line without other words",
+    "button": "blockquote",
+    "text": ">>　",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> 　",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote keeps the full-width space of a line without other words, pressed twice",
+    "button": "blockquote",
+    "text": ">>　",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "　",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote leaves no space after the outer marker of a blank line",
+    "button": "blockquote",
+    "text": ">> ",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": ">",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote leaves no space after the outer marker of a blank line, pressed twice",
+    "button": "blockquote",
+    "text": ">> ",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "blockquote keeps indented words that start with a full-width space out of the item above",
+    "button": "blockquote",
+    "text": "- > a\n>   　b",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "- > a\n\n　b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote keeps indented words that start with a full-width space out of the item above, pressed twice",
+    "button": "blockquote",
+    "text": "- > a\n>   　b",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- > a\n\n> 　b",
+      "start": 11,
+      "end": 11
+    }
   }
 ]

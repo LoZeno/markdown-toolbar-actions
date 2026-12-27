@@ -6,7 +6,9 @@ import { widthOf } from './markedLine.js';
 import type { TextSelection } from './textSelection.js';
 
 const beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
-const spacesBefore = /^[^\S\r\n]*/;
+/** Only spaces and tabs are indent to Markdown; others, such as the full-width space, belong to the words. */
+const spacesBefore = /^[ \t]*/;
+const blank = /^[ \t\r]*$/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
@@ -112,7 +114,7 @@ export function toggleQuote(selection: TextSelection): TextSelection {
 
 /** How many of the list items that start above a line hold the first words from there on. */
 function itemsFromAbove(text: string, { items }: Blocks, lineStart: number): number {
-  const words = lineStart + text.slice(lineStart).search(/[^\s>]/);
+  const words = lineStart + text.slice(lineStart).search(/[^ \t\r\n>]/);
   return items.filter(({ start, end }) => start < lineStart && words <= end).length;
 }
 
@@ -302,7 +304,7 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
     const indent = spacesIn(words);
     const rest = words.slice(indent.length);
     const spaces = indent.slice(column);
-    const isBlank = rest.trim() === '' && spaces === '' && !isCaret;
+    const isBlank = blank.test(rest) && spaces === '' && !isCaret;
     const head = `${pad}>${isBlank ? '' : ' '}${spaces}`;
     return { written: head + rest, head: head.length, oldHead: indent.length };
   };
@@ -335,16 +337,21 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
     if (mark === undefined) {
       return undefined;
     }
-    const outerEnd = afterMark(text, line.start, marks[depth - 2]);
+    const outerMark = marks[depth - 2];
+    const outerEnd = afterMark(text, line.start, outerMark);
     const between = text.slice(outerEnd, mark);
-    const before =
-      text.slice(line.start, outerEnd) + (between.trim() === '' ? ' '.repeat(column) : between);
     const after = text.slice(mark + 1, line.end);
     const indent = spacesIn(after);
     const rest = after.slice(indent.length);
     const isOutdented = outdented !== undefined && touches(outdented, line);
     const spaces = spacesAfter(mark, line).slice(isOutdented ? extraSpaces : 0);
-    const isEmpty = rest.trim() === '';
+    const isEmpty = blank.test(rest);
+    // The space in `>> a` leaves with the inner marker, and the outer one would then take a space of the indent.
+    const lacksSpace = outerMark !== undefined && text[outerMark + 1] !== ' ' && !isEmpty;
+    const before =
+      text.slice(line.start, outerEnd) +
+      (lacksSpace ? ' ' : '') +
+      (between.trim() === '' ? ' '.repeat(column) : between);
     const kept = isEmpty && (indent === '' || before.trim() === '') ? before.trimEnd() : before;
     const head = kept + spaces;
     return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
@@ -363,7 +370,7 @@ function wordsColumn(text: string, blocks: Blocks, item: ListItem): number {
   const markerColumn = item.markerEnd - lineStart;
   const words = text.slice(item.markerEnd, line.end);
   const gap = spacesIn(words).length;
-  const isOneSpace = words.trim() === '' || gap > widestGap;
+  const isOneSpace = blank.test(words) || gap > widestGap;
   return markerColumn + (isOneSpace ? 1 : gap) - (outerEnd - lineStart);
 }
 
@@ -465,11 +472,32 @@ function linesToSeparate(
     if (joined.length === 0) {
       return apart;
     }
-    // The lines below the first of a few often only join because it does.
-    joined
-      .filter((index) => pass > mostPasses || !joined.includes(index - 1))
-      .forEach((index) => apart.add(index));
+    // The lines below the first in a paragraph often only join because it does.
+    const added =
+      pass > mostPasses ? joined : firstInEach(newBlocks.paragraphs, joined, result.starts);
+    added.forEach((index) => apart.add(index));
   }
+}
+
+/** Of the lines given by their numbers, the first in each paragraph and those in none. */
+function firstInEach(
+  paragraphs: readonly Range[],
+  lineNumbers: readonly number[],
+  lineStarts: readonly number[],
+): readonly number[] {
+  let next = 0;
+  let last: Range | undefined;
+  return lineNumbers.filter((lineNumber) => {
+    const lineStart = lineStarts[lineNumber] ?? 0;
+    while ((paragraphs[next]?.end ?? Infinity) < lineStart) {
+      next += 1;
+    }
+    const paragraph = paragraphs[next];
+    const holder = paragraph !== undefined && paragraph.start < lineStart ? paragraph : undefined;
+    const isFirst = holder === undefined || holder !== last;
+    last = holder;
+    return isFirst;
+  });
 }
 
 function joinedText(

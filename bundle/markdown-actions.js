@@ -5661,7 +5661,8 @@ var MarkdownActions = (() => {
 
   // src/quotes.ts
   var beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
-  var spacesBefore2 = /^[^\S\r\n]*/;
+  var spacesBefore2 = /^[ \t]*/;
+  var blank = /^[ \t\r]*$/;
   var widestGap2 = 4;
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var mostPasses2 = 10;
@@ -5695,7 +5696,7 @@ var MarkdownActions = (() => {
     return unquoted({ start: Math.max(first.start, range.start), end: first.end });
   }
   function itemsFromAbove(text, { items }, lineStart) {
-    const words = lineStart + text.slice(lineStart).search(/[^\s>]/);
+    const words = lineStart + text.slice(lineStart).search(/[^ \t\r\n>]/);
     return items.filter(({ start, end }) => start < lineStart && words <= end).length;
   }
   function spacedText(original) {
@@ -5865,7 +5866,7 @@ var MarkdownActions = (() => {
       const indent = spacesIn2(words);
       const rest = words.slice(indent.length);
       const spaces = indent.slice(column);
-      const isBlank = rest.trim() === "" && spaces === "" && !isCaret;
+      const isBlank = blank.test(rest) && spaces === "" && !isCaret;
       const head = `${pad}>${isBlank ? "" : " "}${spaces}`;
       return { written: head + rest, head: head.length, oldHead: indent.length };
     };
@@ -5892,15 +5893,17 @@ var MarkdownActions = (() => {
       if (mark === void 0) {
         return void 0;
       }
-      const outerEnd = afterMark(text, line.start, marks[depth - 2]);
+      const outerMark = marks[depth - 2];
+      const outerEnd = afterMark(text, line.start, outerMark);
       const between = text.slice(outerEnd, mark);
-      const before = text.slice(line.start, outerEnd) + (between.trim() === "" ? " ".repeat(column) : between);
       const after = text.slice(mark + 1, line.end);
       const indent = spacesIn2(after);
       const rest = after.slice(indent.length);
       const isOutdented = outdented !== void 0 && touches(outdented, line);
       const spaces = spacesAfter(mark, line).slice(isOutdented ? extraSpaces : 0);
-      const isEmpty = rest.trim() === "";
+      const isEmpty = blank.test(rest);
+      const lacksSpace = outerMark !== void 0 && text[outerMark + 1] !== " " && !isEmpty;
+      const before = text.slice(line.start, outerEnd) + (lacksSpace ? " " : "") + (between.trim() === "" ? " ".repeat(column) : between);
       const kept = isEmpty && (indent === "" || before.trim() === "") ? before.trimEnd() : before;
       const head = kept + spaces;
       return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
@@ -5916,7 +5919,7 @@ var MarkdownActions = (() => {
     const markerColumn = item.markerEnd - lineStart;
     const words = text.slice(item.markerEnd, line.end);
     const gap = spacesIn2(words).length;
-    const isOneSpace = words.trim() === "" || gap > widestGap2;
+    const isOneSpace = blank.test(words) || gap > widestGap2;
     return markerColumn + (isOneSpace ? 1 : gap) - (outerEnd - lineStart);
   }
   function afterMark(text, lineStart, mark) {
@@ -5982,8 +5985,24 @@ var MarkdownActions = (() => {
       if (joined2.length === 0) {
         return apart;
       }
-      joined2.filter((index) => pass > mostPasses2 || !joined2.includes(index - 1)).forEach((index) => apart.add(index));
+      const added = pass > mostPasses2 ? joined2 : firstInEach(newBlocks.paragraphs, joined2, result.starts);
+      added.forEach((index) => apart.add(index));
     }
+  }
+  function firstInEach(paragraphs, lineNumbers, lineStarts) {
+    let next = 0;
+    let last;
+    return lineNumbers.filter((lineNumber) => {
+      const lineStart = lineStarts[lineNumber] ?? 0;
+      while ((paragraphs[next]?.end ?? Infinity) < lineStart) {
+        next += 1;
+      }
+      const paragraph = paragraphs[next];
+      const holder = paragraph !== void 0 && paragraph.start < lineStart ? paragraph : void 0;
+      const isFirst = holder === void 0 || holder !== last;
+      last = holder;
+      return isFirst;
+    });
   }
   function joinedText(lines, apart, { separator }, version) {
     const starts = [];
