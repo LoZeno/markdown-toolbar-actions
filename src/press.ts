@@ -1,6 +1,7 @@
 import { wrap } from './emphasis.js';
 import { prefixLines } from './linePrefixes.js';
 import { forgetMarks } from './markdownTree.js';
+import { toggleQuote } from './quotes.js';
 import type { TextSelection } from './textSelection.js';
 
 /** The buttons of the formatting toolbar. */
@@ -16,6 +17,7 @@ export const buttons = [
   'heading6',
   'bulletedList',
   'numberedList',
+  'blockquote',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -32,6 +34,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   heading6: headingOf(6),
   bulletedList: (selection) => prefixLines(selection, () => '- '),
   numberedList: (selection) => prefixLines(selection, (position) => `${position}. `),
+  blockquote: toggleQuote,
 };
 
 /**

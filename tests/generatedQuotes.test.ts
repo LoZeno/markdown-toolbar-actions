@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import { contentTree } from '../src/contentTree.js';
+import { press, type TextSelection } from '../src/index.js';
+
+const plainBlocks: readonly string[] = [
+  'words',
+  'two\nlines',
+  '# Title',
+  'Title\n===',
+  '```\ncode\n\nmore\n```',
+  '    code\n    more',
+  '- a\n- b',
+  '- a\n  - b\n    wrapped\n- c',
+  '- a\n    - b\n        - c',
+  '1. a\n2. b\n3. c',
+  '1. a\n   1. b\n   2. c\n2. d',
+  '- a\n\n  more\n\n  ```\n  code\n  ```',
+];
+
+const quotedBlocks: readonly string[] = [
+  '> words\n> more',
+  '> a\n>\n> b',
+  '> - a\n>   - b\n> - c',
+  '> 1. a\n> 2. b',
+  '> a\n>\n> > b',
+  '> ```\n> code\n> ```',
+  '- > a\n  > b',
+  '- a\n\n  > b\n  >\n  > c',
+];
+
+function pairs(blocks: readonly string[]): readonly string[] {
+  return blocks.flatMap((one) => blocks.map((other) => `${one}\n\n${other}`));
+}
+
+const plain = pairs(plainBlocks).flatMap((text) => [text, text.replaceAll('\n', '\r\n')]);
+/** Outside the quote, Markdown would read the code as part of the list above it. */
+const codeAfterQuotedList = /^> (?:-|1\.).*\n\n {4}code/s;
+
+const quoted = pairs([...plainBlocks, ...quotedBlocks]).filter(
+  (text) => !codeAfterQuotedList.test(text),
+);
+
+/** A caret at the end of each line that has words, and all of the text. */
+function selectionsOf(text: string): readonly TextSelection[] {
+  const carets = [...text.matchAll(/[^\s>](?=\r?$)/gm)].map(({ index }) => ({
+    text,
+    start: index + 1,
+    end: index + 1,
+  }));
+  return [...carets, { text, start: 0, end: text.length }];
+}
+
+/** The items by their first lines, and the paragraphs, headings and code with all their words, in or out of quotes. */
+function blocksOf(text: string): readonly string[] {
+  const blocks: string[] = [];
+  contentTree(text).tree.iterate({
+    enter: ({ name, from, to }) => {
+      if (/^(?:ListItem|Paragraph|FencedCode|CodeBlock|\w+Heading\d)$/.test(name)) {
+        const lines = text
+          .slice(from, to)
+          .split('\n')
+          .map((line) => line.replaceAll('>', '').replaceAll(/\s+/g, ' ').trim());
+        blocks.push(`${name}: ${name === 'ListItem' ? lines[0] : lines.join('\n')}`);
+      }
+    },
+  });
+  return blocks;
+}
+
+const quote = (selection: TextSelection) => press('blockquote', selection);
+
+describe('the quote button on every pair of blocks', () => {
+  it('gives the text back when pressed twice', () => {
+    const selections = plain.flatMap(selectionsOf);
+
+    const lost = selections.filter((selection) => quote(quote(selection)).text !== selection.text);
+
+    expect(lost).toEqual([]);
+  });
+
+  it('keeps the caret after the same words', () => {
+    const carets = quoted.flatMap(selectionsOf).filter(({ start, end }) => start === end);
+
+    const lost = carets.filter(({ text, start, end }) => {
+      const result = quote({ text, start, end });
+      return result.text[result.start - 1] !== text[start - 1];
+    });
+
+    expect(lost).toEqual([]);
+  });
+
+  it('changes no other block', () => {
+    const selections = quoted.flatMap(selectionsOf);
+
+    const broken = selections
+      .map((selection) => ({ selection, result: quote(selection).text }))
+      .filter(
+        ({ selection, result }) =>
+          JSON.stringify(blocksOf(result)) !== JSON.stringify(blocksOf(selection.text)),
+      );
+
+    expect(broken).toEqual([]);
+  });
+});

@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
-The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list and Numbered list.
-Give it a text, its selection and a button; it gives back the new text and the selection to show. It knows nothing about
-browsers, React or any other user interface, so any text box can use it.
+The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list and
+Quote. Give it a text, its selection and a button; it gives back the new text and the selection to show. It knows nothing
+about browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -24,8 +24,9 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 // { text: 'Owes **me** 200', start: 7, end: 9 }
 ```
 
-`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList` and
-`numberedList`. `heading` does the same as `heading2`. A selection may be given backwards or past the end of the text.
+`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`,
+`numberedList` and `blockquote`. `heading` does the same as `heading2`. A selection may be given backwards or past the
+end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -50,7 +51,12 @@ wiring.
 - A list marker goes after the spaces before a line, so a nested item stays nested, and each nested list has its own
   numbers. When a marker becomes wider or narrower, as from `- ` to `1. `, the lines that its item holds move with it,
   also those that are not selected. A Heading marker goes before spaces that would make its line code.
-- Each line or paragraph is marked by itself. Pictures alone on their line, dividers and code blocks are left alone.
+- `blockquote` takes in the whole of each paragraph and code block it touches, each list item with all it holds, and the
+  whole of a numbered list, since Markdown would otherwise keep the other lines in the quote or lose the numbers. Inside
+  a list item the quote stays in that item. When one quote holds everything selected, the press takes away the innermost
+  such quote; otherwise it marks the lines that have no quote yet.
+- For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
+  blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
   a link's address. With several lines selected, only the lines where that happens stay as they are.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
@@ -60,7 +66,9 @@ wiring.
 - With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and
   a second press joins it again.
 - Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
-  go (Italic twice on `Zed *pays*` gives `Zed pays`), and that a list line can come back with fewer spaces before it.
+  go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
+  Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, and
+  brings tabs before words back as spaces.
 
 ### What the parser finds
 
@@ -103,6 +111,8 @@ so a second press may not give the original text back.
 
 ### The others
 
+- Code indented by four spaces belongs to a list above it, so taking a quote away from only one of the two, or putting
+  both in one quote, makes that code part of the list.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
