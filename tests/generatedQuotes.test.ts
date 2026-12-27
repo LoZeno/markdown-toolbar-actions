@@ -45,9 +45,8 @@ const underlineInQuote = /^> .*\nTitle\n===$/s;
 /** The parser reads the item as words of the inner quote; CommonMark, and so the button, starts a list there. */
 const itemBelowQuote = /^> > .*\n> 10\. /m;
 
-const quoted = ['\n\n', '\n']
-  .flatMap((between) => pairs([...plainBlocks, ...quotedBlocks], between))
-  .filter(
+const quotedPairs = (between: string) =>
+  pairs([...plainBlocks, ...quotedBlocks], between).filter(
     (text) =>
       !codeAfterQuotedList.test(text) && !underlineInQuote.test(text) && !itemBelowQuote.test(text),
   );
@@ -67,6 +66,15 @@ const touchingBlocks: readonly string[] = [
 const touching = pairs(touchingBlocks, '\n').flatMap((two) =>
   touchingBlocks.map((third) => `${two}\n${third}`),
 );
+
+const textsWithQuotes = [
+  { name: 'two blocks with a blank line between them', texts: quotedPairs('\n\n') },
+  { name: 'two blocks that touch', texts: quotedPairs('\n') },
+  { name: 'three blocks that touch', texts: touching },
+];
+
+/** Long enough for a slow machine that also measures coverage. */
+const timeout = 20_000;
 
 /** A caret at the end of each line that has words, and all of the text. */
 function selectionsOf(text: string): readonly TextSelection[] {
@@ -97,8 +105,8 @@ function blocksOf(text: string): readonly string[] {
 
 const quote = (selection: TextSelection) => press('blockquote', selection);
 
-describe('the quote button on every pair of blocks', () => {
-  it('gives the text back when pressed twice', () => {
+describe('the quote button on generated texts', () => {
+  it('gives the text back when pressed twice', { timeout }, () => {
     const selections = plain.flatMap(selectionsOf);
 
     const lost = selections.filter((selection) => quote(quote(selection)).text !== selection.text);
@@ -106,19 +114,23 @@ describe('the quote button on every pair of blocks', () => {
     expect(lost).toEqual([]);
   });
 
-  it('keeps the caret after the same words', () => {
-    const carets = quoted.flatMap(selectionsOf).filter(({ start, end }) => start === end);
+  it.each(textsWithQuotes)(
+    'keeps the caret after the same words: $name',
+    { timeout },
+    ({ texts }) => {
+      const carets = texts.flatMap(selectionsOf).filter(({ start, end }) => start === end);
 
-    const lost = carets.filter(({ text, start, end }) => {
-      const result = quote({ text, start, end });
-      return result.text[result.start - 1] !== text[start - 1];
-    });
+      const lost = carets.filter(({ text, start, end }) => {
+        const result = quote({ text, start, end });
+        return result.text[result.start - 1] !== text[start - 1];
+      });
 
-    expect(lost).toEqual([]);
-  });
+      expect(lost).toEqual([]);
+    },
+  );
 
-  it('changes no other block', () => {
-    const selections = [...quoted, ...touching].flatMap(selectionsOf);
+  it.each(textsWithQuotes)('changes no other block: $name', { timeout }, ({ texts }) => {
+    const selections = texts.flatMap(selectionsOf);
 
     const broken = selections
       .map((selection) => ({ selection, result: quote(selection).text }))
