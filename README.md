@@ -66,7 +66,7 @@ wiring.
   a line.
 - Code gets as many backticks as it needs: two around ``a`b``, or after a single backtick that is text, with a space
   beside a backtick at an end of the words.
-- With only a caret, Inline code puts it between two backticks. At an end of code it goes past that end, or back inside;
+- With only a caret, Inline code puts it between two backticks, before the closing `##` of a heading. At an end of code it goes past that end, or back inside;
   elsewhere in code it takes the backticks away.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
@@ -75,7 +75,8 @@ wiring.
   character after it, and at a caret where a letter would change
   what other words are, as between two loose backticks, or before backticks that an empty pair would join. With several
   lines selected, only the lines where that happens stay as they are; in a long text where many lines affect each other,
-  some beside them can stay too, so that a press on 100,000 characters takes no more than a few seconds.
+  some beside them can stay too, so that a press on 100,000 characters of ordinary text takes no more than a few seconds. Bold or Italic
+  on very many loose or crossing marks can take longer.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word

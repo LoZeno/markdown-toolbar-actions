@@ -11475,5 +11475,105 @@
       "start": 2,
       "end": 6
     }
+  },
+  {
+    "name": "inline code puts a caret after the closing marks of a heading before them",
+    "button": "inlineCode",
+    "text": "## Setup ##",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "## Setup`` ##",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code puts a caret after the closing marks of a heading before them, pressed twice",
+    "button": "inlineCode",
+    "text": "## Setup ##",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ##",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code puts a caret right before the closing marks of a heading after its words",
+    "button": "inlineCode",
+    "text": "## Setup ##",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "## Setup`` ##",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code puts a caret right before the closing marks of a heading after its words, pressed twice",
+    "button": "inlineCode",
+    "text": "## Setup ##",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ##",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code leaves a caret right after the marker of an empty item alone",
+    "button": "inlineCode",
+    "text": "- a\n-",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- a\n-",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves a caret right after the marker of an empty item alone, pressed twice",
+    "button": "inlineCode",
+    "text": "- a\n-",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n-",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code puts a caret at the start of a text before its Windows line break",
+    "button": "inlineCode",
+    "text": "\r\nabc",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "``\r\nabc",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "inline code puts a caret at the start of a text before its Windows line break, pressed twice",
+    "button": "inlineCode",
+    "text": "\r\nabc",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "\r\nabc",
+      "start": 0,
+      "end": 0
+    }
   }
 ]

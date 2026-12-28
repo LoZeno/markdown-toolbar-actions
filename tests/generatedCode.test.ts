@@ -78,12 +78,12 @@ function isInFence({ text, start }: TextSelection): boolean {
   return isInMark;
 }
 
-/** The links and phrases of a text, in order. */
-function linksAndPhrasesOf(text: string): string {
+/** The links, phrases and line markers of a text, in order. */
+function fixedPartsOf(text: string): string {
   const names: string[] = [];
   contentTree(text).tree.iterate({
     enter: ({ name }) => {
-      if (/^(?:Link|Autolink|Emphasis|StrongEmphasis)$/.test(name)) {
+      if (/^(?:Link|Autolink|Emphasis|StrongEmphasis|HeaderMark|ListMark|QuoteMark)$/.test(name)) {
         names.push(name);
       }
     },
@@ -153,8 +153,8 @@ describe('inline code on generated texts', { timeout: 60_000 }, () => {
     expect(carets.filter((one) => twice(one) !== one.text).map(shown)).toEqual([]);
   });
 
-  it('keeps each link and phrase when a letter is typed at the caret it gives', () => {
-    const withLabel = [...words, '[docs][]'];
+  it('keeps each link, phrase and line marker when a letter is typed at the caret it gives', () => {
+    const withLabel = [...words, '[docs][]', '##', '\n-', '\n>'];
     const carets = Array.from({ length: 2000 }, () => {
       const lines = generatedText(withLabel);
       return { ...caretIn(lines), text: `${lines}\n\n[docs]: https://x.invalid` };
@@ -165,9 +165,7 @@ describe('inline code on generated texts', { timeout: 60_000 }, () => {
       carets
         .map((before) => ({ before, after: press('inlineCode', before) }))
         .filter(({ before, after }) => after.text !== before.text)
-        .filter(
-          ({ before, after }) => linksAndPhrasesOf(typed(after)) !== linksAndPhrasesOf(before.text),
-        )
+        .filter(({ before, after }) => fixedPartsOf(typed(after)) !== fixedPartsOf(before.text))
         .map(({ before }) => shown(before)),
     ).toEqual([]);
   });
@@ -184,7 +182,7 @@ describe('inline code on generated texts', { timeout: 60_000 }, () => {
 
   it('never puts anything inside a Windows line break', () => {
     const carets = Array.from({ length: 2000 }, () =>
-      caretIn(generatedText([...words, '\r\n', '\r\n- \r\n'])),
+      caretIn(oneOf(['', '\r\n']) + generatedText([...words, '\r\n', '\r\n- \r\n'])),
     );
     const breaks = (text: string) => text.split('\r\n').length;
 

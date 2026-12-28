@@ -5654,7 +5654,7 @@ var MarkdownActions = (() => {
       start: start2 >= caret ? start2 + length : start2,
       end: end2 > caret ? end2 + length : end2
     }));
-    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf(outside([piece], read2.nodes)), blocksOf(movedNodes(typed, written2))) && isSame2(inlineOf(outside([piece], read2.nodes)), inlineOf(moved));
+    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf(outside([piece], read2.nodes)), blocksOf(movedNodes(typed, written2))) && isSame2(fixedOf(outside([piece], read2.nodes)), fixedOf(moved));
     const { start, end } = piece.words;
     const result = caretAt(start, written2.text.slice(0, start) + written2.text.slice(end));
     return isRight && emptyCodeAround(readingOf(result.text), start) !== null ? result : null;
@@ -5662,8 +5662,8 @@ var MarkdownActions = (() => {
   function blocksOf(nodes) {
     return nodes.filter(({ name: name2 }) => aroundWords.test(name2));
   }
-  function inlineOf(nodes) {
-    return nodes.filter(({ name: name2 }) => !aroundWords.test(name2));
+  function fixedOf(nodes) {
+    return nodes.filter(({ name: name2 }) => !aroundWords.test(name2) || lineMark.test(name2));
   }
   function caretAt(caret, text) {
     return { text, start: caret, end: caret };
@@ -5671,15 +5671,20 @@ var MarkdownActions = (() => {
   function isAt({ start, end }, position) {
     return start <= position && position <= end;
   }
-  function caretInWords({ text, codes }, position) {
+  function caretInWords({ text, codes, blocks, gaps }, position) {
     if (codes.some((code) => isAt(code, position))) {
       return position;
     }
     const atom = marksOf(text).atoms.find(({ start, end }) => start < position && position < end);
     const lineStart = startOfLine(text, position);
     const markers2 = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? "");
-    const caret = Math.max(atom?.end ?? position, lineStart + markers2);
-    if (text.startsWith("\r\n", caret - 1)) {
+    const block = blocks.find((one) => isAt(one, position));
+    const closing = gaps.find(
+      ({ name: name2, start, end }) => name2 === "HeaderMark" && start > (block?.start ?? start) && end === block?.end && start <= position
+    );
+    const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
+    const caret = Math.max(beforeClosing ?? atom?.end ?? position, lineStart + markers2);
+    if (caret > 0 && text.startsWith("\r\n", caret - 1)) {
       return caret - 1;
     }
     return isInsideCharacter(text, caret) ? caret + 1 : caret;

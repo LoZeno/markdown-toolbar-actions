@@ -145,7 +145,7 @@ function pressedInCode(reading: Reading, code: Code, caret: number): TextSelecti
 
 /**
  * Empty code is no code to Markdown, so the text is read with a letter in it. The letter can start a paragraph on a blank
- * line, but the links, phrases and code of the text must stay as they are without it.
+ * line, but the links, phrases, code and markers of the text must stay as they are without it.
  */
 function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection | null {
   const typed = readingOf(`${text.slice(0, caret)}x${text.slice(caret)}`);
@@ -169,7 +169,7 @@ function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection |
   const isRight =
     pieceChecker(read)(piece) &&
     isSame(blocksOf(outside([piece], read.nodes)), blocksOf(movedNodes(typed, written))) &&
-    isSame(inlineOf(outside([piece], read.nodes)), inlineOf(moved));
+    isSame(fixedOf(outside([piece], read.nodes)), fixedOf(moved));
   const { start, end } = piece.words;
   const result = caretAt(start, written.text.slice(0, start) + written.text.slice(end));
   // Backticks further on can pair with the empty ones, and a second press would then not know them.
@@ -180,8 +180,9 @@ function blocksOf(nodes: readonly NamedRange[]): readonly NamedRange[] {
   return nodes.filter(({ name }) => aroundWords.test(name));
 }
 
-function inlineOf(nodes: readonly NamedRange[]): readonly NamedRange[] {
-  return nodes.filter(({ name }) => !aroundWords.test(name));
+/** What a letter must not change: all but the lists, quotes and paragraphs that it can make longer. */
+function fixedOf(nodes: readonly NamedRange[]): readonly NamedRange[] {
+  return nodes.filter(({ name }) => !aroundWords.test(name) || lineMark.test(name));
 }
 
 function caretAt(caret: number, text: string): TextSelection {
@@ -193,15 +194,24 @@ function isAt({ start, end }: Range, position: number): boolean {
 }
 
 /** The caret moved out of an address or a picture, and past the markers of its line, which backticks would break. */
-function caretInWords({ text, codes }: Reading, position: number): number {
+function caretInWords({ text, codes, blocks, gaps }: Reading, position: number): number {
   if (codes.some((code) => isAt(code, position))) {
     return position;
   }
   const atom = marksOf(text).atoms.find(({ start, end }) => start < position && position < end);
   const lineStart = startOfLine(text, position);
   const markers = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? '');
-  const caret = Math.max(atom?.end ?? position, lineStart + markers);
-  if (text.startsWith('\r\n', caret - 1)) {
+  const block = blocks.find((one) => isAt(one, position));
+  const closing = gaps.find(
+    ({ name, start, end }) =>
+      name === 'HeaderMark' &&
+      start > (block?.start ?? start) &&
+      end === block?.end &&
+      start <= position,
+  );
+  const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
+  const caret = Math.max(beforeClosing ?? atom?.end ?? position, lineStart + markers);
+  if (caret > 0 && text.startsWith('\r\n', caret - 1)) {
     return caret - 1;
   }
   return isInsideCharacter(text, caret) ? caret + 1 : caret;
