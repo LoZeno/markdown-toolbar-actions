@@ -30,7 +30,7 @@ const words = [
   '(ok).',
 ];
 const wordsWithBackticks = [...words, '`', '``', '`a`', '`` b`c ``', '\\`'];
-const lineStarts = ['', '', '- ', '> ', '1. ', '## ', '> - '];
+const lineStarts = ['', '', '- ', '> ', '1. ', '## ', '> - ', '-\t', '-\t> ', '>\t'];
 const lineBreaks = ['\n', '\n\n', '\r\n', '\n\n\t'];
 
 function generatedText(choices: readonly string[]): string {

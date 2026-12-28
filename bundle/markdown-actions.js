@@ -5569,7 +5569,7 @@ var MarkdownActions = (() => {
   // src/inlineCode.ts
   var containerNames = /* @__PURE__ */ new Set(["Emphasis", "StrongEmphasis", "Link"]);
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
-  var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark"]);
+  var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark", "QuoteMark"]);
   var blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
   var aroundWords = /^(?:Document|Paragraph|\w+Heading\d|\w+List|ListItem|ListMark|Blockquote|QuoteMark|HeaderMark)$/;
   var wordless = /^(?:FencedCode|CodeBlock|HorizontalRule)$/;
@@ -5680,7 +5680,7 @@ var MarkdownActions = (() => {
     const markers2 = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? "");
     const block = blocks.find((one) => isAt(one, position));
     const closing = gaps.find(
-      ({ name: name2, start, end }) => name2 === "HeaderMark" && start > (block?.start ?? start) && end === block?.end && start <= position
+      ({ name: name2, start, end }) => name2 === "HeaderMark" && block !== void 0 && start > block.start && text.slice(end, block.end).trim() === "" && start <= position
     );
     const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
     const caret = Math.max(beforeClosing ?? atom?.end ?? position, lineStart + markers2);

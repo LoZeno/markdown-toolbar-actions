@@ -11625,5 +11625,105 @@
       "start": 6,
       "end": 6
     }
+  },
+  {
+    "name": "inline code keeps a quote marker after a list marker and a tab",
+    "button": "inlineCode",
+    "text": "-\t> a",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "-\t> `a`",
+      "start": 5,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code keeps a quote marker after a list marker and a tab, pressed twice",
+    "button": "inlineCode",
+    "text": "-\t> a",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "-\t> a",
+      "start": 4,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code puts a caret after the closing marks of a heading before them with Windows line endings",
+    "button": "inlineCode",
+    "text": "## Setup ##\r\nnext",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "## Setup`` ##\r\nnext",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code puts a caret after the closing marks of a heading before them with Windows line endings, pressed twice",
+    "button": "inlineCode",
+    "text": "## Setup ##\r\nnext",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ##\r\nnext",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code puts a caret after the closing marks of a heading before them with a space after them",
+    "button": "inlineCode",
+    "text": "## Setup ## ",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "## Setup`` ## ",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code puts a caret after the closing marks of a heading before them with a space after them, pressed twice",
+    "button": "inlineCode",
+    "text": "## Setup ## ",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ## ",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code puts a caret after the space behind the closing marks of a heading before them",
+    "button": "inlineCode",
+    "text": "## Setup ## \nnext",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "## Setup`` ## \nnext",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code puts a caret after the space behind the closing marks of a heading before them, pressed twice",
+    "button": "inlineCode",
+    "text": "## Setup ## \nnext",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ## \nnext",
+      "start": 8,
+      "end": 8
+    }
   }
 ]

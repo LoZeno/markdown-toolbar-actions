@@ -33,7 +33,7 @@ interface Reading {
   readonly containers: readonly Container[];
   /** What becomes code as a whole or not at all: addresses in angle brackets, entities and escaped characters. */
   readonly atoms: readonly Range[];
-  /** What never becomes code on its own: pictures, line breaks, and the marks of headings and lists. */
+  /** What never becomes code on its own: pictures, line breaks, and the marks of headings, lists and quotes. */
   readonly gaps: readonly NamedRange[];
   /** The paragraphs and headings. */
   readonly blocks: readonly Range[];
@@ -52,7 +52,7 @@ interface Written {
 
 const containerNames = new Set(['Emphasis', 'StrongEmphasis', 'Link']);
 const atomNames = new Set(['Autolink', 'Entity', 'Escape']);
-const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark']);
+const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark', 'QuoteMark']);
 const blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
 /** Lists, quotes and the like, with their marks, but not the lines with addresses, which belong to links. */
 const aroundWords =
@@ -205,8 +205,9 @@ function caretInWords({ text, codes, blocks, gaps }: Reading, position: number):
   const closing = gaps.find(
     ({ name, start, end }) =>
       name === 'HeaderMark' &&
-      start > (block?.start ?? start) &&
-      end === block?.end &&
+      block !== undefined &&
+      start > block.start &&
+      text.slice(end, block.end).trim() === '' &&
       start <= position,
   );
   const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
