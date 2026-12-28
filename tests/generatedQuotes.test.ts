@@ -108,6 +108,19 @@ function rangesOf(text: string): readonly TextSelection[] {
   );
 }
 
+/** A caret on each blank line where the button starts a quote that has no words yet. */
+function emptyQuotesOf(text: string): readonly { before: string; after: TextSelection }[] {
+  return [...text.matchAll(/^(?=\r?$)/gm)]
+    .map(({ index }) => ({ before: text, after: quote({ text, start: index, end: index }) }))
+    .filter(({ after }) =>
+      /^ *> $/.test(after.text.slice(0, after.start).split('\n').at(-1) ?? ''),
+    );
+}
+
+function typedIn({ text, start }: TextSelection): string {
+  return `${text.slice(0, start)}typed${text.slice(start)}`;
+}
+
 /** The items by their first lines, the other blocks with all their words, and code also with its tabs, in or out of quotes. */
 function blocksOf(original: string): readonly string[] {
   // The parser puts words after a quote marker and a tab one column too far left.
@@ -186,6 +199,31 @@ describe('the quote button on generated texts', () => {
       });
 
       expect(lost).toEqual([]);
+    },
+  );
+
+  it.each(textsWithQuotes)(
+    'keeps words typed in an empty quote apart: $name',
+    { timeout },
+    ({ texts }) => {
+      const broken = texts.flatMap(emptyQuotesOf).filter(({ before, after }) => {
+        const blocks = blocksOf(typedIn(after)).filter((block) => block !== 'Paragraph: typed');
+        return JSON.stringify(blocks) !== JSON.stringify(blocksOf(before));
+      });
+
+      expect(broken).toEqual([]);
+    },
+  );
+
+  it.each(textsWithQuotes)(
+    'splits no quote around an empty one: $name',
+    { timeout },
+    ({ texts }) => {
+      const split = texts
+        .flatMap(emptyQuotesOf)
+        .filter(({ before, after }) => quotesIn(after.text) > quotesIn(before) + 1);
+
+      expect(split).toEqual([]);
     },
   );
 

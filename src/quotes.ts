@@ -63,9 +63,14 @@ interface SpacedText {
   readonly lines: readonly WrittenLine[];
 }
 
+interface WrittenChange extends WrittenLine {
+  /** The line as the parser should read it, when that is not as it is written. */
+  readonly read?: string;
+}
+
 interface LineChange {
   /** The line after the press, or nothing when the press leaves it as it is. */
-  readonly change: (line: Range) => WrittenLine | undefined;
+  readonly change: (line: Range) => WrittenChange | undefined;
   /** What a blank line holds that keeps a line apart from the one above it, both of them in the press or not. */
   readonly separator: (line: Range, areBothChanged: boolean) => string;
   /** Whether a blank line ends the quote above it, and with it every list and code block in that quote. */
@@ -93,8 +98,10 @@ export function toggleQuote(selection: TextSelection): TextSelection {
   const quote = blocks.quotes.filter(isLeft).at(-1);
   const range = wholeBlocks(text, blocks, selected, quote);
   if (quote === undefined) {
-    const change = quotedLine(text, blocks, range, start === end && leaves.length === 0);
-    return changedText(selection, spaced, selected, range, change);
+    const isCaret = start === end && leaves.length === 0;
+    const extended = isCaret ? { ...spaced, blocks: withLineInItem(text, blocks, range) } : spaced;
+    const change = quotedLine(text, extended.blocks, range, isCaret);
+    return changedText(selection, extended, selected, range, change);
   }
   const first = quote.blocks.find((block) => touches(block, range));
   const unquoted = (outdented?: Range) =>
@@ -294,6 +301,7 @@ function wholeBlocks(text: string, blocks: Blocks, selected: Range, quote?: Rang
 }
 
 function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean): LineChange {
+  const isEmptyLine = isCaret && blank.test(text.slice(range.start, range.end));
   const holder = blocks.items.filter((item) => isAround(text, item, range)).at(-1);
   const column = holder === undefined ? 0 : wordsColumn(text, blocks, holder);
   const siblings = blocks.quotes.filter(
@@ -313,7 +321,9 @@ function quotedLine(text: string, blocks: Blocks, range: Range, isCaret: boolean
     const spaces = indent.slice(column);
     const isBlank = blank.test(rest) && spaces === '' && !isCaret;
     const head = `${pad}>${isBlank ? '' : ' '}${spaces}`;
-    return { written: head + rest, head: head.length, oldHead: indent.length };
+    // Once the writer types here, the words can join the lines around them.
+    const read = isEmptyLine ? `${head}words` : head + rest;
+    return { written: head + rest, read, head: head.length, oldHead: indent.length };
   };
   return {
     change,
@@ -489,20 +499,21 @@ function linesToSeparate(
     const heldAfter = heldAcross(result.starts, newBlocks);
     const isMore = (after: readonly number[], before: readonly number[], index: number) =>
       (after[index] ?? 0) > (before[index] ?? 0);
-    const joined = [...lines.keys()].filter((index) => {
-      const isEdge = lines[index]?.isChanged !== lines[index - 1]?.isChanged;
-      const isTakenIn =
+    const notApart = [...lines.keys()].filter((index) => !apart.has(index));
+    const takenIn = notApart.filter(
+      (index) =>
         lineChange.separatesQuotes &&
-        isEdge &&
-        heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index));
-      return !apart.has(index) && (isTakenIn || isMore(blocksAfter, blocksBefore, index));
-    });
-    if (joined.length === 0) {
+        lines[index]?.isChanged !== lines[index - 1]?.isChanged &&
+        heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)),
+    );
+    const joined = notApart.filter((index) => isMore(blocksAfter, blocksBefore, index));
+    if (takenIn.length === 0 && joined.length === 0) {
       return apart;
     }
-    // The lines below the first in a paragraph often only join because it does.
-    const added =
+    // Other lines often only join because the first in their paragraph does, or because the quote took one in.
+    const firstJoined =
       pass > mostPasses ? joined : firstInEach(newBlocks.paragraphs, joined, result.starts);
+    const added = takenIn.length > 0 ? takenIn : firstJoined;
     added.forEach((index) => apart.add(index));
   }
 }
@@ -610,6 +621,42 @@ function spacesIn(line: string): string {
 
 function wholeLines(text: string, { start, end }: Range): Range {
   return { start: startOfLine(text, start), end: endOfLine(text, end) };
+}
+
+/**
+ * The blocks with an empty line as part of the innermost item above it whose words it is indented as far as, with only
+ * blank lines between them: what the writer types there is part of that item.
+ */
+function withLineInItem(text: string, blocks: Blocks, line: Range): Blocks {
+  const words = text.slice(line.start, line.end);
+  const indent = spacesIn(words).length;
+  const wordsEnd = endOfWordsAbove(text, line.start);
+  const isRightBelow = text.slice(wordsEnd, line.start).split('\n').length === 2;
+  const reaches = (item: ListItem) =>
+    wordsEnd <= item.end &&
+    item.end < line.start &&
+    (isRightBelow || item.end > item.markerEnd) &&
+    !blocks.quotes.some((quote) => contains(quote, item)) &&
+    wordsColumn(text, blocks, item) <= indent;
+  const holder = blank.test(words) ? blocks.items.filter(reaches).at(-1) : undefined;
+  if (holder === undefined) {
+    return blocks;
+  }
+  const extended = <Block extends Range>(block: Block): Block =>
+    contains(block, holder) ? { ...block, end: Math.max(block.end, line.end) } : block;
+  return {
+    ...blocks,
+    items: blocks.items.map(extended),
+    numberedLists: blocks.numberedLists.map(extended),
+  };
+}
+
+function endOfWordsAbove(text: string, position: number): number {
+  let end = position;
+  while (end > 0 && ' \t\r\n'.includes(text.charAt(end - 1))) {
+    end -= 1;
+  }
+  return end;
 }
 
 /** Whether a block that starts above the lines holds all of them. An empty item ends before the spaces of its line. */

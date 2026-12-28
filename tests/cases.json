@@ -6478,7 +6478,7 @@
     "start": 4,
     "end": 4,
     "expected": {
-      "text": "- a\n  > \n  more",
+      "text": "- a\n  > \n\n  more",
       "start": 8,
       "end": 8
     }
@@ -6491,7 +6491,7 @@
     "end": 4,
     "presses": 2,
     "expected": {
-      "text": "- a\n\n  more",
+      "text": "- a\n\n\n  more",
       "start": 4,
       "end": 4
     }
@@ -6503,7 +6503,7 @@
     "start": 5,
     "end": 5,
     "expected": {
-      "text": "1. a\n   > \n   more",
+      "text": "1. a\n   > \n\n   more",
       "start": 10,
       "end": 10
     }
@@ -6516,7 +6516,7 @@
     "end": 5,
     "presses": 2,
     "expected": {
-      "text": "1. a\n\n   more",
+      "text": "1. a\n\n\n   more",
       "start": 5,
       "end": 5
     }
@@ -8378,6 +8378,331 @@
       "text": "> -      code",
       "start": 13,
       "end": 13
+    }
+  },
+  {
+    "name": "blockquote indents the unindented lines of a second paragraph in an item",
+    "button": "blockquote",
+    "text": "- a\n\n  b\nc",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- a\n\n  > b\n  > c",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "blockquote indents the unindented lines of a second paragraph in an item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n  b\nc",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n  b\n  c",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote leaves a > in code right below a quote alone",
+    "button": "blockquote",
+    "text": "> # Run\n    > npm test",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "> # Run\n>     > npm test",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "blockquote leaves a > in code right below a quote alone, pressed twice",
+    "button": "blockquote",
+    "text": "> # Run\n    > npm test",
+    "start": 22,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "> # Run\n    > npm test",
+      "start": 22,
+      "end": 22
+    }
+  },
+  {
+    "name": "blockquote leaves a > in the words of a quoted paragraph alone",
+    "button": "blockquote",
+    "text": "> Run this:\n    > npm test",
+    "start": 26,
+    "end": 26,
+    "expected": {
+      "text": "Run this:\n    > npm test",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "blockquote leaves a > in the words of a quoted paragraph alone, pressed twice",
+    "button": "blockquote",
+    "text": "> Run this:\n    > npm test",
+    "start": 26,
+    "end": 26,
+    "presses": 2,
+    "expected": {
+      "text": "> Run this:\n>     > npm test",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "blockquote starts on an indented empty line at the end of an item",
+    "button": "blockquote",
+    "text": "- a\n\n  ",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "- a\n\n  > ",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote starts on an indented empty line at the end of an item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n\n  ",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote starts on an indented empty line between two numbered items",
+    "button": "blockquote",
+    "text": "1. a\n   \n2. b",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "1. a\n   > \n2. b",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote starts on an indented empty line between two numbered items, pressed twice",
+    "button": "blockquote",
+    "text": "1. a\n   \n2. b",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n\n2. b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote starts on an indented empty line right below an empty item",
+    "button": "blockquote",
+    "text": "-\n  ",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "-\n  > ",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote starts on an indented empty line right below an empty item, pressed twice",
+    "button": "blockquote",
+    "text": "-\n  ",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "-\n",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote starts below an empty item and a blank line",
+    "button": "blockquote",
+    "text": "-\n\n  ",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "-\n\n>   ",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote starts below an empty item and a blank line, pressed twice",
+    "button": "blockquote",
+    "text": "-\n\n  ",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "-\n\n  ",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote starts on a line indented as far as the outer item",
+    "button": "blockquote",
+    "text": "- a\n  - b\n\n  ",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "- a\n  - b\n\n  > ",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote starts on a line indented as far as the outer item, pressed twice",
+    "button": "blockquote",
+    "text": "- a\n  - b\n\n  ",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n\n",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote keeps the paragraph below apart from what is typed in it",
+    "button": "blockquote",
+    "text": "a\n\nb",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "a\n> \n\nb",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote keeps the paragraph below apart from what is typed in it, pressed twice",
+    "button": "blockquote",
+    "text": "a\n\nb",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n\nb",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote keeps the quote above apart from what is typed in it",
+    "button": "blockquote",
+    "text": "> a\n\nb",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "> a\n\n> \n\nb",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps the quote above apart from what is typed in it, pressed twice",
+    "button": "blockquote",
+    "text": "> a\n\nb",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n\n\n\nb",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote leaves the quote below a blank line in one piece",
+    "button": "blockquote",
+    "text": "> - a\n\n>     code\n> c",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "> - a\n\n> \n\n>     code\n> c",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote leaves the quote below a blank line in one piece, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n\n>     code\n> c",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n\n\n\n>     code\n> c",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote starts outside the quoted item above an indented empty line",
+    "button": "blockquote",
+    "text": "> - a\n\n  ",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> - a\n\n>   ",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "blockquote starts outside the quoted item above an indented empty line, pressed twice",
+    "button": "blockquote",
+    "text": "> - a\n\n  ",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n\n  ",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote keeps the quoted code and the lines below it together",
+    "button": "blockquote",
+    "text": "- - x\n>     code\n    a\n  a",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "> - - x\n\n>     code\n    a\n  a",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote keeps the quoted code and the lines below it together, pressed twice",
+    "button": "blockquote",
+    "text": "- - x\n>     code\n    a\n  a",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- - x\n\n>     code\n    a\n  a",
+      "start": 5,
+      "end": 5
     }
   }
 ]

@@ -71,9 +71,10 @@ wiring.
 - Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
   go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
   Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
-  brings tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines of a
-  nested item the indent of the item around it, writes each marker as `> ` with no spaces before it, leaves the blank
-  lines it put in, and in a list can put the quote back around other items: `- > a` gives `- a`, then `> - a`.
+  brings tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines
+  inside a list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no
+  spaces before it, leaves the blank lines it put in, and in a list can put the quote back around other items: `- > a`
+  gives `- a`, then `> - a`.
 
 ### What the parser finds
 
