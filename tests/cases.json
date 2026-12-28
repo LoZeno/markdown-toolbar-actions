@@ -15010,6 +15010,556 @@
     }
   },
   {
+    "name": "link stays when brackets right before it would become a link",
+    "button": "link",
+    "text": "See [1]([Lind](b.md \"Notes\")) now",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "See [1]([Lind](b.md \"Notes\")) now",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "link stays when brackets right before it would become a link, pressed twice",
+    "button": "link",
+    "text": "See [1]([Lind](b.md \"Notes\")) now",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "See [1]([Lind](b.md \"Notes\")) now",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "link goes to a caret in brackets that are no link before a loose parenthesis",
+    "button": "link",
+    "text": "Kira [note](see(b.md \"x\") pays",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Kira [no[text](url)te](see(b.md \"x\") pays",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes to a caret in brackets that are no link before a loose parenthesis, pressed twice",
+    "button": "link",
+    "text": "Kira [note](see(b.md \"x\") pays",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Kira [note](see(b.md \"x\") pays",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "link leaves a caret right above a divider alone",
+    "button": "link",
+    "text": "Zed\n\n---",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n\n---",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves a caret right above a divider alone, pressed twice",
+    "button": "link",
+    "text": "Zed\n\n---",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves a caret right above a line with an address alone",
+    "button": "link",
+    "text": "[a][r]\n\n[r]: b.md",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "[a][r]\n\n[r]: b.md",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link leaves a caret right above a line with an address alone, pressed twice",
+    "button": "link",
+    "text": "[a][r]\n\n[r]: b.md",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "[a][r]\n\n[r]: b.md",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link leaves a caret right above an indented code block alone",
+    "button": "link",
+    "text": "Zed\n\n    npm",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n\n    npm",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves a caret right above an indented code block alone, pressed twice",
+    "button": "link",
+    "text": "Zed\n\n    npm",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n    npm",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves a caret after the closing marker of a heading alone",
+    "button": "link",
+    "text": "## Kira ## ",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "## Kira ## ",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "link leaves a caret after the closing marker of a heading alone, pressed twice",
+    "button": "link",
+    "text": "## Kira ## ",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "## Kira ## ",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "link leaves a caret after the closing marker and a space alone",
+    "button": "link",
+    "text": "## Kira ## ",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "## Kira ## ",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "link leaves a caret after the closing marker and a space alone, pressed twice",
+    "button": "link",
+    "text": "## Kira ## ",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Kira ## ",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "link goes to a caret above a divider with a blank line between",
+    "button": "link",
+    "text": "Zed\n\n\n---",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n[text](url)\n\n---",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link goes to a caret above a divider with a blank line between, pressed twice",
+    "button": "link",
+    "text": "Zed\n\n\n---",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n\n---",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link goes to a caret between the asterisks of Bold",
+    "button": "link",
+    "text": "****",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "**[text](url)**",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes to a caret between the asterisks of Bold, pressed twice",
+    "button": "link",
+    "text": "****",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "****",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes to a caret between the asterisks of Bold and Italic",
+    "button": "link",
+    "text": "******",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "***[text](url)***",
+      "start": 4,
+      "end": 8
+    }
+  },
+  {
+    "name": "link goes to a caret between the asterisks of Bold and Italic, pressed twice",
+    "button": "link",
+    "text": "******",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "******",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link goes to a caret between the asterisks of Italic",
+    "button": "link",
+    "text": "**",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "*[text](url)*",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes to a caret between the asterisks of Italic, pressed twice",
+    "button": "link",
+    "text": "**",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "**",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link goes to a caret before a line break with spaces",
+    "button": "link",
+    "text": "Zed  \npays",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed  [text](url)\npays",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes to a caret before a line break with spaces, pressed twice",
+    "button": "link",
+    "text": "Zed  \npays",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed  \npays",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes away with spaces around its words",
+    "button": "link",
+    "text": "[ Zed ](a.md)",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": " Zed ",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link goes away with spaces around its words, pressed twice",
+    "button": "link",
+    "text": "[ Zed ](a.md)",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": " Ze[text](url)d ",
+      "start": 4,
+      "end": 8
+    }
+  },
+  {
+    "name": "link goes away in a list item with a space before its words",
+    "button": "link",
+    "text": "- [ Zed](a.md)",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "-  Zed",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes away in a list item with a space before its words, pressed twice",
+    "button": "link",
+    "text": "- [ Zed](a.md)",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "-  Ze[text](url)d",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes away after brackets with no address",
+    "button": "link",
+    "text": "See [1] ([Lind](b.md \"Notes\")) now",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "See [1] (Lind) now",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "link goes away after brackets with no address, pressed twice",
+    "button": "link",
+    "text": "See [1] ([Lind](b.md \"Notes\")) now",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "See [1] (Li[text](url)nd) now",
+      "start": 12,
+      "end": 16
+    }
+  },
+  {
+    "name": "link goes away when it is empty",
+    "button": "link",
+    "text": "[]()",
+    "start": 0,
+    "end": 4,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link goes away when it is empty, pressed twice",
+    "button": "link",
+    "text": "[]()",
+    "start": 0,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "[text](url)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes away in a list item when it is empty",
+    "button": "link",
+    "text": "- []()",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "- ",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes away in a list item when it is empty, pressed twice",
+    "button": "link",
+    "text": "- []()",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "- [text](url)",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link stays when its words would be a code block",
+    "button": "link",
+    "text": "[    Zed](a.md)",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "[    Zed](a.md)",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link stays when its words would be a code block, pressed twice",
+    "button": "link",
+    "text": "[    Zed](a.md)",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "[    Zed](a.md)",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link does not take a picture into an address",
+    "button": "link",
+    "text": "/a![Kira](kira.png)",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "[/a![Kira](kira.png)](url)",
+      "start": 22,
+      "end": 25
+    }
+  },
+  {
+    "name": "link does not take a picture into an address, pressed twice",
+    "button": "link",
+    "text": "/a![Kira](kira.png)",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "/a![Kira](kira.png)",
+      "start": 0,
+      "end": 19
+    }
+  },
+  {
+    "name": "link leaves out an empty first line of a list item",
+    "button": "link",
+    "text": "- \n  Kira",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "- \n  [Kira](url)",
+      "start": 12,
+      "end": 15
+    }
+  },
+  {
+    "name": "link leaves out an empty first line of a list item, pressed twice",
+    "button": "link",
+    "text": "- \n  Kira",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "- \n  Kira",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link leaves out an empty first line of a quote with Windows line breaks",
+    "button": "link",
+    "text": "> \r\n> Kira",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "> \r\n> [Kira](url)",
+      "start": 13,
+      "end": 16
+    }
+  },
+  {
+    "name": "link leaves out an empty first line of a quote with Windows line breaks, pressed twice",
+    "button": "link",
+    "text": "> \r\n> Kira",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "> \r\n> Kira",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes after the first marker when only markers are selected",
+    "button": "link",
+    "text": "- \n- ",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "- [text](url)\n- ",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes after the first marker when only markers are selected, pressed twice",
+    "button": "link",
+    "text": "- \n- ",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- \n- ",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
     "name": "link takes words in brackets that are no links",
     "button": "link",
     "text": "[1][2][3]",

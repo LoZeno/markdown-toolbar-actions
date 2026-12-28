@@ -124,21 +124,46 @@ function bracketsIn(tree: Tree, text: string): Brackets {
 function linkWithoutAddress(node: SyntaxNode, text: string): BracketedLink | null {
   const marks = node.getChildren('LinkMark');
   const [opening, closing] = marks;
-  // An address in brackets has marks of its own, also when it is empty.
-  if (opening === undefined || closing === undefined || marks.length > 2) {
+  if (opening === undefined || closing === undefined) {
     return null;
   }
   const open = opening.to - 1;
   const close = closing.from;
+  const part = { from: node.from, to: node.to };
+  // An address in brackets has marks of its own, also when it is empty.
+  if (marks.length > 2) {
+    return hasRightAddress(node, text) ? null : { part, open, close, label: '', isShortcut: true };
+  }
   const own = node.getChild('LinkLabel');
   const isNamed = own !== null && own.to - own.from > 2;
   return {
-    part: { from: node.from, to: node.to },
+    part,
     open,
     close,
     label: isNamed ? labelIn(text, own.from, own.to) : labelIn(text, open, close + 1),
     isShortcut: own === null && node.name === 'Link',
   };
+}
+
+/** The parser also takes an address with loose parentheses when a title follows, as in `[a](b(c "d")`. */
+function hasRightAddress(node: SyntaxNode, text: string): boolean {
+  const url = node.getChild('URL');
+  return (
+    url === null || text[url.from] === '<' || hasPairedParentheses(text.slice(url.from, url.to))
+  );
+}
+
+/** Whether the parentheses of an address, without those after a backslash, are pairs. */
+export function hasPairedParentheses(address: string): boolean {
+  let open = 0;
+  for (const [character] of address.matchAll(/\\.|[()]/gsu)) {
+    open += character === '(' ? 1 : 0;
+    open -= character === ')' ? 1 : 0;
+    if (open < 0) {
+      return false;
+    }
+  }
+  return open === 0;
 }
 
 function usesByLabel(links: readonly BracketedLink[]): ReadonlyMap<string, readonly Part[]> {

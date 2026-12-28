@@ -38,6 +38,8 @@ const pieces = [
   '\n- ',
   '\n> ',
   '\n## ',
+  '\n---',
+  '\n    npm',
 ];
 
 function selections(): readonly TextSelection[] {
@@ -58,6 +60,8 @@ function namesIn(text: string): readonly string[] {
   contentTree(text).tree.iterate({ enter: ({ name }) => void names.push(name) });
   return names;
 }
+
+const fixed = /^(?:HorizontalRule|CodeBlock|HeaderMark|ListMark|QuoteMark)$/;
 
 const linksIn = (text: string) => namesIn(text).filter((name) => name === 'Link').length;
 
@@ -114,6 +118,19 @@ describe('a link on generated texts', () => {
       const typed = `${text.slice(0, caret)}x${text.slice(caret)}`;
       return JSON.stringify(othersIn(after.text)) !== JSON.stringify(othersIn(typed));
     });
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('keeps every divider, code block and marker', () => {
+    // Four asterisks on their line are a divider until something stands between them.
+    const wrong = added
+      .filter(({ before }) => !/^[ >#-]*\*{4,}/m.test(before.text))
+      .filter(
+        ({ before, after }) =>
+          JSON.stringify(namesIn(after.text).filter((name) => fixed.test(name))) !==
+          JSON.stringify(namesIn(before.text).filter((name) => fixed.test(name))),
+      );
 
     expect(wrong).toEqual([]);
   });

@@ -94,9 +94,10 @@ wiring.
   of another beside it that has to.
 - Link does nothing where Markdown would not read a link or would read the words around it in another way: in code,
   right before the fence of a code block, in a picture, right after `!` or a backslash, beside a divider, a list or
-  heading marker without a space after it, or the underline of a heading, in a line such as `[label]: address`, on words
-  with a loose bracket, in brackets that are no links and nest more than ten deep, with another link in them, across an
-  end of a bold or italic phrase, or in more than one paragraph.
+  heading marker without a space after it, or the underline of a heading, after the closing `##` of one, in a line such
+  as `[label]: address`, on a blank line where words would change a divider, an indented code block or such a line right
+  below, on words with a loose bracket, in brackets that are no links and nest more than ten deep, with another link in
+  them, across an end of a bold or italic phrase, or in more than one paragraph.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part

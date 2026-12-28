@@ -1,6 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { withWholeCharacters } from './characters.js';
-import { contentTree } from './contentTree.js';
+import { contentTree, hasPairedParentheses } from './contentTree.js';
 import { endOfWordsAbove, startOfLine, wordsFinder } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import { marksOf, type NamedRange, type Range } from './markdownTree.js';
@@ -30,12 +30,12 @@ const addresses = [
   /^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/iu,
 ];
 
-/** Blocks and markers that are no longer the same with a link right before or after them. */
-const brokenAtEnds = /^(?:ListMark|HeaderMark|HorizontalRule|LinkReference|FencedCode)$/;
-
 /** What an address can hold as text, such as the marks in `https://x.invalid/*a*`, unlike a block it would start. */
 const inline =
   /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
+
+const canChange = /^(?:Paragraph|HardBreak)$/;
+const phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark)$/;
 
 interface Link extends Range {
   /** What stays of it when it goes: its words, or its address when the words are still to be typed. */
@@ -118,50 +118,69 @@ function withLink(selection: TextSelection): TextSelection | null {
     ...wordsSelected(selection),
   });
   const selected = text.slice(start, end);
+  const words = { start, end };
   const isAddress =
-    isAutolink || (!selected.includes('`') && addresses.some((address) => address.test(selected)));
+    isAutolink ||
+    (addresses.some((address) => address.test(selected)) &&
+      !holds(text, words, /^(?:InlineCode|Image)$/));
   const plain = isAddress ? finished(selected, isAutolink) : selected;
   const target = isAddress ? addressAsWritten(plain) : addressToType;
-  if (target === null || holdsLink(text, { start, end })) {
+  if (target === null || holds(text, words, /^(?:Link|Autolink)$/)) {
     return null;
   }
   const hasWords = !isAddress && selected !== '';
-  const words = hasWords ? selected : wordsToType;
-  const written = `[${words}](${target})`;
+  const shown = hasWords ? selected : wordsToType;
+  const written = `[${shown}](${target})`;
   const linkEnd = start + written.length;
   const typed = hasWords
     ? { start: linkEnd - 1 - target.length, end: linkEnd - 1 }
-    : { start: start + 1, end: start + 1 + words.length };
+    : { start: start + 1, end: start + 1 + shown.length };
   const result = { text: text.slice(0, start) + written + text.slice(end), ...typed };
   const link = linksIn(result).find((one) => one.start === start && one.end === linkEnd);
   return link !== undefined &&
     changesOnlyLinks(result.text, [link], text.slice(0, start) + plain + text.slice(end)) &&
-    (start < end || breaksNothingAt(start, text, link, result.text))
+    (start < end || changesNothingAround(start, text, link, result.text))
     ? result
     : null;
 }
 
-/** Whether all that Markdown finds around a caret, such as a picture, is still around the link that is there now. */
-function breaksNothingAt(caret: number, text: string, link: Range, linked: string): boolean {
-  const around = new Set(
-    nodesOf(linked)
-      .filter((node) => contains(node, link))
-      .map(({ name }) => name),
+/**
+ * Whether Markdown still finds the same in a text around a link put at a caret. Paragraphs can grow, and empty asterisks
+ * around the caret can become bold or italic.
+ */
+function changesNothingAround(caret: number, text: string, link: Range, linked: string): boolean {
+  const length = link.end - link.start;
+  const startWithout = (start: number) =>
+    start <= caret ? start : Math.max(caret, start - length);
+  const before = nodesOf(text)
+    .filter((node) => !canChange.test(node.name) && !isEmptyPhrase(text, node, caret))
+    .map(({ name, start }) => `${name} ${start}`);
+  const after = nodesOf(linked)
+    .filter((node) => !canChange.test(node.name) && !contains(link, node))
+    .map((node) => ({
+      place: `${node.name} ${startWithout(node.start)}`,
+      isPhrase: phrases.test(node.name),
+    }));
+  const placesBefore = new Set(before);
+  const placesAfter = new Set(after.map(({ place }) => place));
+  return (
+    before.every((place) => placesAfter.has(place)) &&
+    after.every(({ place, isPhrase }) => isPhrase || placesBefore.has(place))
   );
-  return nodesOf(text)
-    .filter(
-      ({ name, start, end }) =>
-        (start < caret && caret < end) ||
-        (brokenAtEnds.test(name) && (start === caret || caret === end)),
-    )
-    .every(({ name }) => around.has(name));
 }
 
-/** Whether words hold a link, also in the description of a picture, which no other link can go around. */
-function holdsLink(text: string, words: Range): boolean {
-  return nodesOf(text).some(
-    (node) => (node.name === 'Link' || node.name === 'Autolink') && contains(words, node),
+/** Whether a divider is the asterisks that Bold or Italic put around a caret on an empty line. */
+function isEmptyPhrase(text: string, { name, start, end }: NamedRange, caret: number): boolean {
+  return (
+    name === 'HorizontalRule' &&
+    /^\*{4}$|^\*{6}$/.test(text.slice(start, end)) &&
+    caret - start === end - caret
   );
+}
+
+/** Whether words hold something, also in the description of a picture. */
+function holds(text: string, words: Range, names: RegExp): boolean {
+  return nodesOf(text).some((node) => names.test(node.name) && contains(words, node));
 }
 
 /** An address between `<` and `>` is a link already, so it leaves those when it gets words. */
@@ -191,11 +210,19 @@ function withoutAngleBrackets(
 /** The selection without the spaces and line markers at its ends and the closing markers of a heading. */
 function wordsSelected({ text, start, end }: TextSelection): Range {
   const startOfWords = wordsFinder(text);
-  const from = start + (/^[ \t\r\n]*/.exec(text.slice(start, end))?.[0].length ?? 0);
-  const afterMarkers = Math.max(from, startOfWords(startOfLine(text, from)));
-  // Spaces such as the no-break one are words, and a carriage return belongs to the end of its line.
-  const notBlank = text.slice(from, afterMarkers).search(/[^\S \t\n]/);
-  const wordsStart = notBlank < 0 ? afterMarkers : from + notBlank;
+  const afterMarkers = (position: number) => {
+    const from = position + (/^[ \t\r\n]*/.exec(text.slice(position, end))?.[0].length ?? 0);
+    const words = Math.max(from, startOfWords(startOfLine(text, from)));
+    // Spaces such as the no-break one are words, and a carriage return belongs to the end of its line.
+    const notBlank = text.slice(from, words).search(/[^\S \t\n]/);
+    return notBlank < 0 ? words : from + notBlank;
+  };
+  const firstLine = afterMarkers(start);
+  let firstWord = firstLine;
+  while (firstWord < end && '\r\n'.includes(text.charAt(firstWord))) {
+    firstWord = afterMarkers(firstWord);
+  }
+  const wordsStart = firstWord < end ? firstWord : firstLine;
   const lastWord = endOfWordsAbove(text, end);
   const closing = marksOf(text).others.find(
     (one) => one.name === 'HeaderMark' && one.start < lastWord && lastWord <= one.end,
@@ -220,22 +247,10 @@ function finished(address: string, isAutolink: boolean): string {
 
 /** The address as a link can hold it, in angle brackets when its own brackets would end the link, or null. */
 function addressAsWritten(selected: string): string | null {
-  if (hasPairedBrackets(selected)) {
+  if (hasPairedParentheses(selected)) {
     return selected;
   }
   return /[<>]/.test(selected) ? null : `<${selected}>`;
-}
-
-function hasPairedBrackets(selected: string): boolean {
-  let open = 0;
-  for (const character of selected) {
-    open += character === '(' ? 1 : 0;
-    open -= character === ')' ? 1 : 0;
-    if (open < 0) {
-      return false;
-    }
-  }
-  return open === 0;
 }
 
 function withoutLinks(selection: TextSelection, links: readonly Link[]): TextSelection | null {
@@ -385,7 +400,25 @@ function readingsOf(linked: string, links: readonly Link[], plain: string): Read
     .filter((node) => node.name !== 'Link' || !isLink(node, true))
     .map(({ name, start, end }) => ({ name, start: moved(start), end: moved(end) }));
   const after = nodesOf(typed).filter((node) => !isInline(node) || !isAddressAfter(node));
-  return { before, after, typed, moved };
+  return {
+    before: before.flatMap((node) => withoutBlankEnds(typed, node)),
+    after: after.flatMap((node) => withoutBlankEnds(typed, node)),
+    typed,
+    moved,
+  };
+}
+
+/** A block without the spaces at its ends, which can be those of the words of a link, or nothing when it is empty. */
+function withoutBlankEnds(text: string, node: NamedRange): readonly NamedRange[] {
+  if (isInline(node)) {
+    return [node];
+  }
+  let { start } = node;
+  while (start < node.end && ' \t\r\n'.includes(text.charAt(start))) {
+    start += 1;
+  }
+  const end = endOfWordsAbove(text, node.end);
+  return start < end ? [{ name: node.name, start, end }] : [];
 }
 
 function isInline({ name }: NamedRange): boolean {
