@@ -8683,11 +8683,11 @@
   {
     "name": "blockquote keeps the quoted code and the lines below it together",
     "button": "blockquote",
-    "text": "- - x\n>     code\n    a\n  a",
+    "text": "- -\tx\n>     -\tx\n    a\n  a",
     "start": 5,
     "end": 5,
     "expected": {
-      "text": "> - - x\n\n>     code\n    a\n  a",
+      "text": "> - - x\n\n>     -\tx\n    a\n  a",
       "start": 7,
       "end": 7
     }
@@ -8695,12 +8695,12 @@
   {
     "name": "blockquote keeps the quoted code and the lines below it together, pressed twice",
     "button": "blockquote",
-    "text": "- - x\n>     code\n    a\n  a",
+    "text": "- -\tx\n>     -\tx\n    a\n  a",
     "start": 5,
     "end": 5,
     "presses": 2,
     "expected": {
-      "text": "- - x\n\n>     code\n    a\n  a",
+      "text": "- - x\n\n>     -\tx\n    a\n  a",
       "start": 5,
       "end": 5
     }
