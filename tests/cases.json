@@ -8979,5 +8979,105 @@
       "start": 37,
       "end": 37
     }
+  },
+  {
+    "name": "blockquote leaves an empty item selected with a blank line above",
+    "button": "blockquote",
+    "text": "\n- ",
+    "start": 0,
+    "end": 3,
+    "expected": {
+      "text": "\n> - ",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote leaves an empty item selected with a blank line above, pressed twice",
+    "button": "blockquote",
+    "text": "\n- ",
+    "start": 0,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "\n- ",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote leaves an empty item selected with an indented line below",
+    "button": "blockquote",
+    "text": "1. \n  ",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "> 1. \n  ",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote leaves an empty item selected with an indented line below, pressed twice",
+    "button": "blockquote",
+    "text": "1. \n  ",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "1. \n  ",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote adds no bullet when it goes from the first line of an item",
+    "button": "blockquote",
+    "text": "- > > Are we on?\n  > 2. Bring rope",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- > Are we on?\n  >\n  > 2. Bring rope",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "blockquote adds no bullet when it goes from the first line of an item, pressed twice",
+    "button": "blockquote",
+    "text": "- > > Are we on?\n  > 2. Bring rope",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "- Are we on?\n  >\n  > 2. Bring rope",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote adds no number when it goes from the first line of an item",
+    "button": "blockquote",
+    "text": "1. > > a\n   > 2. b\n2. c",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "1. > a\n   >\n   > 2. b\n2. c",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote adds no number when it goes from the first line of an item, pressed twice",
+    "button": "blockquote",
+    "text": "1. > > a\n   > 2. b\n2. c",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n   >\n   > 2. b\n2. c",
+      "start": 4,
+      "end": 4
+    }
   }
 ]

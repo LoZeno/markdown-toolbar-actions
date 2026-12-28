@@ -95,9 +95,10 @@ export function toggleQuote(selection: TextSelection): TextSelection {
     end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end),
   });
   const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
+  const marked = withoutBlankEnds(text, selected);
   const isLeft = (one: Range) =>
     leaves.length === 0
-      ? one.start <= endOfLine(text, selected.start) && startOfLine(text, selected.end) <= one.end
+      ? one.start <= endOfLine(text, marked.start) && startOfLine(text, marked.end) <= one.end
       : leaves.every((leaf) => contains(one, leaf));
   const quote = blocks.quotes.filter(isLeft).at(-1);
   const range = wholeBlocks(text, blocks, selected, quote);
@@ -295,8 +296,8 @@ function wholeBlocks(text: string, blocks: Blocks, selected: Range, quote?: Rang
   let touched = touchedBy(range);
   while (touched.length > 0) {
     const wider = wholeLines(text, {
-      start: Math.min(...touched.map(({ start }) => start)),
-      end: Math.max(...touched.map(({ end }) => end)),
+      start: touched.reduce((least, { start }) => Math.min(least, start), Infinity),
+      end: touched.reduce((most, { end }) => Math.max(most, end), 0),
     });
     if (wider.start === range.start && wider.end === range.end) {
       break;
@@ -391,8 +392,12 @@ function unquotedLine(text: string, blocks: Blocks, quote: Quote, outdented?: Ra
     const head = kept + spaces;
     return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
   };
+  // A list marker on the line would start another item.
   const separator = (line: Range) =>
-    text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
+    text
+      .slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2]))
+      .replaceAll(/[^>]/g, ' ')
+      .trimEnd();
   return { change, separator, separatesQuotes: false };
 }
 
@@ -668,6 +673,13 @@ function withLineInItem(text: string, blocks: Blocks, line: Range): Blocks {
     items: blocks.items.map(extended),
     numberedLists: blocks.numberedLists.map(extended),
   };
+}
+
+/** The lines without the blank ones at their start and end, which a quote leaves out; all of them when all are blank. */
+function withoutBlankEnds(text: string, lines: Range): Range {
+  const end = Math.max(endOfWordsAbove(text, lines.end), lines.start);
+  const blankStart = /^[ \t\r\n]*/.exec(text.slice(lines.start, end))?.[0].length ?? 0;
+  return end === lines.start ? lines : wholeLines(text, { start: lines.start + blankStart, end });
 }
 
 function endOfWordsAbove(text: string, position: number): number {

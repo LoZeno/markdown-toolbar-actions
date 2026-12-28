@@ -5694,7 +5694,8 @@ var MarkdownActions = (() => {
       end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end)
     });
     const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
-    const isLeft = (one) => leaves.length === 0 ? one.start <= endOfLine3(text, selected.start) && startOfLine(text, selected.end) <= one.end : leaves.every((leaf) => contains(one, leaf));
+    const marked = withoutBlankEnds(text, selected);
+    const isLeft = (one) => leaves.length === 0 ? one.start <= endOfLine3(text, marked.start) && startOfLine(text, marked.end) <= one.end : leaves.every((leaf) => contains(one, leaf));
     const quote = blocks.quotes.filter(isLeft).at(-1);
     const range = wholeBlocks(text, blocks, selected, quote);
     if (quote === void 0) {
@@ -5865,8 +5866,8 @@ var MarkdownActions = (() => {
     let touched = touchedBy(range);
     while (touched.length > 0) {
       const wider = wholeLines(text, {
-        start: Math.min(...touched.map(({ start }) => start)),
-        end: Math.max(...touched.map(({ end }) => end))
+        start: touched.reduce((least, { start }) => Math.min(least, start), Infinity),
+        end: touched.reduce((most, { end }) => Math.max(most, end), 0)
       });
       if (wider.start === range.start && wider.end === range.end) {
         break;
@@ -5949,7 +5950,7 @@ var MarkdownActions = (() => {
       const head = kept + spaces;
       return { written: head + rest, head: head.length, oldHead: words.length - rest.length };
     };
-    const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).trimEnd();
+    const separator = (line) => text.slice(line.start, afterMark(text, line.start, marksIn(blocks, line)[depth - 2])).replaceAll(/[^>]/g, " ").trimEnd();
     return { change, separator, separatesQuotes: false };
   }
   function outermost(blocks) {
@@ -6140,6 +6141,11 @@ var MarkdownActions = (() => {
       items: blocks.items.map(extended),
       numberedLists: blocks.numberedLists.map(extended)
     };
+  }
+  function withoutBlankEnds(text, lines) {
+    const end = Math.max(endOfWordsAbove(text, lines.end), lines.start);
+    const blankStart = /^[ \t\r\n]*/.exec(text.slice(lines.start, end))?.[0].length ?? 0;
+    return end === lines.start ? lines : wholeLines(text, { start: lines.start + blankStart, end });
   }
   function endOfWordsAbove(text, position) {
     let end = position;

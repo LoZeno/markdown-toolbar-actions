@@ -85,3 +85,13 @@ describe('quote on thousands of quoted lines', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 });
+
+describe('quote on more blocks than a function takes arguments', () => {
+  it('quotes them all', { timeout: 20_000 }, () => {
+    const text = '- a\n'.repeat(65_000);
+
+    const result = press('blockquote', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('> - a\n'.repeat(65_000));
+  });
+});
