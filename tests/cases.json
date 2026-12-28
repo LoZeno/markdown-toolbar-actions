@@ -15735,6 +15735,31 @@
     }
   },
   {
+    "name": "link leaves an address alone in its line below one that is words",
+    "button": "link",
+    "text": "[a][r]\n\n[Zed]: Yes.\n\n[r]: b.md",
+    "start": 26,
+    "end": 30,
+    "expected": {
+      "text": "[a][r]\n\n[Zed]: Yes.\n\n[r]: b.md",
+      "start": 26,
+      "end": 30
+    }
+  },
+  {
+    "name": "link leaves an address alone in its line below one that is words, pressed twice",
+    "button": "link",
+    "text": "[a][r]\n\n[Zed]: Yes.\n\n[r]: b.md",
+    "start": 26,
+    "end": 30,
+    "presses": 2,
+    "expected": {
+      "text": "[a][r]\n\n[Zed]: Yes.\n\n[r]: b.md",
+      "start": 26,
+      "end": 30
+    }
+  },
+  {
     "name": "link takes words in brackets that are no links",
     "button": "link",
     "text": "[1][2][3]",
