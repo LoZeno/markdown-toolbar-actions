@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { contentParser } from '../src/contentParser.js';
 import { contentTree } from '../src/contentTree.js';
 import { buttons, press, readEmphasis, type Button } from '../src/index.js';
 
@@ -35,6 +36,18 @@ describe('press', () => {
     ]);
   });
 
+  it('adds bold and strikethrough on an empty line and removes them, the inner one first', () => {
+    const empty = { text: '', start: 0, end: 0 };
+    const bold = press('bold', empty);
+    const both = press('strikethrough', bold);
+
+    expect([both, press('strikethrough', both), press('bold', bold)]).toEqual([
+      { text: '**~~~~**', start: 4, end: 4 },
+      bold,
+      empty,
+    ]);
+  });
+
   it('lists the toolbar buttons', () => {
     expect(buttons).toEqual([
       'bold',
@@ -53,6 +66,7 @@ describe('press', () => {
       'divider',
       'link',
       'image',
+      'strikethrough',
     ]);
   });
 });
@@ -67,6 +81,18 @@ describe('readEmphasis', () => {
   });
 });
 
+describe('readEmphasis below empty tildes', () => {
+  it('finds no phrases, as Markdown shows a code block there', () => {
+    expect(readEmphasis('~~~~\n\n**Zed**')).toEqual([]);
+  });
+});
+
+describe('readEmphasis on struck words', () => {
+  it('reads the bold in them and leaves the strikethrough out', () => {
+    expect(readEmphasis('~~Zed **pays**~~')).toEqual([{ bold: true, letters: 'pays' }]);
+  });
+});
+
 describe('the trees of the texts read', () => {
   it('are forgotten when a press ends', () => {
     const read = contentTree('Zed');
@@ -75,10 +101,12 @@ describe('the trees of the texts read', () => {
     expect(contentTree('Zed')).not.toBe(read);
   });
 
-  it('are forgotten when the emphasis is read', () => {
-    const read = contentTree('Zed');
-    readEmphasis('Zed');
+  it('are not kept when the emphasis is read', () => {
+    readEmphasis('Vex pays');
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+    contentTree('Vex pays');
 
-    expect(contentTree('Zed')).not.toBe(read);
+    expect(parse).toHaveBeenCalled();
   });
 });

@@ -31,18 +31,24 @@ function comparable(result: TextSelection, { expected }: ToolbarCase) {
 
 /** The letters of the case's text as they should look after the press: the selected ones gain the button's style. */
 function intendedLetters({ button, text, start, end }: ToolbarCase) {
-  return lettersIn(text).map(({ letter, bold, italic, position }) => {
+  return lettersIn(text).map(({ letter, bold, italic, strikethrough, position }) => {
     const selected = position >= start && position < end;
     return {
       letter,
       bold: bold || (selected && button === 'bold'),
       italic: italic || (selected && button === 'italic'),
+      strikethrough: strikethrough || (selected && button === 'strikethrough'),
     };
   });
 }
 
 function shownLetters(text: string) {
-  return lettersIn(text).map(({ letter, bold, italic }) => ({ letter, bold, italic }));
+  return lettersIn(text).map(({ letter, bold, italic, strikethrough }) => ({
+    letter,
+    bold,
+    italic,
+    strikethrough,
+  }));
 }
 
 const withoutAsterisks = (text: string) => text.replaceAll('*', '');

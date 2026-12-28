@@ -1,8 +1,9 @@
 # markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
-Quote, Inline code, Divider, Link and Image. Give it a text, its selection and a button; it gives back the new text and
-the selection to show. It knows nothing about browsers, React or any other user interface, so any text box can use it.
+Quote, Inline code, Divider, Link, Image and Strikethrough. Give it a text, its selection and a button; it gives back
+the new text and the selection to show. It knows nothing about browsers, React or any other user interface, so any text
+box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -25,11 +26,11 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 ```
 
 `buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`, `numberedList`,
-`blockquote`, `inlineCode`, `divider`, `link` and `image`. `heading` does the same as `heading2`. A selection may be
-given backwards or past the end of the text.
+`blockquote`, `inlineCode`, `divider`, `link`, `image` and `strikethrough`. `heading` does the same as `heading2`. A
+selection may be given backwards or past the end of the text.
 
-`readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
-with what its own Markdown renderer shows.
+`readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each, but not the phrases
+that are struck through. A host can compare it with what its own Markdown renderer shows.
 
 ### Bundled file
 
@@ -59,11 +60,11 @@ wiring.
   `Zed writes:` right above `> hello`, it puts a blank line between them. It does the same where a new quote would join
   the one right beside it and so change a list or a code block, as with two numbered lists.
 - `inlineCode` shows the selected words as they are written: marks, links and backslashes among them become text. Where
-  the selection crosses an end of a link or of a bold or italic phrase, the words inside and outside it become code
-  apart. A picture becomes code only with words beside it; selected by itself or in part it stays as it is. Code that
-  the selected words hold or touch joins them. When all the words are code, the press takes away the whole of that code,
-  also when only a part of it is selected, and selects its words. The backticks stay where the text outside the code
-  would change without them, or where the words would become a divider, a code block or only markers of a line.
+  the selection crosses an end of a link or of a bold, italic or struck phrase, the words inside and outside it become
+  code apart. A picture becomes code only with words beside it; selected by itself or in part it stays as it is. Code
+  that the selected words hold or touch joins them. When all the words are code, the press takes away the whole of that
+  code, also when only a part of it is selected, and selects its words. The backticks stay where the text outside the
+  code would change without them, or where the words would become a divider, a code block or only markers of a line.
 - Code gets as many backticks as it needs: two around ``a`b``, or after a single backtick that is text, with a space
   beside a backtick at an end of the words.
 - With only a caret, Inline code puts it between two backticks, before the closing `##` of a heading. At an end of code
@@ -98,7 +99,7 @@ wiring.
   heading marker without a space after it, or the underline of a heading, after the closing `##` of one, in a line such
   as `[label]: address`, on a blank line where words would change a divider, an indented code block or such a line right
   below, on words with a loose bracket, in brackets that are no links and nest more than ten deep, with another link in
-  them, across an end of a bold or italic phrase, or in more than one paragraph.
+  them, across an end of a bold, italic or struck phrase, or in more than one paragraph.
 - `image` works as `link` does, with `![alt text](address)`: a selected address becomes the address of a picture, with
   `alt text` selected, other selected words become its description, with `url` selected, and a caret gets
   `![alt text](url)`. The description is what a reader hears or sees when the picture is not shown. An address that
@@ -110,25 +111,31 @@ wiring.
   `![alt text][label]` one without a description. Image also does nothing where Link does, except that it works right
   after `!` and in the words of a link, so that the picture opens the page of that link. It never takes a link away, and
   leaves words that hold one alone.
-- For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
-  line, dividers and code blocks are left alone.
-- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
-  of a link's address. The same goes for Inline code right after a backslash, unless a caret there can move past the
-  character after it, and at a caret where a letter would change what other words are, as between two loose backticks,
-  or before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay
-  as they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a
-  press has read ten million characters for Bold, Italic, Divider, Link and Image, or one million for Inline code,
-  counting each time it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds;
-  one on very many loose or crossing marks can take over ten.
+- `strikethrough` puts `~~` on both sides of the words, by the same rules as Bold. Only two tildes are a mark: one, or
+  three and more, are text. GitHub also takes one tilde on each side, as in `~words~`, which the library leaves alone.
+  The host's own Markdown renderer has to know strikethrough, which is no part of CommonMark.
+- For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
+  alone on their line, dividers and code blocks are left alone.
+- When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the
+  `5` of `~5`, or Bold on part of a link's address. The same goes for Inline code right after a backslash, unless a
+  caret there can move past the character after it, and at a caret where a letter would change what other words are, as
+  between two loose backticks, or before backticks that an empty pair would join. With several lines selected, only the
+  lines where that happens stay as they are; in a long text where many lines affect each other, some beside them can
+  stay too. That starts once a press has read ten million characters, or one million for Inline code, counting each time
+  it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on very many
+  loose or crossing marks can take over ten.
 - Inline code also leaves words alone that stand right beside a loose backtick, as `npm` does in ``run `npm now``, since
   new backticks would join that one. Select the backtick with the words to make code of both. A backtick after a
   backslash does not count.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
-  on `200 credits*.` gives `**200 credits***.`.
+  on `200 credits*.` gives `**200 credits***.`. Strikethrough leaves a loose tilde out when a space stands between it
+  and the words, as in `200 credits ~`. Without the space three tildes would stand in a row, so words selected with a
+  tilde right before them, as in `~5 credits`, stay as they are unless it is written `\~`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
-  before a link into the link's text marks the word and the part of the text apart.
-- With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and
-  a second press joins it again.
+  before a link into the link's text marks the word and the part of the text apart. In the same way, `~~` goes around or
+  inside a bold or italic phrase, and asterisks go around or inside a struck one.
+- With only a caret inside a marked phrase, Bold, Italic or Strikethrough ends the phrase at the caret and starts it
+  again after it, and a second press joins it again.
 - Pressed twice, every button gives the original text back, except that:
   - marks of the same kind inside the selected words go: Italic twice on `Zed *pays*` gives `Zed pays`;
   - a list line can come back with fewer spaces before it;
@@ -155,10 +162,10 @@ wiring.
 
 ### What the parser finds
 
-`@lezer/markdown` finds the bold and italic phrases written with asterisks; code blocks, dividers and the underlines of
-headings; the closing `##` of a heading such as `## Title ##`; pictures; inline code, characters after a backslash and
-entities such as `&amp;`, which the toolbar never splits; and everything else, such as links and phrases with
-underscores.
+`@lezer/markdown` finds the bold and italic phrases written with asterisks and, by a rule of the library's own, the
+struck ones; code blocks, dividers and the underlines of headings; the closing `##` of a heading such as `## Title ##`;
+pictures; inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits; and
+everything else, such as links and phrases with underscores.
 
 A line such as `2. b` right below a quoted paragraph starts a list, as CommonMark says. Some renderers, such as Markdig,
 read it as words of the quote instead.
@@ -167,17 +174,17 @@ HTML is turned off in the parser, so Bold and Italic work beside a tag; web and 
 links. A line such as `[Kira]: Yes.` is text unless a picture or a `[text][Kira]` link uses its label. Brackets without
 an address, as in `[OOC: late]`, are text too.
 
-For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then
-reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the
-text changed, the press leaves the text, or the lines where that happens, as it was.
+For Bold, Italic and Strikethrough the library works out which words each phrase should hold and writes the marks from
+that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything
+else in the text changed, the press leaves the text, or the lines where that happens, as it was.
 
-With only a caret, empty asterisks count as marks only once something is typed between them. So the library puts a
-letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there would move a
-style from one word to another, nobody can tell which reading is meant, and the text stays as it is.
+With only a caret, empty asterisks or tildes count as marks only once something is typed between them. So the library
+puts a letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there
+would move a style from one word to another, nobody can tell which reading is meant, and the text stays as it is.
 
 Regular expressions still read what the parser does not tell in full: the heading, list and quote markers when a button
-changes them, and the asterisks and spaces right beside a caret. A case where they disagree with the parser is a bug, fixed with
-a new case.
+changes them, and the asterisks, tildes and spaces right beside a caret. A case where they disagree with the parser is a
+bug, fixed with a new case.
 
 ## Known limits
 
@@ -238,6 +245,18 @@ so a second press may not give the original text back.
 - Bold or Italic can do nothing when the selection starts or ends inside a word, or beside an emoji, and an asterisk that
   is text stands close by, as with only `edits*,` selected in `credits*,`.
 - Bold or Italic on one of two styled words with nothing between them, as in `*Kira**Go*`, can do nothing.
+- With only a caret in words that are both struck and bold or italic, a press can end only the inner style. In
+  `**~~Zed~~**` Bold at a caret in `Zed` does nothing until Strikethrough has ended its phrase there.
+- A single tilde inside struck words, as in `~~costs ~5 credits~~`, is text for the library, but GitHub and other
+  renderers that take one tilde as a mark show all those tildes and strike nothing. Write it as `\~` there.
+- `~~~~` alone on its line, as Strikethrough leaves it around a caret on an empty line, starts a code block to Markdown,
+  which holds all the text below until something is typed between the tildes or they are taken away. The buttons read
+  those tildes as words, so they work there and below, also in code that someone starts with four tildes and no
+  language, and has no line of tildes at its end. In front of words, as in `~~~~Zed pays`, such tildes look like code in
+  a language: at a caret between them all buttons but Bold and Italic work, and in the text below they do not. Bold and
+  Italic do nothing at that caret, as Markdown reads no closing tildes between an asterisk and a letter. Strikethrough
+  does nothing at a caret on an empty line, or right before a line's first word, when its tildes would pair with others
+  further up or down, as above a code block between lines of `~~~~`.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The
   same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a

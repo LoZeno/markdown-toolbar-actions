@@ -1,11 +1,14 @@
-import { contentTree, forgetTrees } from './contentTree.js';
+import { contentTreeAsShown } from './contentTree.js';
 
-/** A letter or digit a reader sees, and whether it is shown bold and italic. */
+/** A letter or digit a reader sees, and whether it is shown bold, italic and struck through. */
 export interface StyledLetter {
   readonly letter: string;
   readonly bold: boolean;
   readonly italic: boolean;
+  readonly strikethrough: boolean;
 }
+
+type Style = Exclude<keyof StyledLetter, 'letter'>;
 
 /** A bold or italic phrase and the letters and digits a reader sees in it. */
 export interface EmphasisReading {
@@ -22,30 +25,38 @@ const hiddenNodes = new Set([
   'ListMark',
 ]);
 const letterOrDigit = /[\p{L}\p{N}]/u;
+const stylesByName: Readonly<Record<string, Style>> = {
+  StrongEmphasis: 'bold',
+  Emphasis: 'italic',
+  Strikethrough: 'strikethrough',
+};
+
+interface StyledPhrase {
+  readonly style: Style;
+  readonly from: number;
+  readonly to: number;
+}
 
 interface Reading {
   readonly hidden: ReadonlySet<number>;
-  readonly phrases: readonly {
-    readonly bold: boolean;
-    readonly from: number;
-    readonly to: number;
-  }[];
+  readonly phrases: readonly StyledPhrase[];
 }
 
 function read(text: string): Reading {
   const hidden = new Set<number>();
-  const phrases: { bold: boolean; from: number; to: number }[] = [];
+  const phrases: StyledPhrase[] = [];
   const hide = ({ from, to }: { readonly from: number; readonly to: number }) => {
     for (let position = from; position < to; position += 1) {
       hidden.add(position);
     }
   };
-  const { tree, addresses } = contentTree(text);
+  const { tree, addresses } = contentTreeAsShown(text);
   addresses.forEach(hide);
   tree.iterate({
     enter: (node) => {
-      if (node.name === 'StrongEmphasis' || node.name === 'Emphasis') {
-        phrases.push({ bold: node.name === 'StrongEmphasis', from: node.from, to: node.to });
+      const style = stylesByName[node.name];
+      if (style !== undefined) {
+        phrases.push({ style, from: node.from, to: node.to });
       } else if (hiddenNodes.has(node.name)) {
         hide(node);
       }
@@ -64,13 +75,13 @@ function isShownLetter(text: string, position: number, { hidden }: Reading): boo
  */
 export function readEmphasis(text: string): readonly EmphasisReading[] {
   const reading = read(text);
-  forgetTrees();
-  return reading.phrases.map(({ bold, from, to }) => {
+  const emphasised = reading.phrases.filter(({ style }) => style !== 'strikethrough');
+  return emphasised.map(({ style, from, to }) => {
     let letters = '';
     for (let position = from; position < to; position += 1) {
       letters += isShownLetter(text, position, reading) ? text.charAt(position) : '';
     }
-    return { bold, letters };
+    return { bold: style === 'bold', letters };
   });
 }
 
@@ -83,8 +94,9 @@ export function lettersIn(text: string): readonly (StyledLetter & { readonly pos
       const within = reading.phrases.filter(({ from, to }) => position >= from && position < to);
       letters.push({
         letter: text.charAt(position),
-        bold: within.some((phrase) => phrase.bold),
-        italic: within.some((phrase) => !phrase.bold),
+        bold: within.some(({ style }) => style === 'bold'),
+        italic: within.some(({ style }) => style === 'italic'),
+        strikethrough: within.some(({ style }) => style === 'strikethrough'),
         position,
       });
     }

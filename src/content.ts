@@ -1,17 +1,28 @@
-import { marksOf, type EmphasisPhrase, type NamedRange, type Range } from './markdownTree.js';
+import {
+  marksOf,
+  type MarkCharacter,
+  type MarkedPhrase,
+  type Marker,
+  type NamedRange,
+  type Range,
+} from './markdownTree.js';
 
-export type Marker = '*' | '**';
+/** The marks that are made of a character. */
+export const markersOf: Readonly<Record<MarkCharacter, readonly Marker[]>> = {
+  '*': ['*', '**'],
+  '~': ['~~'],
+};
 
 /**
  * One character of a text, or something no mark may split: a picture, inline code, an escaped character, an entity, or
- * an end of a link or of a phrase with underscores.
+ * an end of a link or of a phrase with other marks, such as underscores.
  */
 export interface Unit {
   /** Where it starts in the text, and in the content, which is the text without the marks of its phrases. */
   readonly source: number;
   readonly at: number;
   readonly length: number;
-  /** How Markdown sees its first and last character when it decides whether asterisks beside it are marks. */
+  /** How Markdown sees its first and last character when it decides whether marks beside it count. */
   readonly edge: 'space' | 'punctuation' | 'letter';
   readonly kind: 'word' | 'symbol' | 'picture' | 'wrapper' | 'newline' | 'filler';
 }
@@ -19,12 +30,13 @@ export interface Unit {
 export type Units = readonly Unit[];
 export type Spans = readonly Range[];
 
-/** A text as its units and, for each marker, the ranges of units its phrases hold. */
+/** A text as its units and, for each marker of one character, the ranges of units its phrases hold. */
 export interface Content {
+  readonly character: MarkCharacter;
   readonly text: string;
   readonly units: Units;
   readonly spans: Readonly<Record<Marker, Spans>>;
-  /** The units between the ends of each link and of each phrase with underscores. */
+  /** The units between the ends of each link and of each phrase with other marks. */
   readonly wrappers: Spans;
   /** Everything else in the text, such as links and lists, with the units each holds. */
   readonly structure: readonly NamedRange[];
@@ -41,8 +53,12 @@ export interface Typed {
 }
 
 /** Reads a text; what is typed next at a caret becomes units of its own, in the phrases that hold the caret. */
-export function contentOf(source: string, typed: Typed | null = null): Content {
-  const { phrases: found, atoms, wrappers, others } = marksOf(source);
+export function contentOf(
+  source: string,
+  character: MarkCharacter,
+  typed: Typed | null = null,
+): Content {
+  const { phrases: found, atoms, wrappers, others } = marksOf(source, character);
   const phrases = typed === null ? found : pairedAround(found, typed.caret);
   const marks = phrases.flatMap(({ open, close }) => [open, close]).sort(byStart);
   const units: Unit[] = [];
@@ -53,9 +69,9 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
   let isTyped = false;
   const addTyped = () => {
     if (typed !== null && !isTyped && position >= typed.caret) {
-      for (const character of typed.characters) {
-        units.push({ source: typed.caret, at: text.length, length: 0, ...kindOf(character) });
-        text += character;
+      for (const one of typed.characters) {
+        units.push({ source: typed.caret, at: text.length, length: 0, ...kindOf(one) });
+        text += one;
       }
       isTyped = true;
     }
@@ -75,10 +91,10 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
       position = atom.end;
       nextAtom += 1;
     } else {
-      const character = String.fromCodePoint(source.codePointAt(position) ?? 0);
-      const { length } = character;
-      units.push({ source: position, at: text.length, length, ...kindOf(character) });
-      text += character;
+      const one = String.fromCodePoint(source.codePointAt(position) ?? 0);
+      const { length } = one;
+      units.push({ source: position, at: text.length, length, ...kindOf(one) });
+      text += one;
       position += length;
     }
   }
@@ -93,9 +109,10 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
       .filter((phrase) => phrase.marker === marker)
       .map(({ open, close }) => spanOf({ start: open.end, end: close.start }));
   return {
+    character,
     text,
     units,
-    spans: { '*': spansOf('*'), '**': spansOf('**') },
+    spans: { '*': spansOf('*'), '**': spansOf('**'), '~~': spansOf('~~') },
     wrappers: wrappers.map(spanOf),
     structure: others
       .map(({ name, ...range }) => ({ name, ...spanOf(range) }))
@@ -107,10 +124,7 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
  * The parser reads the end of `***words***` as `**` and then `*`. With a caret after the first asterisk the italic has
  * ended and the bold goes on, so there the two phrases, which hold the same words, change places.
  */
-function pairedAround(
-  phrases: readonly EmphasisPhrase[],
-  caret: number,
-): readonly EmphasisPhrase[] {
+function pairedAround(phrases: readonly MarkedPhrase[], caret: number): readonly MarkedPhrase[] {
   const bold = phrases.find(({ close }) => close.start < caret && caret < close.end);
   const italic = phrases.find(
     ({ open, close }) => open.end === bold?.open.start && close.start === bold.close.end,
@@ -165,19 +179,19 @@ export function firstUnitFrom(units: Units, position: number): number {
 }
 
 /** The text of the content with the marks of its phrases, and where in it a range of units starts and ends. */
-export function written({ text, units, spans }: Content, selected: Range) {
-  const asterisks = new Map<number, number>();
-  for (const marker of ['*', '**'] as const) {
+export function written({ character, text, units, spans }: Content, selected: Range) {
+  const marks = new Map<number, number>();
+  for (const marker of markersOf[character]) {
     for (const { start, end } of spans[marker]) {
-      asterisks.set(start, (asterisks.get(start) ?? 0) + marker.length);
-      asterisks.set(end, (asterisks.get(end) ?? 0) + marker.length);
+      marks.set(start, (marks.get(start) ?? 0) + marker.length);
+      marks.set(end, (marks.get(end) ?? 0) + marker.length);
     }
   }
   let result = '';
   let copied = 0;
   let start = 0;
   let end = 0;
-  const boundaries = new Set([...asterisks.keys(), selected.start, selected.end]);
+  const boundaries = new Set([...marks.keys(), selected.start, selected.end]);
   for (const boundary of [...boundaries].sort((one, other) => one - other)) {
     const at = units[boundary]?.at ?? text.length;
     result += text.slice(copied, at);
@@ -185,7 +199,7 @@ export function written({ text, units, spans }: Content, selected: Range) {
     if (boundary === selected.end) {
       end = result.length;
     }
-    result += '*'.repeat(asterisks.get(boundary) ?? 0);
+    result += character.repeat(marks.get(boundary) ?? 0);
     if (boundary === selected.start) {
       start = result.length;
     }

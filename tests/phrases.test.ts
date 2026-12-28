@@ -22,7 +22,7 @@ function counted<T>(items: readonly T[]) {
 
 describe('joinedWithAll', () => {
   it('joins an added span with the phrases beside it, and leaves the others as they are', () => {
-    const { units } = contentOf('ab cd ef\ngh ij');
+    const { units } = contentOf('ab cd ef\ngh ij', '*');
 
     expect(
       joinedWithAll(
@@ -43,7 +43,7 @@ describe('joinedWithAll', () => {
   });
 
   it('looks at each unit only a few times when hundreds of spans join hundreds of phrases', () => {
-    const { units } = contentOf('ab cd efg\n'.repeat(500));
+    const { units } = contentOf('ab cd efg\n'.repeat(500), '*');
     const { counting, reads } = counted(units);
 
     joinedWithAll(counting, spansOf(500, 3), spansOf(500, 0));
@@ -54,7 +54,7 @@ describe('joinedWithAll', () => {
 
 describe('plansWith', () => {
   it('looks at each link only a few times when hundreds of lines with a link get a style', () => {
-    const content = contentOf('[ab](c) cd\n'.repeat(500));
+    const content = contentOf('[ab](c) cd\n'.repeat(500), '*');
     const lines = Array.from({ length: 500 }, (_, index) => ({
       start: index * 8,
       end: index * 8 + 7,

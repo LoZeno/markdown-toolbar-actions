@@ -1,5 +1,5 @@
-import type { Content, Marker, Spans, Unit, Units } from './content.js';
-import type { Range } from './markdownTree.js';
+import type { Content, Spans, Unit, Units } from './content.js';
+import type { Marker, Range } from './markdownTree.js';
 import { finderOfThoseBeside } from './ranges.js';
 
 /** For each unit 1 when a span holds it, otherwise 0. */
@@ -157,15 +157,16 @@ export function plansWith(content: Content, marker: Marker, changed: Spans): rea
 export function withSpans(content: Content, marker: Marker, spans: Spans, others: Spans): Content {
   return {
     ...content,
-    spans: marker === '*' ? { '*': spans, '**': others } : { '*': others, '**': spans },
+    spans: { ...content.spans, [otherMarker(marker)]: others, [marker]: spans },
   };
 }
 
+/** The other kind of phrase with the same marks; strikethrough has none, so it gets one that is never there. */
 export function otherMarker(marker: Marker): Marker {
   return marker === '*' ? '**' : '*';
 }
 
-/** Puts the ends of phrases where Markdown reads asterisks as marks, and not across the ends of links. */
+/** Puts the ends of phrases where Markdown reads their marks, and not across the ends of links. */
 function placed({ units, wrappers }: Content, spans: Spans): Spans {
   const wrappersBeside = finderOfThoseBeside(wrappers);
   const fitted = (whole: Spans) =>
@@ -209,7 +210,7 @@ function cutWhereCrossing(spans: Spans, others: Spans): Spans {
   });
 }
 
-/** Moves the ends of phrases inwards to where Markdown reads asterisks as marks; what is left empty goes. */
+/** Moves the ends of phrases inwards to where Markdown reads their marks; what is left empty goes. */
 function tidied(units: Units, spans: Spans): Spans {
   return spans
     .map((span) => {
@@ -225,7 +226,7 @@ function tidied(units: Units, spans: Spans): Spans {
     .filter(({ start, end }) => start < end);
 }
 
-/** Whether asterisks between a unit inside a phrase and its neighbour outside can open or close the phrase. */
+/** Whether marks between a unit inside a phrase and its neighbour outside can open or close the phrase. */
 function canMark(inside: Unit | undefined, outside: Unit | undefined): boolean {
   return (
     inside?.edge === 'letter' || (inside?.edge === 'punctuation' && outside?.edge !== 'letter')

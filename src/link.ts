@@ -64,10 +64,10 @@ const pictureKind: Kind = {
 
 /** What an address can hold as text, such as the marks in `https://x.invalid/*a*`, unlike a block it would start. */
 const inline =
-  /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
+  /^(?:Emphasis|StrongEmphasis|EmphasisMark|Strikethrough|StrikethroughMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
 
 const canChange = /^(?:Paragraph|HardBreak)$/;
-const phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark)$/;
+const phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Strikethrough|StrikethroughMark)$/;
 
 interface Link extends Range {
   /** What stays of it when it goes: its words, or its address when the words are still to be typed. */
@@ -249,7 +249,7 @@ function changesNothingAround(caret: number, text: string, link: Range, linked: 
 function isEmptyPhrase(text: string, { name, start, end }: NamedRange, caret: number): boolean {
   return (
     name === 'HorizontalRule' &&
-    /^\*{4}$|^\*{6}$/.test(text.slice(start, end)) &&
+    /^(?:\*{4}|\*{6})$/.test(text.slice(start, end)) &&
     caret - start === end - caret
   );
 }

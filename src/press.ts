@@ -1,3 +1,4 @@
+import { noticeTildesAround } from './contentTree.js';
 import { toggleDivider } from './divider.js';
 import { wrap } from './emphasis.js';
 import { toggleInlineCode } from './inlineCode.js';
@@ -25,6 +26,7 @@ export const buttons = [
   'divider',
   'link',
   'image',
+  'strikethrough',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -46,6 +48,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   divider: toggleDivider,
   link: toggleLink,
   image: toggleImage,
+  strikethrough: (selection) => wrap(selection, '~~'),
 };
 
 /**
@@ -59,6 +62,7 @@ export function press(button: Button, { text, start, end }: TextSelection): Text
   }
   const from = clamp(Math.min(start, end), text.length);
   const to = clamp(Math.max(start, end), text.length);
+  noticeTildesAround(text, from, to);
   try {
     return action({ text, start: from, end: to });
   } finally {
