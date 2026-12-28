@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
-The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list and Numbered list.
-Give it a text, its selection and a button; it gives back the new text and the selection to show. It knows nothing about
-browsers, React or any other user interface, so any text box can use it.
+The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list and
+Quote. Give it a text, its selection and a button; it gives back the new text and the selection to show. It knows nothing
+about browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -24,8 +24,9 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 // { text: 'Owes **me** 200', start: 7, end: 9 }
 ```
 
-`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList` and
-`numberedList`. `heading` does the same as `heading2`. A selection may be given backwards or past the end of the text.
+`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`,
+`numberedList` and `blockquote`. `heading` does the same as `heading2`. A selection may be given backwards or past the
+end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -50,7 +51,15 @@ wiring.
 - A list marker goes after the spaces before a line, so a nested item stays nested, and each nested list has its own
   numbers. When a marker becomes wider or narrower, as from `- ` to `1. `, the lines that its item holds move with it,
   also those that are not selected. A Heading marker goes before spaces that would make its line code.
-- Each line or paragraph is marked by itself. Pictures alone on their line, dividers and code blocks are left alone.
+- `blockquote` takes in the whole of each paragraph and code block it touches, each list item with all it holds, and the
+  whole of a numbered list, since Markdown would otherwise keep the other lines in the quote or lose the numbers. Inside
+  a list item the quote stays in that item, unless the selection goes on below the item. When one quote holds everything
+  selected, the press takes away the innermost such quote, and every list item in it that holds a selected line leaves
+  with it; otherwise it marks the lines that have no quote yet. Where the press would make two paragraphs one, as with
+  `Zed writes:` right above `> hello`, it puts a blank line between them. It does the same where a new quote would join
+  the one right beside it and so change a list or a code block, as with two numbered lists.
+- For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
+  blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
   a link's address. With several lines selected, only the lines where that happens stay as they are.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
@@ -60,7 +69,12 @@ wiring.
 - With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and
   a second press joins it again.
 - Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
-  go (Italic twice on `Zed *pays*` gives `Zed pays`), and that a list line can come back with fewer spaces before it.
+  go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
+  Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
+  brings tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines
+  inside a list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no
+  spaces before it, leaves the blank lines it put in, on a blank line in a quote splits that quote and does not join it
+  again, and in a list can put the quote back around other items: `- > a` gives `- a`, then `> - a`.
 
 ### What the parser finds
 
@@ -68,6 +82,9 @@ wiring.
 headings; the closing `##` of a heading such as `## Title ##`; pictures; inline code, characters after a backslash and
 entities such as `&amp;`, which the toolbar never splits; and everything else, such as links and phrases with
 underscores.
+
+A line such as `2. b` right below a quoted paragraph starts a list, as CommonMark says. Some renderers, such as Markdig,
+read it as words of the quote instead.
 
 HTML is turned off in the parser, so Bold and Italic work beside a tag; web and mail addresses in angle brackets stay
 links. A line such as `[Kira]: Yes.` is text unless a picture or a `[text][Kira]` link uses its label. Brackets without
@@ -103,6 +120,29 @@ so a second press may not give the original text back.
 
 ### The others
 
+- Lines below a list that are indented as far as its words belong to the list, also after a blank line. When Quote takes
+  the quote away from a list, such a paragraph, item or code block below it joins the list, and a second press quotes it
+  too: `more` in `> - a`, a blank line, then `  more`. The same goes for code below a list when only the code leaves its
+  quote. When one press quotes both a list and such lines that a quote kept out of it, they join the list too, as in
+  `- a`, then `>   more`. Other indented words that leave a quote below a list lose their extra spaces, so that they
+  stay out of it. So do those in a quote right after a list marker, since the item would otherwise become code. Code
+  there keeps its spaces, and gains those that stand between the marker and the quote after the first:
+  `-  >     code` gives `-      code`.
+- A line of `=`, or of dashes too few for a divider such as `--`, is words of the quote right after a quoted paragraph.
+  When Quote takes the quote away, it makes a heading of the lines above it. Quote on a paragraph in a list item does
+  the same with an unindented line of that kind right below the paragraph. In the same way, a code block without its
+  closing fence takes in the text below the quote,
+  also when one press quotes that text together with the quoted code block.
+- A list item that starts with an empty line ends at a blank line right below. When Quote takes away an empty quote at the
+  start of an item, as in `- > `, a blank line, then `  more`, the rest of the item leaves the list, and words with four
+  or more spaces before them become code. The other way round, a quote started on an indented line right below an empty
+  item gives the item words, so that indented text below a blank line joins it.
+- A divider quoted right after a bullet, as in `- > ---`, makes the whole line a divider when Quote takes the quote away, so
+  the list goes. This only happens when the divider has the character of the bullet.
+- Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
+  the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
+  same goes for two lists quoted in one press, and for a list quoted together with only the start of a quote that has
+  another list further down, since the quote stays whole.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
@@ -118,8 +158,6 @@ so a second press may not give the original text back.
   level: the library counts a tab as one space when it keeps such an item from becoming code.
 - In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces,
   and a third level comes back on the second.
-- When one item in the middle of a numbered list becomes a bullet, Markdown reads the next number as words of that
-  bullet, unless a blank line stands between them.
 
 ## Develop
 

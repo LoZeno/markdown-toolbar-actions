@@ -73,3 +73,25 @@ describe('bold at a caret after bold italic words', () => {
     expect(texts).toHaveLength(new Set(texts).size);
   });
 });
+
+describe('quote on thousands of quoted lines', () => {
+  it('takes about as long for each line as on a short text', () => {
+    // Searching all markers for each line takes over ten seconds here, against well under one.
+    const text = '> words here\n>\n'.repeat(8000);
+    const started = Date.now();
+
+    press('blockquote', { text, start: 0, end: text.length });
+
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+});
+
+describe('quote on more blocks than a function takes arguments', () => {
+  it('quotes them all', { timeout: 20_000 }, () => {
+    const text = '- a\n'.repeat(65_000);
+
+    const result = press('blockquote', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('> - a\n'.repeat(65_000));
+  });
+});

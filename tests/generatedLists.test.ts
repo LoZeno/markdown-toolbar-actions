@@ -92,13 +92,11 @@ describe('list buttons on every short nested list', () => {
     expect(moved).toEqual([]);
   });
 
-  it('keep every item and its code in place when one bullet becomes a number', () => {
-    // The other way round, Markdown starts no list at the `2.` of the next line.
-    const bullets = lists.filter(({ style }) => style.list === 'bulletedList');
-    const changes = bullets.flatMap(({ text }) =>
+  it('keep every item and its code in place when one item becomes the other kind', () => {
+    const changes = lists.flatMap(({ style, text }) =>
       [...text.matchAll(/item/g)].map(({ index }) => ({
         text,
-        changed: press('numberedList', { text, start: index, end: index }).text,
+        changed: press(otherList[style.list], { text, start: index, end: index }).text,
       })),
     );
 
