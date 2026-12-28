@@ -11575,5 +11575,55 @@
       "start": 0,
       "end": 0
     }
+  },
+  {
+    "name": "inline code leaves a bold phrase alone that touches a letter",
+    "button": "inlineCode",
+    "text": "**bold**ly",
+    "start": 2,
+    "end": 6,
+    "expected": {
+      "text": "**bold**ly",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code leaves a bold phrase alone that touches a letter, pressed twice",
+    "button": "inlineCode",
+    "text": "**bold**ly",
+    "start": 2,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**bold**ly",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code leaves a caret at the end of a bold phrase alone that touches a letter",
+    "button": "inlineCode",
+    "text": "**bold**ly",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "**bold**ly",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code leaves a caret at the end of a bold phrase alone that touches a letter, pressed twice",
+    "button": "inlineCode",
+    "text": "**bold**ly",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**bold**ly",
+      "start": 6,
+      "end": 6
+    }
   }
 ]
