@@ -8829,5 +8829,155 @@
       "start": 7,
       "end": 7
     }
+  },
+  {
+    "name": "blockquote lets a line of two dashes underline the words that leave it",
+    "button": "blockquote",
+    "text": "> quoted\n--",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "quoted\n--",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote lets a line of two dashes underline the words that leave it, pressed twice",
+    "button": "blockquote",
+    "text": "> quoted\n--",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> quoted\n> --",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote quotes empty items when no quote holds all of them",
+    "button": "blockquote",
+    "text": "> - \n\n- - > ",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "> - \n>\n> - - > ",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "blockquote quotes empty items when no quote holds all of them, pressed twice",
+    "button": "blockquote",
+    "text": "> - \n\n- - > ",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- \n\n- - > ",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote quotes empty numbered items when no quote holds all of them",
+    "button": "blockquote",
+    "text": "> 1. \n> 2. \n\n- > ",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "> 1. \n> 2. \n>\n> - > ",
+      "start": 0,
+      "end": 20
+    }
+  },
+  {
+    "name": "blockquote quotes empty numbered items when no quote holds all of them, pressed twice",
+    "button": "blockquote",
+    "text": "> 1. \n> 2. \n\n- > ",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "1. \n2. \n\n- > ",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote keeps the words below an address apart",
+    "button": "blockquote",
+    "text": "![Map][m]\n\n[m]: https://x.invalid/a\nZed pays now.",
+    "start": 35,
+    "end": 35,
+    "expected": {
+      "text": "![Map][m]\n\n> [m]: https://x.invalid/a\n\nZed pays now.",
+      "start": 37,
+      "end": 37
+    }
+  },
+  {
+    "name": "blockquote keeps the words below an address apart, pressed twice",
+    "button": "blockquote",
+    "text": "![Map][m]\n\n[m]: https://x.invalid/a\nZed pays now.",
+    "start": 35,
+    "end": 35,
+    "presses": 2,
+    "expected": {
+      "text": "![Map][m]\n\n[m]: https://x.invalid/a\n\nZed pays now.",
+      "start": 35,
+      "end": 35
+    }
+  },
+  {
+    "name": "blockquote keeps the words below an address in an item apart",
+    "button": "blockquote",
+    "text": "![Map][m]\n\n- [m]: https://x.invalid/a\nZed pays now.",
+    "start": 37,
+    "end": 37,
+    "expected": {
+      "text": "![Map][m]\n\n> - [m]: https://x.invalid/a\n\nZed pays now.",
+      "start": 39,
+      "end": 39
+    }
+  },
+  {
+    "name": "blockquote keeps the words below an address in an item apart, pressed twice",
+    "button": "blockquote",
+    "text": "![Map][m]\n\n- [m]: https://x.invalid/a\nZed pays now.",
+    "start": 37,
+    "end": 37,
+    "presses": 2,
+    "expected": {
+      "text": "![Map][m]\n\n- [m]: https://x.invalid/a\n\nZed pays now.",
+      "start": 37,
+      "end": 37
+    }
+  },
+  {
+    "name": "blockquote takes the quote from an address right above words",
+    "button": "blockquote",
+    "text": "![Map][m]\n\n> [m]: https://x.invalid/a\n\nZed pays now.",
+    "start": 37,
+    "end": 37,
+    "expected": {
+      "text": "![Map][m]\n\n[m]: https://x.invalid/a\n\nZed pays now.",
+      "start": 35,
+      "end": 35
+    }
+  },
+  {
+    "name": "blockquote takes the quote from an address right above words, pressed twice",
+    "button": "blockquote",
+    "text": "![Map][m]\n\n> [m]: https://x.invalid/a\n\nZed pays now.",
+    "start": 37,
+    "end": 37,
+    "presses": 2,
+    "expected": {
+      "text": "![Map][m]\n\n> [m]: https://x.invalid/a\n\nZed pays now.",
+      "start": 37,
+      "end": 37
+    }
   }
 ]

@@ -39,6 +39,8 @@ interface Blocks {
   /** Paragraphs, headings, code blocks and dividers. */
   readonly leaves: readonly Range[];
   readonly codeBlocks: readonly Range[];
+  /** The lines that give the address of a link or picture. */
+  readonly addresses: readonly Range[];
   /** The leaves whose lines Markdown joins, which can also take in the line below them. */
   readonly paragraphs: readonly Range[];
   /** The quote markers of each line that has some, by where the line starts. */
@@ -94,7 +96,9 @@ export function toggleQuote(selection: TextSelection): TextSelection {
   });
   const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
   const isLeft = (one: Range) =>
-    leaves.length === 0 ? touches(one, selected) : leaves.every((leaf) => contains(one, leaf));
+    leaves.length === 0
+      ? one.start <= endOfLine(text, selected.start) && startOfLine(text, selected.end) <= one.end
+      : leaves.every((leaf) => contains(one, leaf));
   const quote = blocks.quotes.filter(isLeft).at(-1);
   const range = wholeBlocks(text, blocks, selected, quote);
   if (quote === undefined) {
@@ -232,6 +236,7 @@ function blocksOf(text: string): Blocks {
   const paragraphs: Range[] = [];
   const quoteMarks = new Map<number, number[]>();
   const codeBlocks: Range[] = [];
+  const addresses: Range[] = [];
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
       const range = { start: from, end: listNodes.has(name) ? endOfWords(node) : to };
@@ -250,6 +255,8 @@ function blocksOf(text: string): Blocks {
         leaves.push(range);
         if (name === 'FencedCode' || name === 'CodeBlock') {
           codeBlocks.push(range);
+        } else if (name === 'LinkReference') {
+          addresses.push(range);
         }
         if (name === 'Paragraph' || name.startsWith('SetextHeading')) {
           paragraphs.push(range);
@@ -262,7 +269,7 @@ function blocksOf(text: string): Blocks {
       }
     },
   });
-  return { quotes, items, numberedLists, leaves, codeBlocks, paragraphs, quoteMarks };
+  return { quotes, items, numberedLists, leaves, codeBlocks, addresses, paragraphs, quoteMarks };
 }
 
 /** The lines of all blocks that the selected lines touch, inside the quote they leave if there is one. */
@@ -504,7 +511,9 @@ function linesToSeparate(
       (index) =>
         lineChange.separatesQuotes &&
         lines[index]?.isChanged !== lines[index - 1]?.isChanged &&
-        heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)),
+        (heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)) ||
+          (lines[index - 1]?.isChanged === true &&
+            goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0))),
     );
     const joined = notApart.filter((index) => isMore(blocksAfter, blocksBefore, index));
     if (takenIn.length === 0 && joined.length === 0) {
@@ -516,6 +525,16 @@ function linesToSeparate(
     const added = takenIn.length > 0 ? takenIn : firstJoined;
     added.forEach((index) => apart.add(index));
   }
+}
+
+/** Whether a line has words right below an address: they stay in its quote, though the parser puts them outside. */
+function goesOnFromAddress(text: string, blocks: Blocks, lineStart: number): boolean {
+  const line = wholeLines(text, { start: lineStart, end: lineStart });
+  const above = wholeLines(text, { start: lineStart - 1, end: lineStart - 1 });
+  return (
+    blocks.addresses.some((address) => touches(address, above)) &&
+    blocks.paragraphs.some((paragraph) => touches(paragraph, line))
+  );
 }
 
 /** Of the lines given by their numbers, the first in each paragraph and those in none. */

@@ -5694,7 +5694,7 @@ var MarkdownActions = (() => {
       end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end)
     });
     const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
-    const isLeft = (one) => leaves.length === 0 ? touches(one, selected) : leaves.every((leaf) => contains(one, leaf));
+    const isLeft = (one) => leaves.length === 0 ? one.start <= endOfLine3(text, selected.start) && startOfLine(text, selected.end) <= one.end : leaves.every((leaf) => contains(one, leaf));
     const quote = blocks.quotes.filter(isLeft).at(-1);
     const range = wholeBlocks(text, blocks, selected, quote);
     if (quote === void 0) {
@@ -5811,6 +5811,7 @@ var MarkdownActions = (() => {
     const paragraphs = [];
     const quoteMarks = /* @__PURE__ */ new Map();
     const codeBlocks = [];
+    const addresses = [];
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
         const range = { start: from, end: listNodes.has(name2) ? endOfWords(node) : to };
@@ -5829,6 +5830,8 @@ var MarkdownActions = (() => {
           leaves.push(range);
           if (name2 === "FencedCode" || name2 === "CodeBlock") {
             codeBlocks.push(range);
+          } else if (name2 === "LinkReference") {
+            addresses.push(range);
           }
           if (name2 === "Paragraph" || name2.startsWith("SetextHeading")) {
             paragraphs.push(range);
@@ -5841,7 +5844,7 @@ var MarkdownActions = (() => {
         }
       }
     });
-    return { quotes, items, numberedLists, leaves, codeBlocks, paragraphs, quoteMarks };
+    return { quotes, items, numberedLists, leaves, codeBlocks, addresses, paragraphs, quoteMarks };
   }
   function wholeBlocks(text, blocks, selected, quote) {
     const isInside = (block) => quote === void 0 || contains(quote, block);
@@ -6025,7 +6028,7 @@ var MarkdownActions = (() => {
       const isMore = (after, before, index) => (after[index] ?? 0) > (before[index] ?? 0);
       const notApart = [...lines.keys()].filter((index) => !apart.has(index));
       const takenIn = notApart.filter(
-        (index) => lineChange.separatesQuotes && lines[index]?.isChanged !== lines[index - 1]?.isChanged && heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index))
+        (index) => lineChange.separatesQuotes && lines[index]?.isChanged !== lines[index - 1]?.isChanged && (heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)) || lines[index - 1]?.isChanged === true && goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0))
       );
       const joined2 = notApart.filter((index) => isMore(blocksAfter, blocksBefore, index));
       if (takenIn.length === 0 && joined2.length === 0) {
@@ -6035,6 +6038,11 @@ var MarkdownActions = (() => {
       const added = takenIn.length > 0 ? takenIn : firstJoined;
       added.forEach((index) => apart.add(index));
     }
+  }
+  function goesOnFromAddress(text, blocks, lineStart) {
+    const line = wholeLines(text, { start: lineStart, end: lineStart });
+    const above = wholeLines(text, { start: lineStart - 1, end: lineStart - 1 });
+    return blocks.addresses.some((address) => touches(address, above)) && blocks.paragraphs.some((paragraph) => touches(paragraph, line));
   }
   function firstInEach(paragraphs, lineNumbers, lineStarts) {
     let next = 0;
