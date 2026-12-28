@@ -52,6 +52,7 @@ describe('press', () => {
       'inlineCode',
       'divider',
       'link',
+      'image',
     ]);
   });
 });

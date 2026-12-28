@@ -31,6 +31,7 @@ const pieces = [
   '[text](url)',
   '[text](#)',
   '![Kira](kira.png)',
+  '![alt text](url)',
   '(',
   ')',
   '[',
@@ -67,25 +68,34 @@ function namesIn(text: string): readonly string[] {
 
 const fixed = /^(?:HorizontalRule|CodeBlock|HeaderMark|ListMark|QuoteMark)$/;
 
-const linksIn = (text: string) => namesIn(text).filter((name) => name === 'Link').length;
+const kinds = [
+  { button: 'link', name: 'Link', opening: '[', wordsToType: 'text' },
+  { button: 'image', name: 'Image', opening: '![', wordsToType: 'alt text' },
+] as const;
 
-const othersIn = (text: string) =>
-  namesIn(text).filter((name) => !/^(?:Link|LinkMark|LinkLabel|URL|Paragraph)$/.test(name));
+describe.each(kinds)('$button on generated texts', ({ button, name, opening, wordsToType }) => {
+  const stillToType = `${opening}${wordsToType}](url)`;
 
-const pressed = selections().map((before) => ({ before, after: press('link', before) }));
+  const countIn = (text: string) => namesIn(text).filter((one) => one === name).length;
 
-const added = pressed.filter(({ before, after }) => linksIn(after.text) > linksIn(before.text));
+  const othersIn = (text: string) =>
+    namesIn(text).filter(
+      (one) => one !== name && !/^(?:LinkMark|LinkLabel|URL|Paragraph)$/.test(one),
+    );
 
-const removed = pressed.filter(({ before, after }) => linksIn(after.text) < linksIn(before.text));
+  const pressed = selections().map((before) => ({ before, after: press(button, before) }));
 
-/** Whether the press found no words to make a link of, as with a caret or only spaces selected. */
-const isWithoutWords = ({ after: { text, start } }: { readonly after: TextSelection }) =>
-  text.startsWith('[text](url)', start - 1);
+  const added = pressed.filter(({ before, after }) => countIn(after.text) > countIn(before.text));
 
-describe('a link on generated texts', () => {
-  it('is one more link', () => {
+  const removed = pressed.filter(({ before, after }) => countIn(after.text) < countIn(before.text));
+
+  /** Whether the press found no words to use, as with a caret or only spaces selected. */
+  const isWithoutWords = ({ after: { text, start } }: { readonly after: TextSelection }) =>
+    text.startsWith(stillToType, start - opening.length);
+
+  it('is one more', () => {
     const wrong = added.filter(
-      ({ before, after }) => linksIn(after.text) !== linksIn(before.text) + 1,
+      ({ before, after }) => countIn(after.text) !== countIn(before.text) + 1,
     );
 
     expect(wrong).toEqual([]);
@@ -93,7 +103,7 @@ describe('a link on generated texts', () => {
 
   it('goes away on the second press, which leaves the start of a mail address', () => {
     const wrong = added.filter(
-      ({ before, after }) => press('link', after).text.replace('mailto:', '') !== before.text,
+      ({ before, after }) => press(button, after).text.replace('mailto:', '') !== before.text,
     );
 
     expect(wrong).toEqual([]);
@@ -101,16 +111,21 @@ describe('a link on generated texts', () => {
 
   it('selects what the writer has to type', () => {
     const wrong = added.filter(
-      ({ after }) => !['text', 'url'].includes(after.text.slice(after.start, after.end)),
+      ({ after }) => ![wordsToType, 'url'].includes(after.text.slice(after.start, after.end)),
     );
 
     expect(wrong).toEqual([]);
   });
 
   it('leaves everything else as it was', () => {
-    // Where nothing stays of a link still to be typed, the marks beside it can meet, as in `*[text](url)*`.
-    const typed = removed.filter(({ before }) => !before.text.includes('[text](url)'));
-    const wrong = [...added.filter((one) => !isWithoutWords(one)), ...typed].filter(
+    // Where nothing stays of one still to be typed, the marks beside it can meet, as in `*[text](url)*`.
+    const typed = removed.filter(({ before }) => !before.text.includes(stillToType));
+    // Marks in a selected address, as in `a.md/**b**`, become a part of it.
+    const shown = added.filter(
+      (one) =>
+        !isWithoutWords(one) && !/\]\([^)\n]*[*_`]/.test(one.after.text.slice(one.after.end)),
+    );
+    const wrong = [...shown, ...typed].filter(
       ({ before, after }) =>
         JSON.stringify(othersIn(after.text)) !== JSON.stringify(othersIn(before.text)),
     );
@@ -118,12 +133,12 @@ describe('a link on generated texts', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('changes no block around a link still to be typed that goes', () => {
+  it('changes no block around one still to be typed that goes', () => {
     // Four asterisks on their line are a divider until something stands between them.
     const wrong = removed
       .filter(
         ({ before, after }) =>
-          before.text.includes('[text](url)') && !/^[ >#-]*\*{4,}/m.test(after.text),
+          before.text.includes(stillToType) && !/^[ >#-]*\*{4,}/m.test(after.text),
       )
       .filter(
         ({ before, after }) =>
@@ -136,7 +151,7 @@ describe('a link on generated texts', () => {
 
   it('changes at a caret only what a comma there would change', () => {
     const wrong = added.filter(isWithoutWords).filter(({ before: { text }, after }) => {
-      const caret = after.start - 1;
+      const caret = after.start - opening.length;
       const typed = `${text.slice(0, caret)},${text.slice(caret)}`;
       return JSON.stringify(othersIn(after.text)) !== JSON.stringify(othersIn(typed));
     });
@@ -157,9 +172,9 @@ describe('a link on generated texts', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('changes nothing when no link comes or goes', () => {
+  it('changes nothing when none comes or goes', () => {
     const wrong = pressed
-      .filter(({ before, after }) => linksIn(after.text) === linksIn(before.text))
+      .filter(({ before, after }) => countIn(after.text) === countIn(before.text))
       .filter(({ before, after }) => after.text !== before.text);
 
     expect(wrong).toEqual([]);

@@ -7,28 +7,55 @@ import { marksOf, type NamedRange, type Range } from './markdownTree.js';
 import { contains, firstFrom, overlaps } from './ranges.js';
 import type { TextSelection } from './textSelection.js';
 
-/** What stands for the words or the address of a link until the writer types them. */
-const wordsToType = 'text';
+/** What stands for the address of a link or a picture until the writer types it. */
 const addressToType = 'url';
 
 /** How many characters a press may read, all reads of the text together, to find the links that have to stay. */
 const mostCharacters = 10_000_000;
 
 /** A mail address or a site without its protocol, which a link would take for a page of the site it is on. */
-const unfinishedAddresses = [
-  { address: /^[^\s@/?#:]+@[^\s@/?#]+\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu, before: 'mailto:' },
-  { address: /^www\.\S+$/i, before: 'https://' },
-];
+const mailAddress = {
+  address: /^[^\s@/?#:]+@[^\s@/?#]+\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu,
+  before: 'mailto:',
+};
+const siteAddress = { address: /^www\.\S+$/i, before: 'https://' };
 
-const addresses = [
-  ...unfinishedAddresses.map(({ address }) => address),
+/** The addresses of pages and of pictures. */
+const fileAddresses = [
+  siteAddress.address,
   /^[a-z][a-z\d+.-]*:\/\/\S+$/i,
-  /^(?:mailto|tel):\S+$/i,
-  // A page or a part of one on the same site.
-  /^(?:\.{0,2}\/|#)\S+$/,
+  // A file on the same site.
+  /^\.{0,2}\/\S+$/,
   // A site or a file without the rest of its address, as in `example.com/a` or `readme.md`.
   /^[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)*\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)(?::\d+)?(?:[/?#]\S*)?$/iu,
 ];
+
+/** What differs between a link and a picture, which Markdown writes as a link with an exclamation mark before it. */
+interface Kind {
+  readonly name: 'Link' | 'Image';
+  readonly opening: '[' | '![';
+  /** What stands for the words until the writer types them. */
+  readonly wordsToType: string;
+  readonly addresses: readonly RegExp[];
+  /** Whether it takes any address that Markdown reads between angle brackets. */
+  readonly takesAutolinks: boolean;
+}
+
+const linkKind: Kind = {
+  name: 'Link',
+  opening: '[',
+  wordsToType: 'text',
+  addresses: [mailAddress.address, ...fileAddresses, /^(?:mailto|tel):\S+$/i, /^#\S+$/],
+  takesAutolinks: true,
+};
+
+const pictureKind: Kind = {
+  name: 'Image',
+  opening: '![',
+  wordsToType: 'alt text',
+  addresses: [...fileAddresses, /^data:image\/\S+$/i],
+  takesAutolinks: false,
+};
 
 /** What an address can hold as text, such as the marks in `https://x.invalid/*a*`, unlike a block it would start. */
 const inline =
@@ -53,13 +80,22 @@ interface Edit extends Range {
  * type. When the selection touches links, or the caret is in one, takes those away instead.
  */
 export function toggleLink(pressed: TextSelection): TextSelection {
+  return toggle(linkKind, pressed);
+}
+
+/** Does the same with a picture, whose words describe it for those who do not see it. */
+export function toggleImage(pressed: TextSelection): TextSelection {
+  return toggle(pictureKind, pressed);
+}
+
+function toggle(kind: Kind, pressed: TextSelection): TextSelection {
   const selection = withWholeCharacters(pressed);
   const { text, start, end } = selection;
-  const links = linksIn(selection).filter((link) =>
+  const links = linksIn(kind, selection).filter((link) =>
     start === end ? link.start < start && start < link.end : overlaps(link, selection),
   );
   if (links.length === 0) {
-    return withLink(selection) ?? pressed;
+    return withLink(kind, selection) ?? pressed;
   }
   const removed = pressedWherePossible(
     { textLength: text.length, mostCharacters },
@@ -70,13 +106,13 @@ export function toggleLink(pressed: TextSelection): TextSelection {
   return removed?.selection ?? pressed;
 }
 
-/** The links of a text, except those in the description of a picture, which nobody sees as links. */
-function linksIn(selection: TextSelection): readonly Link[] {
+/** The links or pictures of a text, except those in the description of a picture, which nobody sees as such. */
+function linksIn(kind: Kind, selection: TextSelection): readonly Link[] {
   const links: Link[] = [];
   const { tree, misread } = contentTree(selection.text);
   tree.iterate({
     enter: ({ name, from, node }) => {
-      const link = name === 'Link' && !misread.has(from) ? linkOf(selection, node) : null;
+      const link = name === kind.name && !misread.has(from) ? linkOf(kind, selection, node) : null;
       if (link !== null) {
         links.push(link);
       }
@@ -86,7 +122,7 @@ function linksIn(selection: TextSelection): readonly Link[] {
   return links;
 }
 
-function linkOf({ text, end }: TextSelection, node: SyntaxNode): Link | null {
+function linkOf(kind: Kind, { text, end }: TextSelection, node: SyntaxNode): Link | null {
   const [open, close] = node.getChildren('LinkMark');
   if (open === undefined || close === undefined) {
     return null;
@@ -95,7 +131,7 @@ function linkOf({ text, end }: TextSelection, node: SyntaxNode): Link | null {
   const words = { start: open.to, end: close.from };
   const target = node.getChild('URL');
   const written = text.slice(words.start, words.end);
-  if (target === null || (/[^ \t\r\n]/.test(written) && written !== wordsToType)) {
+  if (target === null || (/[^ \t\r\n]/.test(written) && written !== kind.wordsToType)) {
     return { ...whole, kept: words, keeps: 'words' };
   }
   const isInBrackets = text[target.from] === '<';
@@ -112,10 +148,10 @@ function linkOf({ text, end }: TextSelection, node: SyntaxNode): Link | null {
     : { ...whole, kept: { start: node.from, end: node.from }, keeps: 'nothing' };
 }
 
-function withLink(selection: TextSelection): TextSelection | null {
+function withLink(kind: Kind, selection: TextSelection): TextSelection | null {
   const { text } = selection;
   const words = wordsSelected(selection);
-  const autolink = autolinkAround(text, words);
+  const autolink = autolinkAround(kind, text, words);
   const range = autolink ?? words;
   const selected =
     autolink === undefined
@@ -123,24 +159,25 @@ function withLink(selection: TextSelection): TextSelection | null {
       : text.slice(autolink.start + 1, autolink.end - 1);
   const isAddress =
     autolink !== undefined ||
-    (addresses.some((address) => address.test(selected)) &&
+    (kind.addresses.some((address) => address.test(selected)) &&
       !holds(text, words, /^(?:InlineCode|Image)$/));
   const target = isAddress
-    ? addressAsWritten(finished(selected, autolink !== undefined))
+    ? addressAsWritten(finished(kind, selected, autolink !== undefined))
     : addressToType;
   if (target === null || (autolink === undefined && holds(text, words, /^(?:Link|Autolink)$/))) {
     return null;
   }
   const { start, end } = range;
   const hasWords = !isAddress && selected !== '';
-  const shown = hasWords ? selected : wordsToType;
-  const written = `[${shown}](${target})`;
+  const shown = hasWords ? selected : kind.wordsToType;
+  const written = `${kind.opening}${shown}](${target})`;
   const linkEnd = start + written.length;
+  const shownStart = start + kind.opening.length;
   const typed = hasWords
     ? { start: linkEnd - 1 - target.length, end: linkEnd - 1 }
-    : { start: start + 1, end: start + 1 + shown.length };
+    : { start: shownStart, end: shownStart + shown.length };
   const result = { text: text.slice(0, start) + written + text.slice(end), ...typed };
-  const link = linksIn(result).find((one) => one.start === start && one.end === linkEnd);
+  const link = linksIn(kind, result).find((one) => one.start === start && one.end === linkEnd);
   if (link === undefined) {
     return null;
   }
@@ -209,12 +246,14 @@ function holds(text: string, words: Range, names: RegExp): boolean {
 }
 
 /** The address between `<` and `>` that is selected, with or without those; a link with words takes its place. */
-function autolinkAround(text: string, words: Range): Range | undefined {
+function autolinkAround(kind: Kind, text: string, words: Range): Range | undefined {
   return marksOf(text).others.find(
     (one) =>
       one.name === 'Autolink' &&
       contains(one, words) &&
-      contains(words, { start: one.start + 1, end: one.end - 1 }),
+      contains(words, { start: one.start + 1, end: one.end - 1 }) &&
+      (kind.takesAutolinks ||
+        kind.addresses.some((address) => address.test(text.slice(one.start + 1, one.end - 1)))),
   );
 }
 
@@ -248,14 +287,15 @@ function wordsSelected({ text, start, end }: TextSelection): Range {
 }
 
 /** The address with the protocol it needs; one between angle brackets without any is a mail address. */
-function finished(address: string, isAutolink: boolean): string {
+function finished(kind: Kind, address: string, isAutolink: boolean): string {
   if (isAutolink) {
     // Between angle brackets a backslash and an entity such as `&amp;` are only characters, but not in a link.
     const literal = address.replace(/\\|&(?=#?\w+;)/g, '\\$&');
     return /^[a-z][a-z\d+.-]+:/i.test(literal) ? literal : `mailto:${literal}`;
   }
-  const before = unfinishedAddresses.find((one) => one.address.test(address))?.before ?? '';
-  return `${before}${address}`;
+  const isMail = kind.name === 'Link' && mailAddress.address.test(address);
+  const unfinished = isMail ? mailAddress : siteAddress;
+  return unfinished.address.test(address) ? `${unfinished.before}${address}` : address;
 }
 
 /** The address as a link can hold it, in angle brackets when its own brackets would end the link, or null. */
@@ -429,7 +469,7 @@ function readingsOf(linked: string, links: readonly Link[], plain: string): Read
       (node) =>
         (node.name === 'Paragraph' || !isInEdit(node)) && !(isInline(node) && isAddress(node)),
     )
-    .filter((node) => node.name !== 'Link' || !isLink(node, true))
+    .filter((node) => !/^(?:Link|Image)$/.test(node.name) || !isLink(node, true))
     .map(({ name, start, end }) => ({ name, start: moved(start), end: moved(end) }));
   const after = nodesOf(typed).filter((node) => !isInline(node) || !isAddressAfter(node));
   return {

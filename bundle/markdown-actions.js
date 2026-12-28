@@ -4527,7 +4527,7 @@ var MarkdownActions = (() => {
     const atoms = [];
     const wrappers = [];
     const others = [];
-    const { tree, addresses: addresses2 } = contentTree(text);
+    const { tree, addresses } = contentTree(text);
     tree.iterate({
       enter: (node) => {
         const range = { start: node.from, end: node.to };
@@ -4564,7 +4564,7 @@ var MarkdownActions = (() => {
     return {
       phrases: phrases2,
       untouchable,
-      addresses: addresses2.map(({ from, to }) => ({ start: from, end: to })),
+      addresses: addresses.map(({ from, to }) => ({ start: from, end: to })),
       atoms,
       wrappers,
       others
@@ -5362,10 +5362,10 @@ var MarkdownActions = (() => {
   }
   function wrapCaretIn(selection, marker) {
     const text = withMarksAfterSpaces(selection.text, selection.end);
-    const { atoms, untouchable, addresses: addresses2 } = marksOf(text);
+    const { atoms, untouchable, addresses } = marksOf(text);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
     const caret = atom?.end ?? selection.end;
-    if (!isBetweenAsterisks(text, caret) && [...untouchable, ...addresses2].some(({ start, end }) => start <= caret && caret <= end)) {
+    if (!isBetweenAsterisks(text, caret) && [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)) {
       return selection;
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
@@ -5673,8 +5673,8 @@ var MarkdownActions = (() => {
     const closingHashes = new Map(
       structure.filter(({ name: name2 }) => name2 === "HeaderMark").map((mark) => [mark.end, mark.start])
     );
-    const { addresses: addresses2 } = marksOf(text);
-    const isInAddress = (line) => addresses2.some((address) => address.start < line.end && line.start < address.end);
+    const { addresses } = marksOf(text);
+    const isInAddress = (line) => addresses.some((address) => address.start < line.end && line.start < address.end);
     const isLooseAsterisk = (index) => {
       const unit = units[index];
       return unit?.length === 1 && text[unit.source] === "*" && held[index] !== 1;
@@ -5831,8 +5831,8 @@ var MarkdownActions = (() => {
     if (empty !== null) {
       return caretAt(empty.start, text.slice(0, empty.start) + text.slice(empty.end));
     }
-    const { untouchable, addresses: addresses2 } = marksOf(text);
-    if ([...untouchable, ...addresses2].some((block) => isAt(block, position))) {
+    const { untouchable, addresses } = marksOf(text);
+    if ([...untouchable, ...addresses].some((block) => isAt(block, position))) {
       return null;
     }
     const caret = caretInWords(reading, position);
@@ -5934,7 +5934,7 @@ var MarkdownActions = (() => {
     const gaps = [];
     const blocks = [];
     const nodes = [];
-    const { tree, addresses: addresses2 } = contentTree(text);
+    const { tree, addresses } = contentTree(text);
     tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
         const range = { name: name2, start: from, end: to };
@@ -5953,7 +5953,7 @@ var MarkdownActions = (() => {
         }
       }
     });
-    return { text, codes, containers: containers3, atoms, gaps, blocks, nodes, addresses: addresses2 };
+    return { text, codes, containers: containers3, atoms, gaps, blocks, nodes, addresses };
   }
   function codeOf(text, { from, to, firstChild }) {
     const fence = (firstChild?.to ?? from) - from;
@@ -5969,13 +5969,13 @@ var MarkdownActions = (() => {
   }
   function selectedPieces(reading, selected) {
     const { text } = reading;
-    const { addresses: addresses2 } = marksOf(text);
+    const { addresses } = marksOf(text);
     const piecesOf = pieceFinder(reading);
     const whole = {
       start: selected.start - (isInsideCharacter(text, selected.start) ? 1 : 0),
       end: selected.end + (isInsideCharacter(text, selected.end) ? 1 : 0)
     };
-    return wordLines(text).map((line) => overlapOf(line, whole)).filter((line) => isFilled(line) && !addresses2.some((address) => overlaps(address, line))).flatMap(piecesOf);
+    return wordLines(text).map((line) => overlapOf(line, whole)).filter((line) => isFilled(line) && !addresses.some((address) => overlaps(address, line))).flatMap(piecesOf);
   }
   function pieceFinder({
     text,
@@ -6511,33 +6511,52 @@ var MarkdownActions = (() => {
   }
 
   // src/link.ts
-  var wordsToType = "text";
   var addressToType = "url";
   var mostCharacters4 = 1e7;
-  var unfinishedAddresses = [
-    { address: /^[^\s@/?#:]+@[^\s@/?#]+\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu, before: "mailto:" },
-    { address: /^www\.\S+$/i, before: "https://" }
-  ];
-  var addresses = [
-    ...unfinishedAddresses.map(({ address }) => address),
+  var mailAddress = {
+    address: /^[^\s@/?#:]+@[^\s@/?#]+\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu,
+    before: "mailto:"
+  };
+  var siteAddress = { address: /^www\.\S+$/i, before: "https://" };
+  var fileAddresses = [
+    siteAddress.address,
     /^[a-z][a-z\d+.-]*:\/\/\S+$/i,
-    /^(?:mailto|tel):\S+$/i,
-    // A page or a part of one on the same site.
-    /^(?:\.{0,2}\/|#)\S+$/,
+    // A file on the same site.
+    /^\.{0,2}\/\S+$/,
     // A site or a file without the rest of its address, as in `example.com/a` or `readme.md`.
     /^[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)*\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)(?::\d+)?(?:[/?#]\S*)?$/iu
   ];
+  var linkKind = {
+    name: "Link",
+    opening: "[",
+    wordsToType: "text",
+    addresses: [mailAddress.address, ...fileAddresses, /^(?:mailto|tel):\S+$/i, /^#\S+$/],
+    takesAutolinks: true
+  };
+  var pictureKind = {
+    name: "Image",
+    opening: "![",
+    wordsToType: "alt text",
+    addresses: [...fileAddresses, /^data:image\/\S+$/i],
+    takesAutolinks: false
+  };
   var inline = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
   var canChange = /^(?:Paragraph|HardBreak)$/;
   var phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark)$/;
   function toggleLink(pressed) {
+    return toggle(linkKind, pressed);
+  }
+  function toggleImage(pressed) {
+    return toggle(pictureKind, pressed);
+  }
+  function toggle(kind, pressed) {
     const selection = withWholeCharacters(pressed);
     const { text, start, end } = selection;
-    const links = linksIn(selection).filter(
+    const links = linksIn(kind, selection).filter(
       (link) => start === end ? link.start < start && start < link.end : overlaps(link, selection)
     );
     if (links.length === 0) {
-      return withLink(selection) ?? pressed;
+      return withLink(kind, selection) ?? pressed;
     }
     const removed = pressedWherePossible(
       { textLength: text.length, mostCharacters: mostCharacters4 },
@@ -6547,12 +6566,12 @@ var MarkdownActions = (() => {
     );
     return removed?.selection ?? pressed;
   }
-  function linksIn(selection) {
+  function linksIn(kind, selection) {
     const links = [];
     const { tree, misread } = contentTree(selection.text);
     tree.iterate({
       enter: ({ name: name2, from, node }) => {
-        const link = name2 === "Link" && !misread.has(from) ? linkOf(selection, node) : null;
+        const link = name2 === kind.name && !misread.has(from) ? linkOf(kind, selection, node) : null;
         if (link !== null) {
           links.push(link);
         }
@@ -6561,7 +6580,7 @@ var MarkdownActions = (() => {
     });
     return links;
   }
-  function linkOf({ text, end }, node) {
+  function linkOf(kind, { text, end }, node) {
     const [open, close] = node.getChildren("LinkMark");
     if (open === void 0 || close === void 0) {
       return null;
@@ -6570,7 +6589,7 @@ var MarkdownActions = (() => {
     const words = { start: open.to, end: close.from };
     const target = node.getChild("URL");
     const written2 = text.slice(words.start, words.end);
-    if (target === null || /[^ \t\r\n]/.test(written2) && written2 !== wordsToType) {
+    if (target === null || /[^ \t\r\n]/.test(written2) && written2 !== kind.wordsToType) {
       return { ...whole, kept: words, keeps: "words" };
     }
     const isInBrackets = text[target.from] === "<";
@@ -6583,25 +6602,26 @@ var MarkdownActions = (() => {
     }
     return end > words.end ? { ...whole, kept: words, keeps: "words" } : { ...whole, kept: { start: node.from, end: node.from }, keeps: "nothing" };
   }
-  function withLink(selection) {
+  function withLink(kind, selection) {
     const { text } = selection;
     const words = wordsSelected(selection);
-    const autolink = autolinkAround(text, words);
+    const autolink = autolinkAround(kind, text, words);
     const range = autolink ?? words;
     const selected = autolink === void 0 ? text.slice(words.start, words.end) : text.slice(autolink.start + 1, autolink.end - 1);
-    const isAddress = autolink !== void 0 || addresses.some((address) => address.test(selected)) && !holds2(text, words, /^(?:InlineCode|Image)$/);
-    const target = isAddress ? addressAsWritten(finished(selected, autolink !== void 0)) : addressToType;
+    const isAddress = autolink !== void 0 || kind.addresses.some((address) => address.test(selected)) && !holds2(text, words, /^(?:InlineCode|Image)$/);
+    const target = isAddress ? addressAsWritten(finished(kind, selected, autolink !== void 0)) : addressToType;
     if (target === null || autolink === void 0 && holds2(text, words, /^(?:Link|Autolink)$/)) {
       return null;
     }
     const { start, end } = range;
     const hasWords = !isAddress && selected !== "";
-    const shown2 = hasWords ? selected : wordsToType;
-    const written2 = `[${shown2}](${target})`;
+    const shown2 = hasWords ? selected : kind.wordsToType;
+    const written2 = `${kind.opening}${shown2}](${target})`;
     const linkEnd = start + written2.length;
-    const typed = hasWords ? { start: linkEnd - 1 - target.length, end: linkEnd - 1 } : { start: start + 1, end: start + 1 + shown2.length };
+    const shownStart = start + kind.opening.length;
+    const typed = hasWords ? { start: linkEnd - 1 - target.length, end: linkEnd - 1 } : { start: shownStart, end: shownStart + shown2.length };
     const result = { text: text.slice(0, start) + written2 + text.slice(end), ...typed };
-    const link = linksIn(result).find((one) => one.start === start && one.end === linkEnd);
+    const link = linksIn(kind, result).find((one) => one.start === start && one.end === linkEnd);
     if (link === void 0) {
       return null;
     }
@@ -6636,9 +6656,9 @@ var MarkdownActions = (() => {
   function holds2(text, words, names) {
     return nodesOf(text).some((node) => names.test(node.name) && contains(words, node));
   }
-  function autolinkAround(text, words) {
+  function autolinkAround(kind, text, words) {
     return marksOf(text).others.find(
-      (one) => one.name === "Autolink" && contains(one, words) && contains(words, { start: one.start + 1, end: one.end - 1 })
+      (one) => one.name === "Autolink" && contains(one, words) && contains(words, { start: one.start + 1, end: one.end - 1 }) && (kind.takesAutolinks || kind.addresses.some((address) => address.test(text.slice(one.start + 1, one.end - 1))))
     );
   }
   function wordsSelected({ text, start, end }) {
@@ -6667,13 +6687,14 @@ var MarkdownActions = (() => {
     }
     return { start: wordsStart, end: Math.max(wordsStart, wordsEnd) };
   }
-  function finished(address, isAutolink) {
+  function finished(kind, address, isAutolink) {
     if (isAutolink) {
       const literal2 = address.replace(/\\|&(?=#?\w+;)/g, "\\$&");
       return /^[a-z][a-z\d+.-]+:/i.test(literal2) ? literal2 : `mailto:${literal2}`;
     }
-    const before = unfinishedAddresses.find((one) => one.address.test(address))?.before ?? "";
-    return `${before}${address}`;
+    const isMail = kind.name === "Link" && mailAddress.address.test(address);
+    const unfinished = isMail ? mailAddress : siteAddress;
+    return unfinished.address.test(address) ? `${unfinished.before}${address}` : address;
   }
   function addressAsWritten(selected) {
     if (hasPairedParentheses(selected)) {
@@ -6806,7 +6827,7 @@ var MarkdownActions = (() => {
     );
     const before = nodesOf(linked).filter(
       (node) => (node.name === "Paragraph" || !isInEdit(node)) && !(isInline(node) && isAddress(node))
-    ).filter((node) => node.name !== "Link" || !isLink(node, true)).map(({ name: name2, start, end }) => ({ name: name2, start: moved(start), end: moved(end) }));
+    ).filter((node) => !/^(?:Link|Image)$/.test(node.name) || !isLink(node, true)).map(({ name: name2, start, end }) => ({ name: name2, start: moved(start), end: moved(end) }));
     const after = nodesOf(typed).filter((node) => !isInline(node) || !isAddressAfter(node));
     return {
       before: before.flatMap((node) => withoutBlankEnds(typed, node)),
@@ -7000,7 +7021,7 @@ var MarkdownActions = (() => {
     const paragraphs = [];
     const quoteMarks = /* @__PURE__ */ new Map();
     const codeBlocks = [];
-    const addresses2 = [];
+    const addresses = [];
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
         const range = { start: from, end: listNodes.has(name2) ? endOfWords2(node) : to };
@@ -7020,7 +7041,7 @@ var MarkdownActions = (() => {
           if (name2 === "FencedCode" || name2 === "CodeBlock") {
             codeBlocks.push(range);
           } else if (name2 === "LinkReference") {
-            addresses2.push(range);
+            addresses.push(range);
           }
           if (name2 === "Paragraph" || name2.startsWith("SetextHeading")) {
             paragraphs.push(range);
@@ -7033,7 +7054,7 @@ var MarkdownActions = (() => {
         }
       }
     });
-    return { quotes, items, numberedLists, leaves, codeBlocks, addresses: addresses2, paragraphs, quoteMarks };
+    return { quotes, items, numberedLists, leaves, codeBlocks, addresses, paragraphs, quoteMarks };
   }
   function wholeBlocks(text, blocks, selected, quote) {
     const isInside = (block) => quote === void 0 || contains(quote, block);
@@ -7367,7 +7388,8 @@ var MarkdownActions = (() => {
     "blockquote",
     "inlineCode",
     "divider",
-    "link"
+    "link",
+    "image"
   ];
   var actions = {
     bold: (selection) => wrap(selection, "**"),
@@ -7384,7 +7406,8 @@ var MarkdownActions = (() => {
     blockquote: toggleQuote,
     inlineCode: toggleInlineCode,
     divider: toggleDivider,
-    link: toggleLink
+    link: toggleLink,
+    image: toggleImage
   };
   function press(button, { text, start, end }) {
     const action = actions[button];
@@ -7425,8 +7448,8 @@ var MarkdownActions = (() => {
         hidden.add(position);
       }
     };
-    const { tree, addresses: addresses2 } = contentTree(text);
-    addresses2.forEach(hide);
+    const { tree, addresses } = contentTree(text);
+    addresses.forEach(hide);
     tree.iterate({
       enter: (node) => {
         if (node.name === "StrongEmphasis" || node.name === "Emphasis") {
