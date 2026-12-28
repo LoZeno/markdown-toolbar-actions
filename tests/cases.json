@@ -9500,5 +9500,1505 @@
       "start": 30,
       "end": 30
     }
+  },
+  {
+    "name": "inline code marks the selected words",
+    "button": "inlineCode",
+    "text": "run npm ci now",
+    "start": 4,
+    "end": 10,
+    "expected": {
+      "text": "run `npm ci` now",
+      "start": 5,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code marks the selected words, pressed twice",
+    "button": "inlineCode",
+    "text": "run npm ci now",
+    "start": 4,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "run npm ci now",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code leaves the spaces around the words out",
+    "button": "inlineCode",
+    "text": "run npm ci now",
+    "start": 3,
+    "end": 11,
+    "expected": {
+      "text": "run `npm ci` now",
+      "start": 5,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code leaves the spaces around the words out, pressed twice",
+    "button": "inlineCode",
+    "text": "run npm ci now",
+    "start": 3,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "run npm ci now",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code puts the caret between two backticks in an empty text",
+    "button": "inlineCode",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "``",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "inline code puts the caret between two backticks in an empty text, pressed twice",
+    "button": "inlineCode",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "inline code puts the caret between two backticks after words",
+    "button": "inlineCode",
+    "text": "run ",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "run ``",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code puts the caret between two backticks after words, pressed twice",
+    "button": "inlineCode",
+    "text": "run ",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "run ",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code goes past the end of typed code",
+    "button": "inlineCode",
+    "text": "run `npm ci`",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "run `npm ci`",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "inline code goes past the end of typed code, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm ci`",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm ci`",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code goes before the start of code",
+    "button": "inlineCode",
+    "text": "run `npm ci`",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "run `npm ci`",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code goes before the start of code, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm ci`",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm ci`",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code around the caret",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "run npm ci now",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code around the caret, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "run npm`` ci now",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code when part of it is selected",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 9,
+    "end": 11,
+    "expected": {
+      "text": "run npm ci now",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code when part of it is selected, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 9,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm ci` now",
+      "start": 5,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code selected with them",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 4,
+    "end": 12,
+    "expected": {
+      "text": "run npm ci now",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code selected with them, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 4,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm ci` now",
+      "start": 5,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code marks each line by itself",
+    "button": "inlineCode",
+    "text": "npm ci\nnpm test",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "`npm ci`\n`npm test`",
+      "start": 1,
+      "end": 18
+    }
+  },
+  {
+    "name": "inline code marks each line by itself, pressed twice",
+    "button": "inlineCode",
+    "text": "npm ci\nnpm test",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "npm ci\nnpm test",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "inline code marks each paragraph by itself",
+    "button": "inlineCode",
+    "text": "npm ci\n\nnpm test",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "`npm ci`\n\n`npm test`",
+      "start": 1,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code marks each paragraph by itself, pressed twice",
+    "button": "inlineCode",
+    "text": "npm ci\n\nnpm test",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "npm ci\n\nnpm test",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "inline code keeps CRLF line ends",
+    "button": "inlineCode",
+    "text": "npm ci\r\nnpm test",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "`npm ci`\r\n`npm test`",
+      "start": 1,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code keeps CRLF line ends, pressed twice",
+    "button": "inlineCode",
+    "text": "npm ci\r\nnpm test",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "npm ci\r\nnpm test",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "inline code stays after list markers",
+    "button": "inlineCode",
+    "text": "- npm ci\n- npm test",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "- `npm ci`\n- `npm test`",
+      "start": 3,
+      "end": 22
+    }
+  },
+  {
+    "name": "inline code stays after list markers, pressed twice",
+    "button": "inlineCode",
+    "text": "- npm ci\n- npm test",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "- npm ci\n- npm test",
+      "start": 2,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code stays after nested list markers",
+    "button": "inlineCode",
+    "text": "- npm ci\n  - npm test",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "- `npm ci`\n  - `npm test`",
+      "start": 3,
+      "end": 24
+    }
+  },
+  {
+    "name": "inline code stays after nested list markers, pressed twice",
+    "button": "inlineCode",
+    "text": "- npm ci\n  - npm test",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "- npm ci\n  - npm test",
+      "start": 2,
+      "end": 21
+    }
+  },
+  {
+    "name": "inline code stays after quote markers",
+    "button": "inlineCode",
+    "text": "> npm ci\n> npm test",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "> `npm ci`\n> `npm test`",
+      "start": 3,
+      "end": 22
+    }
+  },
+  {
+    "name": "inline code stays after quote markers, pressed twice",
+    "button": "inlineCode",
+    "text": "> npm ci\n> npm test",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "> npm ci\n> npm test",
+      "start": 2,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code stays inside a heading",
+    "button": "inlineCode",
+    "text": "## Setup ##",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## `Setup` ##",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code stays inside a heading, pressed twice",
+    "button": "inlineCode",
+    "text": "## Setup ##",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ##",
+      "start": 3,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code keeps a tab before the words outside",
+    "button": "inlineCode",
+    "text": "a\n\tnpm ci",
+    "start": 2,
+    "end": 9,
+    "expected": {
+      "text": "a\n\t`npm ci`",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code keeps a tab before the words outside, pressed twice",
+    "button": "inlineCode",
+    "text": "a\n\tnpm ci",
+    "start": 2,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\tnpm ci",
+      "start": 3,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code puts a caret before a list marker after it",
+    "button": "inlineCode",
+    "text": "- npm ci",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "- ``npm ci",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret before a list marker after it, pressed twice",
+    "button": "inlineCode",
+    "text": "- npm ci",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "- npm ci",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code uses two backticks around one",
+    "button": "inlineCode",
+    "text": "type a`b here",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "type ``a`b`` here",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code uses two backticks around one, pressed twice",
+    "button": "inlineCode",
+    "text": "type a`b here",
+    "start": 5,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "type a`b here",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code uses spaces beside a backtick at an end",
+    "button": "inlineCode",
+    "text": "type `a here",
+    "start": 5,
+    "end": 7,
+    "expected": {
+      "text": "type `` `a `` here",
+      "start": 8,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code uses spaces beside a backtick at an end, pressed twice",
+    "button": "inlineCode",
+    "text": "type `a here",
+    "start": 5,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "type `a here",
+      "start": 5,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code uses a number of backticks that a loose one before does not pair with",
+    "button": "inlineCode",
+    "text": "it`s npm now",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "it`s ``npm`` now",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code uses a number of backticks that a loose one before does not pair with, pressed twice",
+    "button": "inlineCode",
+    "text": "it`s npm now",
+    "start": 5,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "it`s npm now",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code uses two backticks at a caret after a loose one",
+    "button": "inlineCode",
+    "text": "it`s ",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "it`s ````",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code uses two backticks at a caret after a loose one, pressed twice",
+    "button": "inlineCode",
+    "text": "it`s ",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "it`s ",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code does not count an escaped backtick",
+    "button": "inlineCode",
+    "text": "it\\`s npm now",
+    "start": 6,
+    "end": 9,
+    "expected": {
+      "text": "it\\`s `npm` now",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code does not count an escaped backtick, pressed twice",
+    "button": "inlineCode",
+    "text": "it\\`s npm now",
+    "start": 6,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "it\\`s npm now",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code takes in code among the words",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "`run npm ci now`",
+      "start": 1,
+      "end": 15
+    }
+  },
+  {
+    "name": "inline code takes in code among the words, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm ci` now",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "run npm ci now",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code takes in code right beside the words",
+    "button": "inlineCode",
+    "text": "`npm` ci`now`",
+    "start": 6,
+    "end": 8,
+    "expected": {
+      "text": "`npm` `cinow`",
+      "start": 7,
+      "end": 12
+    }
+  },
+  {
+    "name": "inline code takes in code right beside the words, pressed twice",
+    "button": "inlineCode",
+    "text": "`npm` ci`now`",
+    "start": 6,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "`npm` cinow",
+      "start": 6,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code marks the lines that are not code yet",
+    "button": "inlineCode",
+    "text": "`npm ci`\nnpm test",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "`npm ci`\n`npm test`",
+      "start": 1,
+      "end": 18
+    }
+  },
+  {
+    "name": "inline code marks the lines that are not code yet, pressed twice",
+    "button": "inlineCode",
+    "text": "`npm ci`\nnpm test",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "npm ci\nnpm test",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "inline code makes one piece of code of a line with two",
+    "button": "inlineCode",
+    "text": "run `npm` `ci`",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "`run npm ci`",
+      "start": 1,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code makes one piece of code of a line with two, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm` `ci`",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "run npm ci",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code takes the backticks from two pieces of code",
+    "button": "inlineCode",
+    "text": "`npm` `ci`",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "npm ci",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code takes the backticks from two pieces of code, pressed twice",
+    "button": "inlineCode",
+    "text": "`npm` `ci`",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "`npm ci`",
+      "start": 1,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code takes in code over two lines",
+    "button": "inlineCode",
+    "text": "run `npm\nci` now",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "`run npm\nci now`",
+      "start": 1,
+      "end": 15
+    }
+  },
+  {
+    "name": "inline code takes in code over two lines, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm\nci` now",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "run npm\nci now",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code shows marks among the words as they are",
+    "button": "inlineCode",
+    "text": "run **npm** now",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "`run **npm** now`",
+      "start": 1,
+      "end": 16
+    }
+  },
+  {
+    "name": "inline code shows marks among the words as they are, pressed twice",
+    "button": "inlineCode",
+    "text": "run **npm** now",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "run **npm** now",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "inline code marks words inside a bold phrase",
+    "button": "inlineCode",
+    "text": "run **npm** now",
+    "start": 6,
+    "end": 9,
+    "expected": {
+      "text": "run **`npm`** now",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code marks words inside a bold phrase, pressed twice",
+    "button": "inlineCode",
+    "text": "run **npm** now",
+    "start": 6,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "run **npm** now",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code marks the words apart across the end of a bold phrase",
+    "button": "inlineCode",
+    "text": "run **npm ci** now",
+    "start": 10,
+    "end": 18,
+    "expected": {
+      "text": "run **npm `ci`** `now`",
+      "start": 11,
+      "end": 21
+    }
+  },
+  {
+    "name": "inline code marks the words apart across the end of a bold phrase, pressed twice",
+    "button": "inlineCode",
+    "text": "run **npm ci** now",
+    "start": 10,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "run **npm ci** now",
+      "start": 10,
+      "end": 18
+    }
+  },
+  {
+    "name": "inline code marks the words apart across the end of a phrase with underscores",
+    "button": "inlineCode",
+    "text": "run _npm ci_ now",
+    "start": 9,
+    "end": 16,
+    "expected": {
+      "text": "run _npm `ci`_ `now`",
+      "start": 10,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code marks the words apart across the end of a phrase with underscores, pressed twice",
+    "button": "inlineCode",
+    "text": "run _npm ci_ now",
+    "start": 9,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "run _npm ci_ now",
+      "start": 9,
+      "end": 16
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code inside selected bold marks",
+    "button": "inlineCode",
+    "text": "run **`npm`** now",
+    "start": 4,
+    "end": 13,
+    "expected": {
+      "text": "run **npm** now",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code inside selected bold marks, pressed twice",
+    "button": "inlineCode",
+    "text": "run **`npm`** now",
+    "start": 4,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "run **`npm`** now",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code marks part of the text of a link",
+    "button": "inlineCode",
+    "text": "see [the docs](https://x.invalid)",
+    "start": 9,
+    "end": 13,
+    "expected": {
+      "text": "see [the `docs`](https://x.invalid)",
+      "start": 10,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code marks part of the text of a link, pressed twice",
+    "button": "inlineCode",
+    "text": "see [the docs](https://x.invalid)",
+    "start": 9,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "see [the docs](https://x.invalid)",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "inline code marks the words apart across the end of a link",
+    "button": "inlineCode",
+    "text": "see [the docs](https://x.invalid) now",
+    "start": 9,
+    "end": 37,
+    "expected": {
+      "text": "see [the `docs`](https://x.invalid) `now`",
+      "start": 10,
+      "end": 40
+    }
+  },
+  {
+    "name": "inline code marks the words apart across the end of a link, pressed twice",
+    "button": "inlineCode",
+    "text": "see [the docs](https://x.invalid) now",
+    "start": 9,
+    "end": 37,
+    "presses": 2,
+    "expected": {
+      "text": "see [the docs](https://x.invalid) now",
+      "start": 9,
+      "end": 37
+    }
+  },
+  {
+    "name": "inline code leaves the address of a link alone",
+    "button": "inlineCode",
+    "text": "see [docs](https://x.invalid)",
+    "start": 19,
+    "end": 20,
+    "expected": {
+      "text": "see [docs](https://x.invalid)",
+      "start": 19,
+      "end": 20
+    }
+  },
+  {
+    "name": "inline code leaves the address of a link alone, pressed twice",
+    "button": "inlineCode",
+    "text": "see [docs](https://x.invalid)",
+    "start": 19,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "see [docs](https://x.invalid)",
+      "start": 19,
+      "end": 20
+    }
+  },
+  {
+    "name": "inline code moves a caret out of the address of a link",
+    "button": "inlineCode",
+    "text": "see [docs](https://x.invalid) now",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "see [docs](https://x.invalid)`` now",
+      "start": 30,
+      "end": 30
+    }
+  },
+  {
+    "name": "inline code moves a caret out of the address of a link, pressed twice",
+    "button": "inlineCode",
+    "text": "see [docs](https://x.invalid) now",
+    "start": 20,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "see [docs](https://x.invalid) now",
+      "start": 29,
+      "end": 29
+    }
+  },
+  {
+    "name": "inline code marks the whole of an address in angle brackets",
+    "button": "inlineCode",
+    "text": "see <https://x.invalid> now",
+    "start": 13,
+    "end": 14,
+    "expected": {
+      "text": "see `<https://x.invalid>` now",
+      "start": 5,
+      "end": 24
+    }
+  },
+  {
+    "name": "inline code marks the whole of an address in angle brackets, pressed twice",
+    "button": "inlineCode",
+    "text": "see <https://x.invalid> now",
+    "start": 13,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "see <https://x.invalid> now",
+      "start": 4,
+      "end": 23
+    }
+  },
+  {
+    "name": "inline code leaves a picture alone on its line",
+    "button": "inlineCode",
+    "text": "![map](m.png)",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "![map](m.png)",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "inline code leaves a picture alone on its line, pressed twice",
+    "button": "inlineCode",
+    "text": "![map](m.png)",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "![map](m.png)",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "inline code marks a picture among words",
+    "button": "inlineCode",
+    "text": "see ![map](m.png) now",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "`see ![map](m.png) now`",
+      "start": 1,
+      "end": 22
+    }
+  },
+  {
+    "name": "inline code marks a picture among words, pressed twice",
+    "button": "inlineCode",
+    "text": "see ![map](m.png) now",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "see ![map](m.png) now",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "inline code marks escaped characters as they are written",
+    "button": "inlineCode",
+    "text": "2\\*3",
+    "start": 0,
+    "end": 4,
+    "expected": {
+      "text": "`2\\*3`",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code marks escaped characters as they are written, pressed twice",
+    "button": "inlineCode",
+    "text": "2\\*3",
+    "start": 0,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "2\\*3",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves words right after a backslash alone",
+    "button": "inlineCode",
+    "text": "\\npm",
+    "start": 1,
+    "end": 4,
+    "expected": {
+      "text": "\\npm",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves words right after a backslash alone, pressed twice",
+    "button": "inlineCode",
+    "text": "\\npm",
+    "start": 1,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "\\npm",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves a code block alone",
+    "button": "inlineCode",
+    "text": "```\nnpm ci\n```",
+    "start": 4,
+    "end": 10,
+    "expected": {
+      "text": "```\nnpm ci\n```",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code leaves a code block alone, pressed twice",
+    "button": "inlineCode",
+    "text": "```\nnpm ci\n```",
+    "start": 4,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm ci\n```",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code leaves a divider alone",
+    "button": "inlineCode",
+    "text": "a\n\n---",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "a\n\n---",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code leaves a divider alone, pressed twice",
+    "button": "inlineCode",
+    "text": "a\n\n---",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n---",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code marks the words around a divider",
+    "button": "inlineCode",
+    "text": "npm ci\n\n---\n\nnpm test",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "`npm ci`\n\n---\n\n`npm test`",
+      "start": 1,
+      "end": 24
+    }
+  },
+  {
+    "name": "inline code marks the words around a divider, pressed twice",
+    "button": "inlineCode",
+    "text": "npm ci\n\n---\n\nnpm test",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "npm ci\n\n---\n\nnpm test",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "inline code leaves the line with the address of a link alone",
+    "button": "inlineCode",
+    "text": "[docs][d] here\n\n[d]: https://x.invalid",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "[docs][d] here\n\n[d]: https://x.invalid",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code leaves the line with the address of a link alone, pressed twice",
+    "button": "inlineCode",
+    "text": "[docs][d] here\n\n[d]: https://x.invalid",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "[docs][d] here\n\n[d]: https://x.invalid",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code leaves a caret on the line with an address alone",
+    "button": "inlineCode",
+    "text": "[docs][d]\n\n[d]: https://x.invalid",
+    "start": 24,
+    "end": 24,
+    "expected": {
+      "text": "[docs][d]\n\n[d]: https://x.invalid",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "inline code leaves a caret on the line with an address alone, pressed twice",
+    "button": "inlineCode",
+    "text": "[docs][d]\n\n[d]: https://x.invalid",
+    "start": 24,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "[docs][d]\n\n[d]: https://x.invalid",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "inline code keeps a backslash at the end of a line outside",
+    "button": "inlineCode",
+    "text": "npm ci\\\nnpm test",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "`npm ci`\\\n`npm test`",
+      "start": 1,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code keeps a backslash at the end of a line outside, pressed twice",
+    "button": "inlineCode",
+    "text": "npm ci\\\nnpm test",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "npm ci\\\nnpm test",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "inline code marks an emoji whole",
+    "button": "inlineCode",
+    "text": "🚀 go",
+    "start": 0,
+    "end": 2,
+    "expected": {
+      "text": "`🚀` go",
+      "start": 1,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code marks an emoji whole, pressed twice",
+    "button": "inlineCode",
+    "text": "🚀 go",
+    "start": 0,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "🚀 go",
+      "start": 0,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code keeps a selection inside an emoji whole",
+    "button": "inlineCode",
+    "text": "a 🚀 b",
+    "start": 3,
+    "end": 4,
+    "expected": {
+      "text": "a `🚀` b",
+      "start": 3,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code keeps a selection inside an emoji whole, pressed twice",
+    "button": "inlineCode",
+    "text": "a 🚀 b",
+    "start": 3,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "a 🚀 b",
+      "start": 2,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code marks part of a word",
+    "button": "inlineCode",
+    "text": "restart",
+    "start": 0,
+    "end": 2,
+    "expected": {
+      "text": "`re`start",
+      "start": 1,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code marks part of a word, pressed twice",
+    "button": "inlineCode",
+    "text": "restart",
+    "start": 0,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "restart",
+      "start": 0,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code leaves spaces that belong to code inside",
+    "button": "inlineCode",
+    "text": "run `  npm  ` now",
+    "start": 4,
+    "end": 13,
+    "expected": {
+      "text": "run  npm  now",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code leaves spaces that belong to code inside, pressed twice",
+    "button": "inlineCode",
+    "text": "run `  npm  ` now",
+    "start": 4,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "run  `npm`  now",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code leaves a caret between a backslash and a backtick alone",
+    "button": "inlineCode",
+    "text": "\\`npm`",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "\\```npm`",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code leaves a caret between a backslash and a backtick alone, pressed twice",
+    "button": "inlineCode",
+    "text": "\\`npm`",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "\\`npm`",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code counts only the loose backticks of the same paragraph",
+    "button": "inlineCode",
+    "text": "it`s npm\n\nci",
+    "start": 5,
+    "end": 12,
+    "expected": {
+      "text": "it`s ``npm``\n\n`ci`",
+      "start": 7,
+      "end": 17
+    }
+  },
+  {
+    "name": "inline code counts only the loose backticks of the same paragraph, pressed twice",
+    "button": "inlineCode",
+    "text": "it`s npm\n\nci",
+    "start": 5,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "it`s npm\n\nci",
+      "start": 5,
+      "end": 12
+    }
+  },
+  {
+    "name": "inline code leaves a link alone when the line with its address is selected too",
+    "button": "inlineCode",
+    "text": "[docs][d]\n\n[d]: https://x.invalid",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "[docs][d]\n\n[d]: https://x.invalid",
+      "start": 0,
+      "end": 33
+    }
+  },
+  {
+    "name": "inline code leaves a link alone when the line with its address is selected too, pressed twice",
+    "button": "inlineCode",
+    "text": "[docs][d]\n\n[d]: https://x.invalid",
+    "start": 0,
+    "end": 33,
+    "presses": 2,
+    "expected": {
+      "text": "[docs][d]\n\n[d]: https://x.invalid",
+      "start": 0,
+      "end": 33
+    }
+  },
+  {
+    "name": "inline code takes in an emoji that the selection ends inside",
+    "button": "inlineCode",
+    "text": "a 🚀 b",
+    "start": 0,
+    "end": 3,
+    "expected": {
+      "text": "`a 🚀` b",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code takes in an emoji that the selection ends inside, pressed twice",
+    "button": "inlineCode",
+    "text": "a 🚀 b",
+    "start": 0,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "a 🚀 b",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code reads code right after an escaped backtick",
+    "button": "inlineCode",
+    "text": "type \\``npm ci` now",
+    "start": 12,
+    "end": 15,
+    "expected": {
+      "text": "type \\`npm ci now",
+      "start": 7,
+      "end": 13
+    }
+  },
+  {
+    "name": "inline code reads code right after an escaped backtick, pressed twice",
+    "button": "inlineCode",
+    "text": "type \\``npm ci` now",
+    "start": 12,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "type \\``npm ci` now",
+      "start": 8,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code counts a loose backtick right after an escaped one",
+    "button": "inlineCode",
+    "text": "type \\`` npm now",
+    "start": 9,
+    "end": 12,
+    "expected": {
+      "text": "type \\`` ``npm`` now",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code counts a loose backtick right after an escaped one, pressed twice",
+    "button": "inlineCode",
+    "text": "type \\`` npm now",
+    "start": 9,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "type \\`` npm now",
+      "start": 9,
+      "end": 12
+    }
+  },
+  {
+    "name": "inline code keeps the words that a letter on a blank line would make code",
+    "button": "inlineCode",
+    "text": "it`s\n\n\\`",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "it`s\n\n\\`",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code keeps the words that a letter on a blank line would make code, pressed twice",
+    "button": "inlineCode",
+    "text": "it`s\n\n\\`",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "it`s\n\n\\`",
+      "start": 5,
+      "end": 5
+    }
   }
 ]

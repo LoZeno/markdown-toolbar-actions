@@ -1,4 +1,5 @@
 import { wrap } from './emphasis.js';
+import { toggleInlineCode } from './inlineCode.js';
 import { prefixLines } from './linePrefixes.js';
 import { forgetMarks } from './markdownTree.js';
 import { toggleQuote } from './quotes.js';
@@ -18,6 +19,7 @@ export const buttons = [
   'bulletedList',
   'numberedList',
   'blockquote',
+  'inlineCode',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -35,6 +37,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   bulletedList: (selection) => prefixLines(selection, () => '- '),
   numberedList: (selection) => prefixLines(selection, (position) => `${position}. `),
   blockquote: toggleQuote,
+  inlineCode: toggleInlineCode,
 };
 
 /**

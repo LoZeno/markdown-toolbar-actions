@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
-The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list and
-Quote. Give it a text, its selection and a button; it gives back the new text and the selection to show. It knows nothing
-about browsers, React or any other user interface, so any text box can use it.
+The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
+Quote and Inline code. Give it a text, its selection and a button; it gives back the new text and the selection to show.
+It knows nothing about browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -25,8 +25,8 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 ```
 
 `buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`,
-`numberedList` and `blockquote`. `heading` does the same as `heading2`. A selection may be given backwards or past the
-end of the text.
+`numberedList`, `blockquote` and `inlineCode`. `heading` does the same as `heading2`. A selection may be given
+backwards or past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -58,23 +58,37 @@ wiring.
   with it; otherwise it marks the lines that have no quote yet. Where the press would make two paragraphs one, as with
   `Zed writes:` right above `> hello`, it puts a blank line between them. It does the same where a new quote would join
   the one right beside it and so change a list or a code block, as with two numbered lists.
+- `inlineCode` shows the selected words as they are written: marks, links and backslashes among them become text. Where
+  the selection crosses an end of a link or of a bold or italic phrase, the words inside and outside it become code
+  apart. Code that the selected words hold or touch joins them. When all the words are code, the press takes away the
+  whole of that code, also when only a part of it is selected, and selects its words.
+- Code gets as many backticks as it needs: two around ``a`b``, or after a single backtick that is text, with a space
+  beside a backtick at an end of the words.
+- With only a caret, Inline code puts it between two backticks. At an end of code it goes past that end, or back inside;
+  elsewhere in code it takes the backticks away.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
-  a link's address. With several lines selected, only the lines where that happens stay as they are.
+  a link's address. The same goes for Inline code right after a backslash, and at a caret where a letter would change
+  what other words are, as between two loose backticks. With several lines selected, only the lines where that happens
+  stay as they are.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
   before a link into the link's text marks the word and the part of the text apart.
 - With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and
   a second press joins it again.
-- Pressed twice, every button gives the original text back, except that marks of the same kind inside the selected words
-  go (Italic twice on `Zed *pays*` gives `Zed pays`), that a list line can come back with fewer spaces before it, that
-  Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker,
-  brings tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines
-  inside a list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no
-  spaces before it, leaves the blank lines it put in, on a blank line in a quote splits that quote and does not join it
-  again, and in a list can put the quote back around other items: `- > a` gives `- a`, then `> - a`.
+- Pressed twice, every button gives the original text back, except that:
+  - marks of the same kind inside the selected words go: Italic twice on `Zed *pays*` gives `Zed pays`;
+  - a list line can come back with fewer spaces before it;
+  - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
+    back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
+    one piece on each line;
+  - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings
+    tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines inside a
+    list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no spaces
+    before it, leaves the blank lines it put in, on a blank line in a quote splits that quote and does not join it again,
+    and in a list can put the quote back around other items: `- > a` gives `- a`, then `> - a`.
 
 ### What the parser finds
 
@@ -145,6 +159,10 @@ so a second press may not give the original text back.
   another list further down, since the quote stays whole.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
+- When Inline code takes the backticks away, Markdown reads the words again: `` `*now*` `` becomes italic, and
+  `` `- a` `` at the start of a line becomes a list item.
+- Inline code can leave words out beside an asterisk or an underscore that is text, as in `2*3` or `_low_er`, since a
+  backtick there can turn it into a mark. A second press can then add words instead of taking the backticks away.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
   them.
 - Bold or Italic can do nothing when the selection starts or ends inside a word, or beside an emoji, and an asterisk that
@@ -171,8 +189,8 @@ CI fails when the committed bundle does not match `src`. The bundle includes the
 Dependabot's included, also needs `npm run bundle` and the rebuilt file committed with it.
 
 `tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same as the
-`wellFormed` cases. The texts are the same in every run. `tests/longText.test.ts` presses Italic on hundreds of lines,
-some of which cannot be marked.
+`wellFormed` cases. The texts are the same in every run. `tests/generatedCode.test.ts` does the
+same for Inline code. `tests/longText.test.ts` presses Italic on hundreds of lines, some of which cannot be marked.
 
 ## Release
 

@@ -31,6 +31,32 @@ describe('italic on hundreds of lines', () => {
   });
 });
 
+describe('inline code on hundreds of lines', () => {
+  const text = hundredTimes(['npm ci', 'npm **test**', 'Read [docs][d].']);
+  const all = { text: `${text}\n\n[d]: https://x.invalid`, start: 0, end: text.length };
+
+  it('marks every line but the last link, without which the line with the address is text', () => {
+    const marked = hundredTimes(['`npm ci`', '`npm **test**`', '`Read [docs][d].`']);
+
+    expect(press('inlineCode', all).text).toBe(
+      `${marked.slice(0, -'`Read [docs][d].`'.length)}Read [docs][d].\n\n[d]: https://x.invalid`,
+    );
+  });
+
+  it('gives the text back on the second press', () => {
+    expect(press('inlineCode', press('inlineCode', all)).text).toBe(all.text);
+  });
+
+  it('reads the text only a few times', () => {
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', all);
+
+    expect(parse.mock.calls.length).toBeLessThan(40);
+  });
+});
+
 describe('bold on a long list that ends in an item with no words', () => {
   const list = (item: string) => Array.from({ length: 500 }, () => item).join('\n');
   const text = `${list('- Kira Nerys, first officer')}\n-`;

@@ -4,6 +4,7 @@ import { parser as markdownParser, type Line, type MarkdownParser } from '@lezer
 // which any release may change without an error. An update must first pass the shared cases here.
 
 const lessThan = '<'.charCodeAt(0);
+const backtick = '`'.charCodeAt(0);
 
 const noLists = { stack: [] };
 
@@ -14,6 +15,9 @@ const addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`
 interface HeldLine extends Line {
   readonly depth: number;
 }
+
+const backticks = /^`+/;
+const escapedBacktick = /(?<!\\)(?:\\\\)*\\`$/;
 
 /** Other spaces, such as the full-width one, are words to Markdown. */
 const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
@@ -113,6 +117,33 @@ export const contentParser = withBlockContinuations(
         },
       ],
       parseInline: [
+        {
+          // The parser takes no backticks right after another one as the start of code, also when a backslash makes that
+          // one text.
+          name: 'CodeAfterEscapedBacktick',
+          before: 'InlineCode',
+          parse(context, next, position) {
+            const text = context.slice(context.offset, context.end);
+            const start = position - context.offset;
+            if (next !== backtick || !escapedBacktick.test(text.slice(0, start))) {
+              return -1;
+            }
+            const fence = backticks.exec(text.slice(start))?.[0].length ?? 0;
+            const words = text.slice(start + fence);
+            const close = [...words.matchAll(/`+/g)].find(([run]) => run.length === fence);
+            if (close === undefined) {
+              return -1;
+            }
+            const closeStart = position + fence + close.index;
+            const end = closeStart + fence;
+            return context.addElement(
+              context.elt('InlineCode', position, end, [
+                context.elt('CodeMark', position, position + fence),
+                context.elt('CodeMark', closeStart, end),
+              ]),
+            );
+          },
+        },
         {
           name: 'HTMLTag',
           parse(context, next, position) {

@@ -1,0 +1,111 @@
+import { describe, expect, it } from 'vitest';
+import { contentTree } from '../src/contentTree.js';
+import { press, type TextSelection } from '../src/index.js';
+
+/** Numbers from 0 up to 1 that are the same in every run, so that a failure can be repeated. */
+function repeatableNumbers(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (Math.imul(state, 1_664_525) + 1_013_904_223) >>> 0;
+    return state / 2 ** 32;
+  };
+}
+
+const next = repeatableNumbers(23);
+const below = (limit: number) => Math.floor(next() * limit);
+const oneOf = <T>(choices: readonly T[]): T => choices[below(choices.length)] as T;
+
+const words = [
+  'npm',
+  'ci',
+  '**run it**',
+  '*now*',
+  '_low_',
+  '[the docs](https://x.invalid)',
+  '<https://x.invalid>',
+  '&amp;',
+  '\\*',
+  '2*3',
+  '\u{1F680}',
+  '(ok).',
+];
+const wordsWithBackticks = [...words, '`', '``', '`a`', '`` b`c ``', '\\`'];
+const lineStarts = ['', '', '- ', '> ', '1. ', '## ', '> - '];
+const lineBreaks = ['\n', '\n\n', '\r\n', '\n\n\t'];
+
+function generatedText(choices: readonly string[]): string {
+  const line = () =>
+    oneOf(lineStarts) + Array.from({ length: 1 + below(4) }, () => oneOf(choices)).join(' ');
+  return Array.from({ length: below(3) }, line).reduce(
+    (text, one) => text + oneOf(lineBreaks) + one,
+    line(),
+  );
+}
+
+function selectionIn(text: string): TextSelection {
+  const start = below(text.length);
+  return { text, start, end: start + 1 + below(text.length - start) };
+}
+
+function caretIn(text: string): TextSelection {
+  const caret = below(text.length + 1);
+  return { text, start: caret, end: caret };
+}
+
+const twice = (selection: TextSelection) =>
+  press('inlineCode', press('inlineCode', selection)).text;
+
+/** What the parser finds around the lines of a text, without what is inside them. */
+function blocksOf(text: string): string {
+  const names: string[] = [];
+  contentTree(text).tree.iterate({
+    enter: ({ name }) => {
+      names.push(name);
+      return !/^(?:Paragraph|ATXHeading|SetextHeading)/.test(name);
+    },
+  });
+  return names.join(' ');
+}
+
+const shown = (selection: TextSelection) => ({
+  ...selection,
+  result: press('inlineCode', selection).text,
+});
+
+describe('inline code on generated texts', { timeout: 60_000 }, () => {
+  it('gives the text back on the second press when it held no code', () => {
+    const selections = Array.from({ length: 2000 }, () => selectionIn(generatedText(words)));
+
+    expect(selections.filter((one) => twice(one) !== one.text).map(shown)).toEqual([]);
+  });
+
+  it('gives the text back on the second press at a caret when it held no code', () => {
+    const carets = Array.from({ length: 2000 }, () => caretIn(generatedText(words)));
+
+    expect(carets.filter((one) => twice(one) !== one.text).map(shown)).toEqual([]);
+  });
+
+  it('changes nothing but backticks and the spaces beside them', () => {
+    const selections = Array.from({ length: 2000 }, () =>
+      selectionIn(generatedText(wordsWithBackticks)),
+    );
+    const others = (text: string) => text.replaceAll(/[` ]/g, '');
+
+    expect(
+      selections
+        .filter((one) => others(press('inlineCode', one).text) !== others(one.text))
+        .map(shown),
+    ).toEqual([]);
+  });
+
+  it('keeps each list, quote, heading and paragraph', () => {
+    const selections = Array.from({ length: 2000 }, () => selectionIn(generatedText(words)));
+
+    expect(
+      selections
+        .filter(({ text, start, end }) => text.slice(start, end).trim() !== '')
+        .filter((one) => blocksOf(press('inlineCode', one).text) !== blocksOf(one.text))
+        .map(shown),
+    ).toEqual([]);
+  });
+});
