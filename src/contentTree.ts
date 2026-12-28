@@ -11,7 +11,13 @@ interface Part {
 export interface ContentTree {
   readonly tree: Tree;
   /** The lines such as `[label]: address` that a link or a picture uses, which a reader does not see. */
-  readonly addresses: readonly Part[];
+  readonly addresses: readonly Address[];
+}
+
+export interface Address extends Part {
+  readonly label: string;
+  /** The pictures and links that keep the line hidden. */
+  readonly uses: readonly Part[];
 }
 
 /** Keeps a text made to need a pass for every line from costing the square of its length. */
@@ -27,9 +33,11 @@ export function contentTree(text: string): ContentTree {
   let shown = text;
   let tree = contentParser.parse(shown);
   const addresses = new Map<string, Part>();
+  let uses: ReadonlyMap<string, readonly Part[]> = new Map();
   for (let pass = 0; pass < mostPasses; pass += 1) {
     const { definitions, links } = bracketsIn(tree, text);
-    addUsed(addresses, definitions, links);
+    uses = usesByLabel(links);
+    addUsed(addresses, definitions, uses);
     const words = [
       ...definitions.filter(({ label, part }) => addresses.get(label)?.from !== part.from),
       ...links.filter(({ label }) => !addresses.has(label)),
@@ -40,7 +48,14 @@ export function contentTree(text: string): ContentTree {
     shown = withParentheses(shown, words);
     tree = contentParser.parse(shown);
   }
-  return { tree, addresses: [...addresses.values()] };
+  return {
+    tree,
+    addresses: [...addresses].map(([label, part]) => ({
+      ...part,
+      label,
+      uses: uses.get(label) ?? [],
+    })),
+  };
 }
 
 /** Something in brackets, with the label it has or takes its address from. */
@@ -103,15 +118,26 @@ function linkWithoutAddress(node: SyntaxNode, text: string): BracketedLink | nul
   };
 }
 
+function usesByLabel(links: readonly BracketedLink[]): ReadonlyMap<string, readonly Part[]> {
+  const uses = new Map<string, Part[]>();
+  for (const { label, part, isShortcut } of links) {
+    if (!isShortcut) {
+      const others = uses.get(label) ?? [];
+      others.push(part);
+      uses.set(label, others);
+    }
+  }
+  return uses;
+}
+
 /** Adds the addresses that a picture or a `[text][label]` link uses; of those with the same label the first counts. */
 function addUsed(
   addresses: Map<string, Part>,
   definitions: readonly Bracketed[],
-  links: readonly BracketedLink[],
+  uses: ReadonlyMap<string, readonly Part[]>,
 ): void {
-  const wanted = new Set(links.filter(({ isShortcut }) => !isShortcut).map(({ label }) => label));
   for (const { label, part } of definitions) {
-    if (wanted.has(label) && !addresses.has(label)) {
+    if (uses.has(label) && !addresses.has(label)) {
       addresses.set(label, part);
     }
   }

@@ -1,10 +1,30 @@
 import { marksOf, type Range } from './markdownTree.js';
 
-/** The list, quote and heading markers at the start of a line, with the spaces around them. */
-const lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)]) )\s*)*/;
+const markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
 
-export function lengthOfLineMarkers(line: string): number {
-  return lineMarkers.exec(line)?.[0].length ?? 0;
+/** Finds where the words of a line start, after its list, quote and heading markers and the spaces around them. */
+export function wordsFinder(text: string): (lineStart: number) => number {
+  const ends = new Map(
+    marksOf(text)
+      .others.filter(({ name }) => markerNames.test(name))
+      .map(({ start, end }) => [start, end]),
+  );
+  return (lineStart) => {
+    let position = afterSpaces(text, lineStart);
+    for (let end = ends.get(position); end !== undefined; end = ends.get(position)) {
+      position = afterSpaces(text, end);
+    }
+    return position;
+  };
+}
+
+/** The first position in a line, from one on, that is no space. */
+function afterSpaces(text: string, from: number): number {
+  let position = from;
+  while (/[^\S\n]/.test(text.charAt(position))) {
+    position += 1;
+  }
+  return position;
 }
 
 export function startOfLine(text: string, position: number): number {
@@ -14,10 +34,11 @@ export function startOfLine(text: string, position: number): number {
 /** The lines without their markers, leaving out dividers, code blocks and the underlines of headings. */
 export function wordLines(text: string): readonly Range[] {
   const { untouchable } = marksOf(text);
+  const startOfWords = wordsFinder(text);
   const lines: Range[] = [];
   let lineStart = 0;
   for (const line of text.split('\n')) {
-    const wordsStart = lineStart + lengthOfLineMarkers(line);
+    const wordsStart = startOfWords(lineStart);
     if (!untouchable.some((block) => block.start <= wordsStart && wordsStart < block.end)) {
       lines.push({ start: wordsStart, end: lineStart + line.length });
     }

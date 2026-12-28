@@ -31,6 +31,199 @@ describe('italic on hundreds of lines', () => {
   });
 });
 
+describe('bold on a long paragraph with thousands of escaped backticks', () => {
+  it.each(['a \\``b ', 'a \\```b` '])(
+    'takes about as long for each as on a short text: %s',
+    (words) => {
+      // Copying or searching the whole paragraph for each takes seconds here, against well under one.
+      const text = words.repeat(16_000);
+      const started = Date.now();
+
+      press('bold', { text, start: 0, end: 1 });
+
+      expect(Date.now() - started).toBeLessThan(5000);
+    },
+  );
+});
+
+describe('inline code on hundreds of lines', () => {
+  const text = hundredTimes(['npm ci', 'npm **test**', 'Read [docs][d].']);
+  const all = { text: `${text}\n\n[d]: https://x.invalid`, start: 0, end: text.length };
+
+  it('marks every line but the last link, without which the line with the address is text', () => {
+    const marked = hundredTimes(['`npm ci`', '`npm **test**`', '`Read [docs][d].`']);
+
+    expect(press('inlineCode', all).text).toBe(
+      `${marked.slice(0, -'`Read [docs][d].`'.length)}Read [docs][d].\n\n[d]: https://x.invalid`,
+    );
+  });
+
+  it('gives the text back on the second press', () => {
+    expect(press('inlineCode', press('inlineCode', all)).text).toBe(all.text);
+  });
+
+  it('reads the text only a few times', () => {
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', all);
+
+    expect(parse.mock.calls.length).toBeLessThan(40);
+  });
+});
+
+describe('inline code on hundreds of lines that change together', { timeout: 30_000 }, () => {
+  const lines = (line: (index: number) => string) =>
+    Array.from({ length: 400 }, (_, index) => line(index)).join('\n');
+  const links = lines((index) => `See [docs][d${index}] now.`);
+  const addresses = lines((index) => `[d${index}]: https://x.invalid/${index}`);
+
+  it.each([
+    ['code that would become one list', lines(() => '`- a`'), ''],
+    ['code that would become one quote', lines(() => '`> a`'), ''],
+    ['code that would become code blocks', lines(() => '`` ```x ``'), ''],
+  ])('reads the text only a few times: %s', (_, selected, rest) => {
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', { text: selected + rest, start: 0, end: selected.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(600);
+  });
+
+  it('reads the text at most 20 times for links that each have an address', () => {
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', { text: `${links}\n\n${addresses}`, start: 0, end: links.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(21);
+  });
+
+  it('marks every ordinary line between links that each have an address', () => {
+    const mixed = lines((index) => (index % 3 === 0 ? `See [docs][d${index}] now.` : 'npm ci'));
+
+    const { text } = press('inlineCode', {
+      text: `${mixed}\n\n${addresses}`,
+      start: 0,
+      end: mixed.length,
+    });
+
+    expect(text.split('`npm ci`')).toHaveLength(267);
+  });
+
+  it('takes the backticks from every ordinary line between links that would hide an address', () => {
+    const mixed = lines((index) => (index % 3 === 0 ? `\`[docs][d${index}]\`` : '`npm`'));
+
+    const { text } = press('inlineCode', {
+      text: `${mixed}\n\n${addresses}`,
+      start: 0,
+      end: mixed.length,
+    });
+
+    expect(text).not.toContain('`npm`');
+  });
+
+  it.each([
+    ['headings', '`# `'],
+    ['rules', '`---`'],
+  ])('finds the code that would become %s among other code at once', (_, wrong) => {
+    const paragraphs = Array.from({ length: 400 }, (_line, index) =>
+      index % 20 === 0 ? wrong : '`npm`',
+    ).join('\n\n');
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', { text: paragraphs, start: 0, end: paragraphs.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(21);
+  });
+
+  it('takes the backticks from every list marker that starts no list', () => {
+    const paragraphs = Array.from({ length: 60 }, (_, index) =>
+      index % 2 === 0 ? '`- a`' : '`npm`',
+    );
+    const text = [...paragraphs, '`# `'].join('\n\n');
+
+    const pressed = press('inlineCode', { text, start: 0, end: text.length });
+
+    expect(pressed.text.match(/^- a$/gm)).toHaveLength(30);
+  });
+
+  it('reads the text only a few times when thousands of lines fail one after the other', () => {
+    const selected = Array.from({ length: 1500 }, () => '`[x`').join('\n');
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', {
+      text: `${selected}](https://x.invalid)`,
+      start: 0,
+      end: selected.length,
+    });
+
+    expect(parse.mock.calls.length).toBeLessThan(400);
+  });
+
+  it('takes the backticks from the lines beside those that would become a list', () => {
+    const text = `${lines(() => '`npm`')}\n${lines(() => '`- a`')}`;
+
+    expect(press('inlineCode', { text, start: 0, end: text.length }).text).toBe(
+      `${lines(() => 'npm')}\n${lines(() => '`- a`')}`,
+    );
+  });
+});
+
+describe('bold on 500 lines with some loose marks', { timeout: 30_000 }, () => {
+  it('marks more than 200 of the 450 ordinary lines', () => {
+    const loose = (index: number) => (index % 20 === 0 ? '**c ``' : '2*3 [x');
+    const text = Array.from({ length: 500 }, (_, index) =>
+      index % 10 === 0 ? loose(index) : 'Some ordinary words',
+    ).join('\n');
+
+    const { text: marked } = press('bold', { text, start: 0, end: text.length });
+
+    expect(marked.split('**Some ordinary words').length - 1).toBeGreaterThan(200);
+  });
+});
+
+describe('a few failing lines above a long text', () => {
+  const below = `\n\n${'Words of a paragraph that is not selected.\n\n'.repeat(2500)}`;
+
+  it.each([
+    ['inlineCode', '`[x`\n'.repeat(150), '](https://x.invalid)'],
+    ['bold', '2*3\n**c ``\n'.repeat(75), ''],
+  ] as const)(
+    'reads the text only a few times: %s',
+    { timeout: 30_000 },
+    (button, selected, end) => {
+      const parse = vi.spyOn(contentParser, 'parse');
+      parse.mockClear();
+
+      press(button, { text: selected.trimEnd() + end + below, start: 0, end: selected.length - 1 });
+
+      expect(parse.mock.calls.length).toBeLessThan(250);
+    },
+  );
+});
+
+describe('inline code on a line with more escaped characters than a function takes arguments', () => {
+  it('makes the line code', { timeout: 20_000 }, () => {
+    const text = '\\*'.repeat(130_000);
+
+    expect(press('inlineCode', { text, start: 0, end: text.length }).text).toBe(`\`${text}\``);
+  });
+});
+
+describe('bold on a short text where many lines cannot be marked', () => {
+  it('still marks the last line', () => {
+    const text = `${'2*3\n**c ``\n'.repeat(22)}Read this`;
+
+    expect(press('bold', { text, start: 0, end: text.length }).text).toMatch(
+      /\n\*\*Read this\*\*$/,
+    );
+  });
+});
+
 describe('bold on a long list that ends in an item with no words', () => {
   const list = (item: string) => Array.from({ length: 500 }, () => item).join('\n');
   const text = `${list('- Kira Nerys, first officer')}\n-`;

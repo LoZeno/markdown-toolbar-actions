@@ -1,9 +1,16 @@
-import { parser as markdownParser, type Line, type MarkdownParser } from '@lezer/markdown';
+import {
+  parser as markdownParser,
+  type InlineContext,
+  type Line,
+  type MarkdownParser,
+} from '@lezer/markdown';
 
 // `package.json` pins the exact version of `@lezer/markdown`: the interfaces below name fields that its types leave out,
 // which any release may change without an error. An update must first pass the shared cases here.
 
 const lessThan = '<'.charCodeAt(0);
+const backtick = '`'.charCodeAt(0);
+const backslash = '\\'.charCodeAt(0);
 
 const noLists = { stack: [] };
 
@@ -95,6 +102,47 @@ function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
   });
 }
 
+function isAfterEscapedBacktick(context: InlineContext, position: number): boolean {
+  if (context.char(position - 1) !== backtick) {
+    return false;
+  }
+  let start = position - 1;
+  while (start > context.offset && context.char(start - 1) === backslash) {
+    start -= 1;
+  }
+  return (position - 1 - start) % 2 === 1;
+}
+
+function countBackticks(context: InlineContext, position: number): number {
+  let end = position;
+  while (context.char(end) === backtick) {
+    end += 1;
+  }
+  return end - position;
+}
+
+/** For each paragraph that is read, how many backticks have no others that close them in the rest of it. */
+const unclosedIn = new WeakMap<InlineContext, Set<number>>();
+
+/** Where the next backticks of a number start, or -1; each number that has none is looked for only once. */
+function closingBackticks(context: InlineContext, from: number, fence: number): number {
+  const unclosed = unclosedIn.get(context) ?? new Set();
+  unclosedIn.set(context, unclosed);
+  if (unclosed.has(fence)) {
+    return -1;
+  }
+  let position = from;
+  while (position < context.end) {
+    const count = countBackticks(context, position);
+    if (count === fence) {
+      return position;
+    }
+    position += Math.max(count, 1);
+  }
+  unclosed.add(fence);
+  return -1;
+}
+
 /**
  * The Markdown parser with HTML turned off, so that tags are text, as they are for a renderer that allows no HTML. The
  * rule for tags also finds addresses in angle brackets, so one that finds only those takes its place.
@@ -113,6 +161,29 @@ export const contentParser = withBlockContinuations(
         },
       ],
       parseInline: [
+        {
+          // The parser takes no backticks right after another one as the start of code, also when a backslash makes that
+          // one text.
+          name: 'CodeAfterEscapedBacktick',
+          before: 'InlineCode',
+          parse(context, next, position) {
+            if (next !== backtick || !isAfterEscapedBacktick(context, position)) {
+              return -1;
+            }
+            const fence = countBackticks(context, position);
+            const closeStart = closingBackticks(context, position + fence, fence);
+            if (closeStart < 0) {
+              return -1;
+            }
+            const end = closeStart + fence;
+            return context.addElement(
+              context.elt('InlineCode', position, end, [
+                context.elt('CodeMark', position, position + fence),
+                context.elt('CodeMark', closeStart, end),
+              ]),
+            );
+          },
+        },
         {
           name: 'HTMLTag',
           parse(context, next, position) {

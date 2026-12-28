@@ -48,6 +48,7 @@ describe('press', () => {
       'bulletedList',
       'numberedList',
       'blockquote',
+      'inlineCode',
     ]);
   });
 });

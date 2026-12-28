@@ -10,6 +10,7 @@ import {
   type Units,
 } from './content.js';
 import { startOfLine, wordLines } from './lines.js';
+import { pressedWherePossible } from './linesPressed.js';
 import { marksOf, type NamedRange, type Range } from './markdownTree.js';
 import {
   coverage,
@@ -39,6 +40,9 @@ export function wrap(selection: TextSelection, marker: Marker): TextSelection {
     : wrapWords(selection, marker);
 }
 
+/** How much text a press may read before it leaves lines out untried; without a limit it can take minutes. */
+const mostCharacters = 10_000_000;
+
 function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const content = contentOf(selection.text);
   const before = coverage(content.units, content.spans[marker]);
@@ -46,6 +50,7 @@ function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const isMarked = (some: Spans) => isWhollyCovered(content.units, some, before);
   const pressed = (removes: boolean) =>
     pressedWherePossible(
+      { textLength: selection.text.length, mostCharacters },
       lines,
       (some) => pressedLines(content, some, marker, removes),
       (some) => failingLines(content, some, marker, removes),
@@ -57,64 +62,6 @@ function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   // Lines that cannot get the marks do not count, so a second press takes them from the others.
   const result = added === null || isMarked(added.lines) ? pressed(true) : added;
   return result?.selection ?? selection;
-}
-
-interface PressedLines {
-  readonly lines: Spans;
-  readonly selection: TextSelection;
-}
-
-type PressAll = (lines: Spans) => TextSelection | null;
-
-/** How many lines are few enough to be tried apart from each other. */
-const few = 8;
-
-/**
- * Presses as many of the lines as give right marks together. Each try reads the whole text, so with many lines all that
- * read wrong are left out at once; a few are tried again, as a line can read wrong only because of the one beside it.
- */
-function pressedWherePossible(
-  lines: Spans,
-  pressAll: PressAll,
-  failingIn: (lines: Spans) => Spans,
-): PressedLines | null {
-  let kept = lines;
-  while (kept.length > few) {
-    const selection = pressAll(kept);
-    if (selection !== null) {
-      const left = lines.filter((line) => !kept.includes(line));
-      const pressed = { lines: kept, selection };
-      return left.length > few ? pressed : pressedInHalves(left, pressAll, pressed);
-    }
-    const failing = failingIn(kept);
-    if (failing.length === 0) {
-      break;
-    }
-    kept = kept.filter((line) => !failing.includes(line));
-  }
-  return pressedInHalves(kept, pressAll, null);
-}
-
-/** Adds the lines to those pressed before, halving them to find the ones that do not give right marks. */
-function pressedInHalves(
-  lines: Spans,
-  pressAll: PressAll,
-  before: PressedLines | null,
-): PressedLines | null {
-  if (lines.length === 0) {
-    return before;
-  }
-  const all = [...(before?.lines ?? []), ...lines].sort((one, other) => one.start - other.start);
-  const selection = pressAll(all);
-  if (selection !== null) {
-    return { lines: all, selection };
-  }
-  if (lines.length === 1) {
-    return before;
-  }
-  const half = Math.ceil(lines.length / 2);
-  const first = pressedInHalves(lines.slice(0, half), pressAll, before);
-  return pressedInHalves(lines.slice(half), pressAll, first);
 }
 
 interface LinePlans {
