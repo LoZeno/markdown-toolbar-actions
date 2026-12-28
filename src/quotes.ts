@@ -562,7 +562,19 @@ function linesToSeparate(
           (lines[index - 1]?.isChanged === true &&
             goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0))),
     );
-    const joined = notApart.filter((index) => isMore(blocksAfter, blocksBefore, index));
+    const joinsItemOfAddress = (index: number) => {
+      const above = lines[index - 1];
+      return (
+        !lineChange.separatesQuotes &&
+        lines[index]?.isChanged === true &&
+        above?.isChanged === false &&
+        blocks.items.some((item) => touches(item, above.line)) &&
+        goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0)
+      );
+    };
+    const joined = notApart.filter(
+      (index) => isMore(blocksAfter, blocksBefore, index) || joinsItemOfAddress(index),
+    );
     if (takenIn.length === 0 && joined.length === 0) {
       return apart;
     }
@@ -574,13 +586,17 @@ function linesToSeparate(
   }
 }
 
-/** Whether a line has words right below an address: they stay in its quote, though the parser puts them outside. */
+/**
+ * Whether a line has words right below an address: they stay in its quote or list item, though the parser puts them
+ * outside. A line that starts an item or a quote of its own does not.
+ */
 function goesOnFromAddress(text: string, blocks: Blocks, lineStart: number): boolean {
   const line = wholeLines(text, { start: lineStart, end: lineStart });
   const above = wholeLines(text, { start: lineStart - 1, end: lineStart - 1 });
   return (
     blocks.addresses.some((address) => touches(address, above)) &&
-    blocks.paragraphs.some((paragraph) => touches(paragraph, line))
+    blocks.paragraphs.some((paragraph) => touches(paragraph, line)) &&
+    ![...blocks.items, ...blocks.quotes].some(({ start }) => contains(line, { start, end: start }))
   );
 }
 

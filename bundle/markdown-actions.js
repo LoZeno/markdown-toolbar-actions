@@ -6059,7 +6059,13 @@ var MarkdownActions = (() => {
       const takenIn = notApart.filter(
         (index) => lineChange.separatesQuotes && quotedTogether[index] === 0 && lines[index]?.isChanged !== lines[index - 1]?.isChanged && (heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)) || lines[index - 1]?.isChanged === true && goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0))
       );
-      const joined2 = notApart.filter((index) => isMore(blocksAfter, blocksBefore, index));
+      const joinsItemOfAddress = (index) => {
+        const above = lines[index - 1];
+        return !lineChange.separatesQuotes && lines[index]?.isChanged === true && above?.isChanged === false && blocks.items.some((item) => touches(item, above.line)) && goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0);
+      };
+      const joined2 = notApart.filter(
+        (index) => isMore(blocksAfter, blocksBefore, index) || joinsItemOfAddress(index)
+      );
       if (takenIn.length === 0 && joined2.length === 0) {
         return apart;
       }
@@ -6071,7 +6077,7 @@ var MarkdownActions = (() => {
   function goesOnFromAddress(text, blocks, lineStart) {
     const line = wholeLines(text, { start: lineStart, end: lineStart });
     const above = wholeLines(text, { start: lineStart - 1, end: lineStart - 1 });
-    return blocks.addresses.some((address) => touches(address, above)) && blocks.paragraphs.some((paragraph) => touches(paragraph, line));
+    return blocks.addresses.some((address) => touches(address, above)) && blocks.paragraphs.some((paragraph) => touches(paragraph, line)) && ![...blocks.items, ...blocks.quotes].some(({ start }) => contains(line, { start, end: start }));
   }
   function firstInEach(paragraphs, lineNumbers, lineStarts) {
     let next = 0;
