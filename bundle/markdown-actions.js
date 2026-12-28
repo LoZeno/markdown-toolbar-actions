@@ -4223,6 +4223,7 @@ var MarkdownActions = (() => {
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
   var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
   var widestIndent = 3;
+  var emptyItem = /^(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
   function endsAt(text, endsParagraph) {
     const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from) => from };
     return endsParagraph(noLists, line);
@@ -4234,15 +4235,24 @@ var MarkdownActions = (() => {
       endLeafBlock: endLeafBlock.filter((rule) => !endsAt("<div>", rule)).map((rule) => isForLists(rule) ? (_, line) => rule(noLists, line) : rule)
     });
   }
-  function withoutIndentedQuoteMarks(parser2) {
+  function withBlockContinuations(parser2) {
     const { skipContextMarkup } = parser2;
-    const quote = parser2.nodeSet.types.find(({ name: name2 }) => name2 === "Blockquote")?.id ?? -1;
+    const typeOf = (block) => parser2.nodeSet.types.find(({ name: name2 }) => name2 === block)?.id ?? -1;
+    const quote = typeOf("Blockquote");
+    const item = typeOf("ListItem");
     const continuesQuote = (block, context, line) => line.indent <= line.baseIndent + widestIndent && skipContextMarkup[quote]?.(block, context, line) === true;
+    const continuesItem = (block, context, line) => {
+      if (block.isContinued !== true) {
+        block.isContinued = true;
+        block.blank ||= emptyItem.test(context.input.read(block.from, context.lineStart));
+      }
+      return skipContextMarkup[item]?.(block, context, line) === true;
+    };
     return Object.assign(parser2, {
-      skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote }
+      skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem }
     });
   }
-  var contentParser = withoutIndentedQuoteMarks(
+  var contentParser = withBlockContinuations(
     withParagraphEnds(
       parser.configure({
         remove: ["HTMLBlock"],
@@ -5996,7 +6006,9 @@ var MarkdownActions = (() => {
         ...unmoved
       };
     });
-    const apart = linesToSeparate(spaced, lines, lineChange);
+    const asWritten = lines.map((line) => line.head > 0 ? { ...line, read: line.written } : line);
+    const typedApart = linesToSeparate(spaced, lines, lineChange);
+    const apart = lines.some(({ read: read2 }, index) => read2 !== asWritten[index]?.read) ? linesToSeparate(spaced, asWritten, lineChange, typedApart) : typedApart;
     const { text: result, starts } = joinedText(lines, apart, lineChange, "written");
     let { start, end } = selection;
     lines.forEach((changed, index) => {
@@ -6016,11 +6028,11 @@ var MarkdownActions = (() => {
     });
     return { text: result, start, end };
   }
-  function linesToSeparate({ blocks }, lines, lineChange) {
+  function linesToSeparate({ blocks }, lines, lineChange, alreadyApart = /* @__PURE__ */ new Set()) {
     const oldStarts = lines.map(({ line }) => line.start);
     const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
     const heldBefore = heldAcross(oldStarts, blocks);
-    const apart = /* @__PURE__ */ new Set();
+    const apart = new Set(alreadyApart);
     for (let pass = 1; ; pass += 1) {
       const result = joinedText(lines, apart, lineChange, "read");
       const newBlocks = blocksOf(result.text);

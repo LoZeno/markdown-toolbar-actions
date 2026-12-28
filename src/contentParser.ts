@@ -22,7 +22,20 @@ interface ParagraphEnds {
   readonly endLeafBlock: readonly EndsParagraph[];
 }
 
-type ContinuesBlock = (block: object, context: object, line: Line) => boolean;
+/** A quote or a list item that the parser is reading. */
+interface OpenBlock {
+  readonly from: number;
+  /** Whether an item has no words yet, so that a blank line ends it. */
+  blank: boolean;
+  isContinued?: boolean;
+}
+
+interface ReadingContext {
+  readonly lineStart: number;
+  readonly input: { read(from: number, to: number): string };
+}
+
+type ContinuesBlock = (block: OpenBlock, context: ReadingContext, line: Line) => boolean;
 
 /** The parser's rules for lines that go on with a quote or a list, by the number of the block's type. */
 interface BlockContinuations {
@@ -31,6 +44,8 @@ interface BlockContinuations {
 
 /** Markdown counts more spaces than these before a marker as code, or as words of the paragraph above. */
 const widestIndent = 3;
+
+const emptyItem = /^(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
 
 function endsAt(text: string, endsParagraph: EndsParagraph): boolean {
   const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from: number) => from };
@@ -52,15 +67,28 @@ function withParagraphEnds(parser: MarkdownParser): MarkdownParser {
   });
 }
 
-/** Makes a `>` with too many spaces before it text, which `configure` cannot do; the parser takes it as a marker. */
-function withoutIndentedQuoteMarks(parser: MarkdownParser): MarkdownParser {
+/**
+ * Corrects two rules for lines that go on with a block, which `configure` cannot do. The parser takes a `>` as a quote
+ * marker also with too many spaces before it, and an item as filled when only spaces or a `\r` follow its marker.
+ */
+function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
   const { skipContextMarkup } = parser as unknown as BlockContinuations;
-  const quote = parser.nodeSet.types.find(({ name }) => name === 'Blockquote')?.id ?? -1;
+  const typeOf = (block: string) =>
+    parser.nodeSet.types.find(({ name }) => name === block)?.id ?? -1;
+  const quote = typeOf('Blockquote');
+  const item = typeOf('ListItem');
   const continuesQuote: ContinuesBlock = (block, context, line) =>
     line.indent <= line.baseIndent + widestIndent &&
     skipContextMarkup[quote]?.(block, context, line) === true;
+  const continuesItem: ContinuesBlock = (block, context, line) => {
+    if (block.isContinued !== true) {
+      block.isContinued = true;
+      block.blank ||= emptyItem.test(context.input.read(block.from, context.lineStart));
+    }
+    return skipContextMarkup[item]?.(block, context, line) === true;
+  };
   return Object.assign(parser, {
-    skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote },
+    skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem },
   });
 }
 
@@ -68,7 +96,7 @@ function withoutIndentedQuoteMarks(parser: MarkdownParser): MarkdownParser {
  * The Markdown parser with HTML turned off, so that tags are text, as they are for a renderer that allows no HTML. The
  * rule for tags also finds addresses in angle brackets, so one that finds only those takes its place.
  */
-export const contentParser = withoutIndentedQuoteMarks(
+export const contentParser = withBlockContinuations(
   withParagraphEnds(
     markdownParser.configure({
       remove: ['HTMLBlock'],

@@ -464,7 +464,12 @@ function changedText(
       ...unmoved,
     };
   });
-  const apart = linesToSeparate(spaced, lines, lineChange);
+  // An empty quote must stay apart from the lines around it both before and after the writer types in it.
+  const asWritten = lines.map((line) => (line.head > 0 ? { ...line, read: line.written } : line));
+  const typedApart = linesToSeparate(spaced, lines, lineChange);
+  const apart = lines.some(({ read }, index) => read !== asWritten[index]?.read)
+    ? linesToSeparate(spaced, asWritten, lineChange, typedApart)
+    : typedApart;
   const { text: result, starts } = joinedText(lines, apart, lineChange, 'written');
   let { start, end } = selection;
   lines.forEach((changed, index) => {
@@ -499,11 +504,12 @@ function linesToSeparate(
   { blocks }: SpacedText,
   lines: readonly ChangedLine[],
   lineChange: LineChange,
+  alreadyApart: ReadonlySet<number> = new Set(),
 ): ReadonlySet<number> {
   const oldStarts = lines.map(({ line }) => line.start);
   const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
   const heldBefore = heldAcross(oldStarts, blocks);
-  const apart = new Set<number>();
+  const apart = new Set(alreadyApart);
   for (let pass = 1; ; pass += 1) {
     const result = joinedText(lines, apart, lineChange, 'read');
     const newBlocks = blocksOf(result.text);

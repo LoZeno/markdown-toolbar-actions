@@ -9104,5 +9104,155 @@
       "start": 4,
       "end": 4
     }
+  },
+  {
+    "name": "blockquote lets a code block without its closing fence take in the words quoted with it",
+    "button": "blockquote",
+    "text": "> ```\n> code\n\nZed pays now.",
+    "start": 0,
+    "end": 27,
+    "expected": {
+      "text": "> ```\n> code\n>\n> Zed pays now.",
+      "start": 0,
+      "end": 30
+    }
+  },
+  {
+    "name": "blockquote lets a code block without its closing fence take in the words quoted with it, pressed twice",
+    "button": "blockquote",
+    "text": "> ```\n> code\n\nZed pays now.",
+    "start": 0,
+    "end": 27,
+    "presses": 2,
+    "expected": {
+      "text": "```\ncode\n\nZed pays now.",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "blockquote leaves the words below an empty item alone with CRLF line ends",
+    "button": "blockquote",
+    "text": "- \r\n\r\n  more",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "> - \r\n\r\n  more",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote leaves the words below an empty item alone with CRLF line ends, pressed twice",
+    "button": "blockquote",
+    "text": "- \r\n\r\n  more",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "- \r\n\r\n  more",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote leaves the words below a quoted empty item in the quote with CRLF line ends",
+    "button": "blockquote",
+    "text": "> - \r\n>\r\n>   more",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- \r\n>\r\n>   more",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote leaves the words below a quoted empty item in the quote with CRLF line ends, pressed twice",
+    "button": "blockquote",
+    "text": "> - \r\n>\r\n>   more",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "> - \r\n>\r\n>   more",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote leaves the words below an item with only spaces alone",
+    "button": "blockquote",
+    "text": "-       \n\n  more",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "> -       \n\n  more",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote leaves the words below an item with only spaces alone, pressed twice",
+    "button": "blockquote",
+    "text": "-       \n\n  more",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "-       \n\n  more",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote keeps two quoted lists apart on the blank line between them",
+    "button": "blockquote",
+    "text": "> 1. a\n>\n\n> 1. b",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> 1. a\n>\n\n> \n\n> 1. b",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "blockquote keeps two quoted lists apart on the blank line between them, pressed twice",
+    "button": "blockquote",
+    "text": "> 1. a\n>\n\n> 1. b",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. a\n>\n\n\n\n> 1. b",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote lets words below a blank line join an empty item that gets a quote",
+    "button": "blockquote",
+    "text": "- \n  \n  more",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- \n  > \n\n  more",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote lets words below a blank line join an empty item that gets a quote, pressed twice",
+    "button": "blockquote",
+    "text": "- \n  \n  more",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- \n\n\n  more",
+      "start": 3,
+      "end": 3
+    }
   }
 ]

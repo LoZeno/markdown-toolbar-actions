@@ -131,10 +131,12 @@ so a second press may not give the original text back.
 - A line of `=`, or of dashes too few for a divider such as `--`, is words of the quote right after a quoted paragraph.
   When Quote takes the quote away, it makes a heading of the lines above it. Quote on a paragraph in a list item does
   the same with an unindented line of that kind right below the paragraph. In the same way, a code block without its
-  closing fence takes in the text below the quote.
+  closing fence takes in the text below the quote,
+  also when one press quotes that text together with the quoted code block.
 - A list item that starts with an empty line ends at a blank line right below. When Quote takes away an empty quote at the
   start of an item, as in `- > `, a blank line, then `  more`, the rest of the item leaves the list, and words with four
-  or more spaces before them become code.
+  or more spaces before them become code. The other way round, a quote started on an indented line right below an empty
+  item gives the item words, so that indented text below a blank line joins it.
 - A divider quoted right after a bullet, as in `- > ---`, makes the whole line a divider when Quote takes the quote away, so
   the list goes. This only happens when the divider has the character of the bullet.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
