@@ -1,3 +1,4 @@
+import { isInsideCharacter } from './characters.js';
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree, type Address } from './contentTree.js';
 import { startOfLine, wordLines, wordsFinder } from './lines.js';
@@ -227,11 +228,6 @@ function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: n
     return caret - 1;
   }
   return isInsideCharacter(text, caret) ? caret + 1 : caret;
-}
-
-/** Whether a position stands between the two halves of a character such as an emoji. */
-function isInsideCharacter(text: string, position: number): boolean {
-  return (text.codePointAt(position - 1) ?? 0) > 0xffff;
 }
 
 /** The backticks on both sides of a caret when they are no end of other code and make code of a letter typed there. */

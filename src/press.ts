@@ -2,6 +2,7 @@ import { toggleDivider } from './divider.js';
 import { wrap } from './emphasis.js';
 import { toggleInlineCode } from './inlineCode.js';
 import { prefixLines } from './linePrefixes.js';
+import { toggleLink } from './link.js';
 import { forgetMarks } from './markdownTree.js';
 import { toggleQuote } from './quotes.js';
 import type { TextSelection } from './textSelection.js';
@@ -22,6 +23,7 @@ export const buttons = [
   'blockquote',
   'inlineCode',
   'divider',
+  'link',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -41,6 +43,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   blockquote: toggleQuote,
   inlineCode: toggleInlineCode,
   divider: toggleDivider,
+  link: toggleLink,
 };
 
 /**

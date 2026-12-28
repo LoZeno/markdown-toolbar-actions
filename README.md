@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
-Quote, Inline code and Divider. Give it a text, its selection and a button; it gives back the new text and the selection
-to show. It knows nothing about browsers, React or any other user interface, so any text box can use it.
+Quote, Inline code, Divider and Link. Give it a text, its selection and a button; it gives back the new text and the
+selection to show. It knows nothing about browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -25,8 +25,8 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 ```
 
 `buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`, `numberedList`,
-`blockquote`, `inlineCode` and `divider`. `heading` does the same as `heading2`. A selection may be given backwards or
-past the end of the text.
+`blockquote`, `inlineCode`, `divider` and `link`. `heading` does the same as `heading2`. A selection may be given
+backwards or past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -79,6 +79,25 @@ wiring.
   or the quote. A divider stays where without it other blocks would change, or go in or out of a list. One example is
   `- ***` right below words, as the `-` that is left would make a heading of them; another is a divider between a list
   and words indented as far as those of its items. The other selected dividers still go.
+- `link` makes `[text](address)` of a selected address, and selects `text` for the writer to type over. An address is
+  one word: it starts with a protocol such as `https://`, `mailto:`, `tel:`, `www.`, `/`, `./`, `../` or `#`, or it is a
+  mail address, or a name with a dot and letters after it, as in `example.com/a` or `notes.md`. So a word such as
+  `Node.js` counts as one too. A mail address gets `mailto:` before it and a `www.` one `https://`, since a link would
+  take them for pages of its own site. Angle brackets around the address go, and come back only where its own brackets
+  need them.
+- Other selected words become `[words](url)`, with `url` selected. With only a caret, Link puts `[text](url)` there,
+  with `text` selected. A link goes after the markers of its line and before the closing `##` of a heading.
+- When the selection touches links, or the caret is inside one, Link takes those away instead and leaves their words, or
+  the address when the words are empty or still `text`. A link stays where what it leaves would be read in another way,
+  as in `[- a](b)` or `[text](#)`, and so does the last `[text][label]` link that uses an address, as the line with that
+  address would become text. The other selected links still go, but with more than eight selected, one can stay because
+  of another beside it that has to.
+- Link does nothing where Markdown would not read a link or would read the words around it in another way: in code,
+  right before the fence of a code block, in a picture, right after `!` or a backslash, beside a divider, a list or
+  heading marker without a space after it, or the underline of a heading, after the closing `##` of one, in a line such
+  as `[label]: address`, on a blank line where words would change a divider, an indented code block or such a line right
+  below, on words with a loose bracket, in brackets that are no links and nest more than ten deep, with another link in
+  them, across an end of a bold or italic phrase, or in more than one paragraph.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
@@ -86,9 +105,9 @@ wiring.
   character after it, and at a caret where a letter would change what other words are, as between two loose backticks,
   or before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay
   as they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a
-  press has read ten million characters for Bold, Italic and Divider, or one million for Inline code, counting each time
-  it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on very many
-  loose or crossing marks can take over ten.
+  press has read ten million characters for Bold, Italic, Divider and Link, or one million for Inline code, counting
+  each time it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on
+  very many loose or crossing marks can take over ten.
 - Inline code also leaves words alone that stand right beside a loose backtick, as `npm` does in ``run `npm now``, since
   new backticks would join that one. Select the backtick with the words to make code of both. A backtick after a
   backslash does not count.
@@ -106,6 +125,12 @@ wiring.
     the blank line of the caret, or below the block that the selection then ends in. So another style, more than one
     divider, or a place in a list or a quote does not come back. When a selected divider had to stay, a second press on
     the same selection changes nothing, and those that went do not come back;
+  - Link twice on links that were there before writes one new link: their addresses and titles do not come back, nor do
+    words that were `text` or look like an address themselves. A `mailto:` or `https://` that the first press put before
+    an address stays. It makes one link of several where it can, and none where their words are in more than one
+    paragraph. When a selected link had to stay, a second press changes nothing, and those that went do not come back.
+    Angle brackets around an address do not come back either, and the spaces and line markers at the ends of the
+    selection are left out of it;
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;

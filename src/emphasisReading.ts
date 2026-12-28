@@ -1,4 +1,4 @@
-import { contentTree } from './contentTree.js';
+import { contentTree, forgetTrees } from './contentTree.js';
 
 /** A letter or digit a reader sees, and whether it is shown bold and italic. */
 export interface StyledLetter {
@@ -64,6 +64,7 @@ function isShownLetter(text: string, position: number, { hidden }: Reading): boo
  */
 export function readEmphasis(text: string): readonly EmphasisReading[] {
   const reading = read(text);
+  forgetTrees();
   return reading.phrases.map(({ bold, from, to }) => {
     let letters = '';
     for (let position = from; position < to; position += 1) {
