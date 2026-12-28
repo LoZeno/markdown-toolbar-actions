@@ -57,9 +57,26 @@ function outermostBlocks(text: string): readonly string[] {
 const withoutBlankLines = (text: string) =>
   text.split(/\s*\n/).filter((line) => line.trim() !== '');
 
-const added = carets()
-  .map((before) => ({ before, after: press('divider', before) }))
-  .filter(({ before, after }) => after.text.length > before.text.trimEnd().length + 2);
+const withPlainDividers = (text: string) =>
+  withoutBlankLines(text)
+    .map((line) => line.replace(/^\s*([-*_])(?:\s*\1){2,}\s*$/, '---'))
+    .join('\n');
+
+const dividersIn = (text: string) =>
+  outermostBlocks(text).filter((block) => block === 'HorizontalRule').length;
+
+const pressedTexts = carets().map((before) => ({ before, after: press('divider', before) }));
+
+/** Without those where the blocks beside the divider, such as two lists, became one. */
+const removed = pressedTexts.filter(
+  ({ before, after }) =>
+    dividersIn(after.text) < dividersIn(before.text) &&
+    outermostBlocks(after.text).length === outermostBlocks(before.text).length - 1,
+);
+
+const added = pressedTexts.filter(
+  ({ before, after }) => dividersIn(after.text) > dividersIn(before.text),
+);
 
 describe('a divider on generated texts', () => {
   it('is one more block between the others', () => {
@@ -81,6 +98,19 @@ describe('a divider on generated texts', () => {
     );
 
     expect(wrong).toEqual([]);
+  });
+
+  it('comes back in its place when a press at a caret took it away', () => {
+    const wrong = removed.filter(
+      ({ before, after }) =>
+        withPlainDividers(press('divider', after).text) !== withPlainDividers(before.text),
+    );
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('is taken away from hundreds of texts', () => {
+    expect(removed.length).toBeGreaterThan(300);
   });
 
   it('is tried on thousands of texts', () => {

@@ -4587,16 +4587,85 @@ var MarkdownActions = (() => {
     return lines;
   }
 
+  // src/linesPressed.ts
+  var few = 8;
+  var freeRounds = 8;
+  var freeTries = 32;
+  function pressedWherePossible(limit, lines, pressAll, failingIn2) {
+    const isSpent = spending(limit, freeRounds);
+    let kept = lines;
+    let least = 0;
+    while (kept.length > few) {
+      const selection = pressAll(kept);
+      if (selection !== null) {
+        const pressed = { lines: kept, selection };
+        const left = without(lines, kept);
+        return left.length > few ? pressed : pressedInHalves(left, limited(limit, pressAll), pressed);
+      }
+      const failing = failingIn2(kept);
+      const [worst] = failing;
+      if (worst === void 0) {
+        break;
+      }
+      least = isSpent() ? Math.max(1, least * 2) : 0;
+      const from = Math.max(0, Math.min(kept.indexOf(worst), kept.length - least));
+      const beside = kept.slice(from, from + least);
+      kept = without(kept, [...failing, ...beside]);
+    }
+    return pressedInHalves(kept, limited(limit, pressAll), null);
+  }
+  function without(lines, others) {
+    const left = new Set(others);
+    return lines.filter((line) => !left.has(line));
+  }
+  function spending({ textLength, mostCharacters: mostCharacters4 }, freeReads) {
+    let reads = 0;
+    return () => {
+      reads += 1;
+      return reads > freeReads && reads * textLength > mostCharacters4;
+    };
+  }
+  function limited(limit, pressAll) {
+    const isSpent = spending(limit, freeTries);
+    return (lines) => isSpent() ? null : pressAll(lines);
+  }
+  function pressedInHalves(lines, pressAll, before) {
+    if (lines.length === 0) {
+      return before;
+    }
+    const all = [...before?.lines ?? [], ...lines].sort((one, other) => one.start - other.start);
+    const selection = pressAll(all);
+    if (selection !== null) {
+      return { lines: all, selection };
+    }
+    if (lines.length === 1) {
+      return before;
+    }
+    const half = Math.ceil(lines.length / 2);
+    const first = pressedInHalves(lines.slice(0, half), pressAll, before);
+    return pressedInHalves(lines.slice(half), pressAll, first);
+  }
+
   // src/divider.ts
   var blank = /^[ \t\r]*$/;
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
+  var mostCharacters = 1e7;
   function toggleDivider(selection) {
     const { text } = selection;
     const before = blocksOf(text);
     const pressed = dividersAt(selection, before.dividers);
-    const result = pressed.length > 0 ? withoutDividers(selection, pressed) : withDivider(selection, before);
-    return JSON.stringify(blocksOf(result.text).others) === JSON.stringify(before.others) ? result : selection;
+    const whenRight = (result) => JSON.stringify(blocksOf(result.text).others) === JSON.stringify(before.others) ? result : null;
+    if (pressed.length === 0) {
+      return whenRight(withDivider(selection, before)) ?? selection;
+    }
+    const removed = pressedWherePossible(
+      { textLength: text.length, mostCharacters },
+      pressed,
+      (some) => whenRight(withoutDividers(selection, some)),
+      () => []
+    );
+    return removed?.selection ?? selection;
   }
   function blocksOf(text) {
     const outermost2 = [];
@@ -4634,12 +4703,12 @@ var MarkdownActions = (() => {
   }
   function withDivider(selection, { outermost: outermost2 }) {
     const { text } = selection;
-    const lineBreak = text.includes("\r\n") ? "\r\n" : "\n";
+    const lineBreak = lineBreakOf(text);
     const last = lastPosition(selection);
     const line = { start: startOfLine(text, last), end: endOfWords(text, last) };
     const block = outermost2.find(({ start, end }) => start <= line.end && line.start <= end);
     const replaced = block === void 0 ? line : { start: endOfWords(text, block.end), end: endOfWords(text, block.end) };
-    const above = block === void 0 && isBlankAbove(text, line.start) ? "" : lineBreak;
+    const above = block === void 0 && (line.start === 0 || isBlankAbove(text, line.start)) ? "" : lineBreak;
     const added = `${above}${block === void 0 ? "" : lineBreak}---`;
     const below = isBlankBelow(text, replaced.end) ? "" : lineBreak;
     const written2 = text.slice(0, replaced.start) + added + below + text.slice(replaced.end);
@@ -4662,8 +4731,19 @@ var MarkdownActions = (() => {
     if (start !== end) {
       return { text: written2, start, end };
     }
-    const caret = onBlankLine(written2, start);
-    return { text: written2, start: caret, end: caret };
+    return pressed.some(({ isHeld: isHeld2 }) => isHeld2) ? { text: written2, start, end } : apartFromDivider(written2, onBlankLine(written2, start));
+  }
+  function apartFromDivider(text, caret) {
+    const selection = { text, start: caret, end: caret };
+    if (dividersAt(selection, blocksOf(text).dividers).length === 0) {
+      return selection;
+    }
+    const lineBreak = lineBreakOf(text);
+    const start = caret + lineBreak.length;
+    return { text: text.slice(0, caret) + lineBreak + text.slice(caret), start, end: start };
+  }
+  function lineBreakOf(text) {
+    return text.includes("\r\n") ? "\r\n" : "\n";
   }
   function removedWith(text, { start, end, isHeld: isHeld2 }) {
     const lineStart = startOfLine(text, start);
@@ -4675,16 +4755,15 @@ var MarkdownActions = (() => {
     if (isBetweenWords) {
       return { start: lineStart, end: endOfWords(text, end) };
     }
-    const isBlankTwice = lineStart > 0 && isBlankAbove(text, lineStart) && isBlankBelow(text, lineEnd2);
+    const isBlankTwice = isBlankAbove(text, lineStart) && isBlankBelow(text, lineEnd2);
     return { start: lineStart, end: (isBlankTwice ? endOfLine(text, lineEnd2 + 1) : lineEnd2) + 1 };
   }
   function onBlankLine(text, caret) {
-    const line = startOfLine(text, caret);
-    const isOnWords = !blank.test(text.slice(line, endOfLine(text, caret)));
-    return caret === line && isOnWords ? startOfLine(text, line - 1) : caret;
+    const isOnWords = !blank.test(text.slice(caret, endOfLine(text, caret)));
+    return isOnWords ? startOfLine(text, caret - 1) : caret;
   }
   function isBlankAbove(text, lineStart) {
-    return lineStart === 0 || blank.test(text.slice(startOfLine(text, lineStart - 1), lineStart - 1));
+    return lineStart > 0 && blank.test(text.slice(startOfLine(text, lineStart - 1), lineStart - 1));
   }
   function isBlankBelow(text, position) {
     const lineEnd2 = endOfLine(text, position);
@@ -4830,65 +4909,6 @@ var MarkdownActions = (() => {
       }
     }
     return { text: result + text.slice(copied), start, end };
-  }
-
-  // src/linesPressed.ts
-  var few = 8;
-  var freeRounds = 8;
-  var freeTries = 32;
-  function pressedWherePossible(limit, lines, pressAll, failingIn2) {
-    const isSpent = spending(limit, freeRounds);
-    let kept = lines;
-    let least = 0;
-    while (kept.length > few) {
-      const selection = pressAll(kept);
-      if (selection !== null) {
-        const pressed = { lines: kept, selection };
-        const left = without(lines, kept);
-        return left.length > few ? pressed : pressedInHalves(left, limited(limit, pressAll), pressed);
-      }
-      const failing = failingIn2(kept);
-      const [worst] = failing;
-      if (worst === void 0) {
-        break;
-      }
-      least = isSpent() ? Math.max(1, least * 2) : 0;
-      const from = Math.max(0, Math.min(kept.indexOf(worst), kept.length - least));
-      const beside = kept.slice(from, from + least);
-      kept = without(kept, [...failing, ...beside]);
-    }
-    return pressedInHalves(kept, limited(limit, pressAll), null);
-  }
-  function without(lines, others) {
-    const left = new Set(others);
-    return lines.filter((line) => !left.has(line));
-  }
-  function spending({ textLength, mostCharacters: mostCharacters3 }, freeReads) {
-    let reads = 0;
-    return () => {
-      reads += 1;
-      return reads > freeReads && reads * textLength > mostCharacters3;
-    };
-  }
-  function limited(limit, pressAll) {
-    const isSpent = spending(limit, freeTries);
-    return (lines) => isSpent() ? null : pressAll(lines);
-  }
-  function pressedInHalves(lines, pressAll, before) {
-    if (lines.length === 0) {
-      return before;
-    }
-    const all = [...before?.lines ?? [], ...lines].sort((one, other) => one.start - other.start);
-    const selection = pressAll(all);
-    if (selection !== null) {
-      return { lines: all, selection };
-    }
-    if (lines.length === 1) {
-      return before;
-    }
-    const half = Math.ceil(lines.length / 2);
-    const first = pressedInHalves(lines.slice(0, half), pressAll, before);
-    return pressedInHalves(lines.slice(half), pressAll, first);
   }
 
   // src/ranges.ts
@@ -5168,14 +5188,14 @@ var MarkdownActions = (() => {
   function wrap(selection, marker) {
     return selection.text.slice(selection.start, selection.end).trim() === "" ? wrapCaret(selection, marker) : wrapWords(selection, marker);
   }
-  var mostCharacters = 1e7;
+  var mostCharacters2 = 1e7;
   function wrapWords(selection, marker) {
     const content2 = contentOf(selection.text);
     const before = coverage(content2.units, content2.spans[marker]);
     const lines = selectedLines(selection, content2, before);
     const isMarked = (some) => isWhollyCovered(content2.units, some, before);
     const pressed = (removes) => pressedWherePossible(
-      { textLength: selection.text.length, mostCharacters },
+      { textLength: selection.text.length, mostCharacters: mostCharacters2 },
       lines,
       (some) => pressedLines(content2, some, marker, removes),
       (some) => failingLines(content2, some, marker, removes)
@@ -5692,7 +5712,7 @@ var MarkdownActions = (() => {
   }
 
   // src/inlineCode.ts
-  var mostCharacters2 = 1e6;
+  var mostCharacters3 = 1e6;
   var containerNames = /* @__PURE__ */ new Set(["Emphasis", "StrongEmphasis", "Link"]);
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
   var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark"]);
@@ -5711,7 +5731,7 @@ var MarkdownActions = (() => {
     }
     const isCoded = codedIn(reading);
     const added = pieces.every(isCoded) ? null : pressedWherePossible(
-      { textLength: reading.text.length, mostCharacters: mostCharacters2 },
+      { textLength: reading.text.length, mostCharacters: mostCharacters3 },
       pieces,
       (some) => selectionWhenRight(reading, writtenWith(reading, some)),
       (some) => failingIn(reading, writtenWith(reading, some), some)
@@ -5723,7 +5743,7 @@ var MarkdownActions = (() => {
   }
   function withoutCode(reading, codes) {
     const pressed = pressedWherePossible(
-      { textLength: reading.text.length, mostCharacters: mostCharacters2 },
+      { textLength: reading.text.length, mostCharacters: mostCharacters3 },
       codes,
       (some) => selectionWhenRight(reading, unwrapped(reading, some)),
       (some) => failingIn(reading, unwrapped(reading, some), some)

@@ -1,12 +1,16 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
 import { endOfLine, startOfLine } from './lines.js';
+import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
 import type { TextSelection } from './textSelection.js';
 
 const blank = /^[ \t\r]*$/;
 const containers = new Set(['Document', 'BulletList', 'OrderedList', 'ListItem', 'Blockquote']);
 const markers = new Set(['ListMark', 'QuoteMark']);
+
+/** How many characters a press may read, all reads of the text together, to find the dividers that have to stay. */
+const mostCharacters = 10_000_000;
 
 interface Divider extends Range {
   /** Whether a quote or a list item holds it. */
@@ -22,19 +26,26 @@ interface Blocks {
 }
 
 /**
- * Takes away the dividers on the selected lines. Without any, puts one below the block that the selection ends in, or on
+ * Takes away the dividers on the selected lines, except where other blocks would change. Without any, puts one below the block that the selection ends in, or on
  * the blank line it ends on. The caret then goes below the new divider, where a second press takes it away again.
  */
 export function toggleDivider(selection: TextSelection): TextSelection {
   const { text } = selection;
   const before = blocksOf(text);
   const pressed = dividersAt(selection, before.dividers);
-  const result =
-    pressed.length > 0 ? withoutDividers(selection, pressed) : withDivider(selection, before);
   // Text right beside a divider can become a heading or code with it or without it.
-  return JSON.stringify(blocksOf(result.text).others) === JSON.stringify(before.others)
-    ? result
-    : selection;
+  const whenRight = (result: TextSelection) =>
+    JSON.stringify(blocksOf(result.text).others) === JSON.stringify(before.others) ? result : null;
+  if (pressed.length === 0) {
+    return whenRight(withDivider(selection, before)) ?? selection;
+  }
+  const removed = pressedWherePossible(
+    { textLength: text.length, mostCharacters },
+    pressed,
+    (some) => whenRight(withoutDividers(selection, some)),
+    () => [],
+  );
+  return removed?.selection ?? selection;
 }
 
 function blocksOf(text: string): Blocks {
@@ -79,7 +90,7 @@ function lastPosition({ text, start, end }: TextSelection): number {
 
 function withDivider(selection: TextSelection, { outermost }: Blocks): TextSelection {
   const { text } = selection;
-  const lineBreak = text.includes('\r\n') ? '\r\n' : '\n';
+  const lineBreak = lineBreakOf(text);
   const last = lastPosition(selection);
   const line = { start: startOfLine(text, last), end: endOfWords(text, last) };
   const block = outermost.find(({ start, end }) => start <= line.end && line.start <= end);
@@ -87,7 +98,8 @@ function withDivider(selection: TextSelection, { outermost }: Blocks): TextSelec
     block === undefined
       ? line
       : { start: endOfWords(text, block.end), end: endOfWords(text, block.end) };
-  const above = block === undefined && isBlankAbove(text, line.start) ? '' : lineBreak;
+  const above =
+    block === undefined && (line.start === 0 || isBlankAbove(text, line.start)) ? '' : lineBreak;
   const added = `${above}${block === undefined ? '' : lineBreak}---`;
   const below = isBlankBelow(text, replaced.end) ? '' : lineBreak;
   const written = text.slice(0, replaced.start) + added + below + text.slice(replaced.end);
@@ -112,8 +124,24 @@ function withoutDividers(selection: TextSelection, pressed: readonly Divider[]):
   if (start !== end) {
     return { text: written, start, end };
   }
-  const caret = onBlankLine(written, start);
-  return { text: written, start: caret, end: caret };
+  return pressed.some(({ isHeld }) => isHeld)
+    ? { text: written, start, end }
+    : apartFromDivider(written, onBlankLine(written, start));
+}
+
+/** The caret with a blank line above it where a divider is, since a second press would take that one away too. */
+function apartFromDivider(text: string, caret: number): TextSelection {
+  const selection = { text, start: caret, end: caret };
+  if (dividersAt(selection, blocksOf(text).dividers).length === 0) {
+    return selection;
+  }
+  const lineBreak = lineBreakOf(text);
+  const start = caret + lineBreak.length;
+  return { text: text.slice(0, caret) + lineBreak + text.slice(caret), start, end: start };
+}
+
+function lineBreakOf(text: string): string {
+  return text.includes('\r\n') ? '\r\n' : '\n';
 }
 
 /** What goes with a divider, so that one blank line stays between the blocks above and below it. */
@@ -127,21 +155,19 @@ function removedWith(text: string, { start, end, isHeld }: Divider): Range {
   if (isBetweenWords) {
     return { start: lineStart, end: endOfWords(text, end) };
   }
-  const isBlankTwice =
-    lineStart > 0 && isBlankAbove(text, lineStart) && isBlankBelow(text, lineEnd);
+  const isBlankTwice = isBlankAbove(text, lineStart) && isBlankBelow(text, lineEnd);
   return { start: lineStart, end: (isBlankTwice ? endOfLine(text, lineEnd + 1) : lineEnd) + 1 };
 }
 
 /** The caret, or the blank line above it when the words below a divider have come up to it. */
 function onBlankLine(text: string, caret: number): number {
-  const line = startOfLine(text, caret);
-  const isOnWords = !blank.test(text.slice(line, endOfLine(text, caret)));
-  return caret === line && isOnWords ? startOfLine(text, line - 1) : caret;
+  const isOnWords = !blank.test(text.slice(caret, endOfLine(text, caret)));
+  return isOnWords ? startOfLine(text, caret - 1) : caret;
 }
 
-/** Whether the line above one is blank, or there is none. */
+/** Whether there is a line above one, and it is blank. */
 function isBlankAbove(text: string, lineStart: number): boolean {
-  return lineStart === 0 || blank.test(text.slice(startOfLine(text, lineStart - 1), lineStart - 1));
+  return lineStart > 0 && blank.test(text.slice(startOfLine(text, lineStart - 1), lineStart - 1));
 }
 
 /** Whether there is a line below one, and it is blank. */

@@ -289,6 +289,17 @@ describe('divider on a text with thousands of dividers', () => {
   });
 });
 
+describe('divider on a long text where one of many dividers has to stay', () => {
+  it('takes the others away', { timeout: 30_000 }, () => {
+    const others = 'Zed\n\n---\n\n'.repeat(2000);
+    const text = `${others}- Zed\n\n---\n\n    npm\n\n${others}`;
+
+    const result = press('divider', { text, start: 0, end: text.length });
+
+    expect(result.text.match(/^---$/gm)).toHaveLength(1);
+  });
+});
+
 describe('quote on more blocks than a function takes arguments', () => {
   it('quotes them all', { timeout: 20_000 }, () => {
     const text = '- a\n'.repeat(65_000);

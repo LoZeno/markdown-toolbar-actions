@@ -70,11 +70,12 @@ wiring.
   it goes past that end, or back inside; elsewhere in code it takes the backticks away.
 - `divider` puts `---` below the whole paragraph, heading, list, quote or code block that the selection ends in, or on
   the blank line it ends on, always outside lists and quotes. It keeps a blank line above and below it, since `---`
-  right below words makes a heading of them. The caret goes to the blank line below. When there are dividers on the
-  selected lines, of any kind that Markdown knows, or right above a caret on a blank line, the press takes those away
-  instead. One in a list item or a quote leaves its line there. The text stays as it is where a divider would be code,
-  as below a code block without its closing fence, or where other blocks would change without it, as when only the `-`
-  of a `- ***` right below words would be left, which makes a heading of them.
+  right below words makes a heading of them. The caret goes to the blank line below. Where the divider would be code, as
+  below a code block without its closing fence, the text stays as it is.
+- When there are dividers on the selected lines, of any kind that Markdown knows, or right above a caret on a blank
+  line, Divider takes those away instead. One in a list item or a quote leaves its line there. A divider stays where
+  other blocks would change without it, as when only the `-` of a `- ***` right below words would be left, which makes a
+  heading of them. The other selected dividers still go.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
@@ -82,9 +83,9 @@ wiring.
   character after it, and at a caret where a letter would change what other words are, as between two loose backticks,
   or before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay
   as they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a
-  press has read ten million characters for Bold and Italic, or one million for Inline code, counting each time it reads
-  the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on very many loose or
-  crossing marks can take over ten.
+  press has read ten million characters for Bold, Italic and Divider, or one million for Inline code, counting each time
+  it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on very many
+  loose or crossing marks can take over ten.
 - Inline code also leaves words alone that stand right beside a loose backtick, as `npm` does in ``run `npm now``, since
   new backticks would join that one. Select the backtick with the words to make code of both. A backtick after a
   backslash does not count.
@@ -97,8 +98,10 @@ wiring.
 - Pressed twice, every button gives the original text back, except that:
   - marks of the same kind inside the selected words go: Italic twice on `Zed *pays*` gives `Zed pays`;
   - a list line can come back with fewer spaces before it;
-  - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was on,
-    and does not bring the selection back;
+  - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was
+    on, and does not bring the selection back. When the first press takes dividers away, the second writes one `---` on
+    the blank line of the caret, or below the block that the selection then ends in. So another style, more than one
+    divider, or a place in a list or a quote does not come back;
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
@@ -171,8 +174,9 @@ so a second press may not give the original text back.
   item gives the item words, so that indented text below a blank line joins it.
 - A divider quoted right after a bullet, as in `- > ---`, makes the whole line a divider when Quote takes the quote away, so
   the list goes. This only happens when the divider has the character of the bullet.
-- Without the divider between them, two lists of the same kind become one, and the later items of a numbered list get new
-  numbers. Words indented below the divider can then join a list above it.
+- Without the divider between them, two lists of the same kind become one, and the later items of a numbered list get
+  new numbers. A second press then puts the divider below that list. Words indented below the divider can join a list
+  above it too.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
   the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
   same goes for two lists quoted in one press, and for a list quoted together with only the start of a quote that has
