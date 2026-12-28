@@ -508,15 +508,27 @@ function outside(pieces: readonly Range[], nodes: readonly NamedRange[]): readon
 }
 
 /** What Markdown read outside the pieces before the press, at the places where that stands after it. */
-function movedNodes({ nodes }: Reading, { pieces, sources }: Written): readonly NamedRange[] {
-  const ends = sources.map(({ end }) => end);
+function movedNodes({ nodes }: Reading, { text, pieces, sources }: Written): readonly NamedRange[] {
+  const sourceEnds = sources.map(({ end }) => end);
   const moved = (position: number) => {
-    const before = firstFrom(ends, position + 1);
+    const before = firstFrom(sourceEnds, position + 1);
     return position + (pieces[before - 1]?.end ?? 0) - (sources[before - 1]?.end ?? 0);
+  };
+  const unwrapped = pieces.filter(({ fence }) => fence === 0);
+  const starts = new Set(unwrapped.map(({ start }) => start));
+  const ends = new Set(unwrapped.map(({ end }) => end));
+  // Spaces at an end of code come before the paragraph, or join the break of the line, once the backticks are gone.
+  const startOf = (name: string, start: number) => {
+    if (/^(?:Paragraph|SetextHeading\d)$/.test(name) && starts.has(start)) {
+      return start + (/^\s*/.exec(text.slice(start))?.[0].length ?? 0);
+    }
+    return name === 'HardBreak' && ends.has(start) && text[start] === ' '
+      ? text.slice(0, start).trimEnd().length
+      : start;
   };
   return outside(sources, nodes).map(({ name, start, end }) => ({
     name,
-    start: moved(start),
+    start: startOf(name, moved(start)),
     end: moved(end),
   }));
 }

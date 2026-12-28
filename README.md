@@ -60,22 +60,21 @@ wiring.
   the one right beside it and so change a list or a code block, as with two numbered lists.
 - `inlineCode` shows the selected words as they are written: marks, links and backslashes among them become text. Where
   the selection crosses an end of a link or of a bold or italic phrase, the words inside and outside it become code
-  apart. Code that the selected words hold or touch joins them. When all the words are code, the press takes away the
-  whole of that code, also when only a part of it is selected, and selects its words. The backticks stay where the text
-  outside the code would change without them, or where the words would become a divider, a code block or only markers of
-  a line.
+  apart. A picture becomes code only with words beside it; selected by itself or in part it stays as it is. Code that
+  the selected words hold or touch joins them. When all the words are code, the press takes away the whole of that code,
+  also when only a part of it is selected, and selects its words. The backticks stay where the text outside the code
+  would change without them, or where the words would become a divider, a code block or only markers of a line.
 - Code gets as many backticks as it needs: two around ``a`b``, or after a single backtick that is text, with a space
   beside a backtick at an end of the words.
-- With only a caret, Inline code puts it between two backticks, before the closing `##` of a heading. At an end of code it goes past that end, or back inside;
-  elsewhere in code it takes the backticks away.
+- With only a caret, Inline code puts it between two backticks, before the closing `##` of a heading. At an end of code
+  it goes past that end, or back inside; elsewhere in code it takes the backticks away.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
   a link's address. The same goes for Inline code right after a backslash, unless a caret there can move past the
-  character after it, and at a caret where a letter would change
-  what other words are, as between two loose backticks, or before backticks that an empty pair would join. With several
-  lines selected, only the lines where that happens stay as they are; in a long text where many lines affect each other,
-  some beside them can stay too. That starts once a press has read ten million characters for Bold and Italic, or one
+  character after it, and at a caret where a letter would change what other words are, as between two loose backticks, or
+  before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay as
+  they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a press has read ten million characters for Bold and Italic, or one
   million for Inline code, counting each time it reads the text. A press on 100,000 characters of ordinary text takes no
   more than a few seconds; one on very many loose or crossing marks can take over ten.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold

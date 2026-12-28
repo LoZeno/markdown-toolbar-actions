@@ -12308,5 +12308,230 @@
       "start": 8,
       "end": 16
     }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that starts a paragraph",
+    "button": "inlineCode",
+    "text": "` npm` now",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": " npm now",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that starts a paragraph, pressed twice",
+    "button": "inlineCode",
+    "text": "` npm` now",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": " `npm` now",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code takes the backticks around a caret from code with a space that starts a paragraph",
+    "button": "inlineCode",
+    "text": "` npm` now",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": " npm now",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code takes the backticks around a caret from code with a space that starts a paragraph, pressed twice",
+    "button": "inlineCode",
+    "text": "` npm` now",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": " np``m now",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that starts a list item",
+    "button": "inlineCode",
+    "text": "- ` npm` now",
+    "start": 2,
+    "end": 8,
+    "expected": {
+      "text": "-  npm now",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that starts a list item, pressed twice",
+    "button": "inlineCode",
+    "text": "- ` npm` now",
+    "start": 2,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "-  `npm` now",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that starts a quote",
+    "button": "inlineCode",
+    "text": "> ` npm` now",
+    "start": 2,
+    "end": 8,
+    "expected": {
+      "text": ">  npm now",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that starts a quote, pressed twice",
+    "button": "inlineCode",
+    "text": "> ` npm` now",
+    "start": 2,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": ">  `npm` now",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that ends a paragraph",
+    "button": "inlineCode",
+    "text": "now `npm `",
+    "start": 4,
+    "end": 10,
+    "expected": {
+      "text": "now npm ",
+      "start": 4,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space that ends a paragraph, pressed twice",
+    "button": "inlineCode",
+    "text": "now `npm `",
+    "start": 4,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "now `npm` ",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code leaves code alone that would be indented code without its backticks",
+    "button": "inlineCode",
+    "text": "`    npm` now",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "`    npm` now",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code leaves code alone that would be indented code without its backticks, pressed twice",
+    "button": "inlineCode",
+    "text": "`    npm` now",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "`    npm` now",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code leaves a picture alone beside other words",
+    "button": "inlineCode",
+    "text": "see ![Kira](kira.png) now",
+    "start": 4,
+    "end": 21,
+    "expected": {
+      "text": "see ![Kira](kira.png) now",
+      "start": 4,
+      "end": 21
+    }
+  },
+  {
+    "name": "inline code leaves a picture alone beside other words, pressed twice",
+    "button": "inlineCode",
+    "text": "see ![Kira](kira.png) now",
+    "start": 4,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "see ![Kira](kira.png) now",
+      "start": 4,
+      "end": 21
+    }
+  },
+  {
+    "name": "inline code marks a picture with the words beside it",
+    "button": "inlineCode",
+    "text": "see ![Kira](kira.png) now",
+    "start": 4,
+    "end": 25,
+    "expected": {
+      "text": "see `![Kira](kira.png) now`",
+      "start": 5,
+      "end": 26
+    }
+  },
+  {
+    "name": "inline code marks a picture with the words beside it, pressed twice",
+    "button": "inlineCode",
+    "text": "see ![Kira](kira.png) now",
+    "start": 4,
+    "end": 25,
+    "presses": 2,
+    "expected": {
+      "text": "see ![Kira](kira.png) now",
+      "start": 4,
+      "end": 25
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space before a line break",
+    "button": "inlineCode",
+    "text": "`npm `  \nci",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "npm   \nci",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code takes the backticks from code with a space before a line break, pressed twice",
+    "button": "inlineCode",
+    "text": "`npm `  \nci",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "`npm`   \nci",
+      "start": 1,
+      "end": 4
+    }
   }
 ]

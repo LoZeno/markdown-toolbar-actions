@@ -5931,15 +5931,24 @@ var MarkdownActions = (() => {
       (node) => wordless.test(node.name) || !piecesAt(node).some((piece) => contains(piece, node))
     );
   }
-  function movedNodes({ nodes }, { pieces, sources }) {
-    const ends = sources.map(({ end }) => end);
+  function movedNodes({ nodes }, { text, pieces, sources }) {
+    const sourceEnds = sources.map(({ end }) => end);
     const moved = (position) => {
-      const before = firstFrom(ends, position + 1);
+      const before = firstFrom(sourceEnds, position + 1);
       return position + (pieces[before - 1]?.end ?? 0) - (sources[before - 1]?.end ?? 0);
+    };
+    const unwrapped2 = pieces.filter(({ fence }) => fence === 0);
+    const starts = new Set(unwrapped2.map(({ start }) => start));
+    const ends = new Set(unwrapped2.map(({ end }) => end));
+    const startOf = (name2, start) => {
+      if (/^(?:Paragraph|SetextHeading\d)$/.test(name2) && starts.has(start)) {
+        return start + (/^\s*/.exec(text.slice(start))?.[0].length ?? 0);
+      }
+      return name2 === "HardBreak" && ends.has(start) && text[start] === " " ? text.slice(0, start).trimEnd().length : start;
     };
     return outside(sources, nodes).map(({ name: name2, start, end }) => ({
       name: name2,
-      start: moved(start),
+      start: startOf(name2, moved(start)),
       end: moved(end)
     }));
   }
