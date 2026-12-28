@@ -74,8 +74,9 @@ wiring.
   below a code block without its closing fence, the text stays as it is.
 - When there are dividers on the selected lines, of any kind that Markdown knows, or right above a caret on a blank
   line, Divider takes those away instead. One in a list item or a quote leaves its line there. A divider stays where
-  other blocks would change without it, as when only the `-` of a `- ***` right below words would be left, which makes a
-  heading of them. The other selected dividers still go.
+  without it other blocks would change, or go in or out of a list. One example is `- ***` right below words, as the `-`
+  that is left would make a heading of them; another is a divider between a list and words indented as far as those of
+  its items. The other selected dividers still go.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
@@ -175,8 +176,7 @@ so a second press may not give the original text back.
 - A divider quoted right after a bullet, as in `- > ---`, makes the whole line a divider when Quote takes the quote away, so
   the list goes. This only happens when the divider has the character of the bullet.
 - Without the divider between them, two lists of the same kind become one, and the later items of a numbered list get
-  new numbers. A second press then puts the divider below that list. Words indented below the divider can join a list
-  above it too.
+  new numbers. A second press then puts the divider below that list.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
   the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
   same goes for two lists quoted in one press, and for a list quoted together with only the start of a quote that has

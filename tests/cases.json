@@ -14235,6 +14235,156 @@
     }
   },
   {
+    "name": "divider stays where the words below would leave its list item",
+    "button": "divider",
+    "text": "- ***\n\n  Vex",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- ***\n\n  Vex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider stays where the words below would leave its list item, pressed twice",
+    "button": "divider",
+    "text": "- ***\n\n  Vex",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- ***\n\n  Vex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider stays where the words below would leave its indented list item with Windows line breaks",
+    "button": "divider",
+    "text": "  - ***\r\n\r\n    Vex",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "  - ***\r\n\r\n    Vex",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider stays where the words below would leave its indented list item with Windows line breaks, pressed twice",
+    "button": "divider",
+    "text": "  - ***\r\n\r\n    Vex",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "  - ***\r\n\r\n    Vex",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider stays where the words below would join a list",
+    "button": "divider",
+    "text": "- Zed\n\n---\n\n  Vex",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- Zed\n\n---\n\n  Vex",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider stays where the words below would join a list, pressed twice",
+    "button": "divider",
+    "text": "- Zed\n\n---\n\n  Vex",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n\n---\n\n  Vex",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider leaves its line in a list item below other words",
+    "button": "divider",
+    "text": "- Zed\n\n  ***\n\n  Vex",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "- Zed\n\n  \n\n  Vex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider leaves its line in a list item below other words, pressed twice",
+    "button": "divider",
+    "text": "- Zed\n\n  ***\n\n  Vex",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n\n  \n\n  Vex\n\n---\n",
+      "start": 22,
+      "end": 22
+    }
+  },
+  {
+    "name": "divider goes away below another one with the blank line between them selected",
+    "button": "divider",
+    "text": "Zed\n\n---\n\n---\n\nVex",
+    "start": 9,
+    "end": 13,
+    "expected": {
+      "text": "Zed\n\n---\n\n\nVex",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider goes away below another one with the blank line between them selected, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\n---\n\nVex",
+    "start": 9,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\n---\n\nVex",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes away with the words above it left out of the selection",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 3,
+    "end": 8,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "divider goes away with the words above it left out of the selection, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 3,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
     "name": "divider joins two numbered lists when it goes away",
     "button": "divider",
     "text": "1. Zed\n\n---\n\n1. Vex",

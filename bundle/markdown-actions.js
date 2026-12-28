@@ -4225,7 +4225,7 @@ var MarkdownActions = (() => {
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
   var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
   var widestIndent = 3;
-  var emptyItem = /^(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
+  var emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
   function endsAt(text, endsParagraph) {
     const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from) => from };
     return endsParagraph(noLists, line);
@@ -4679,12 +4679,15 @@ var MarkdownActions = (() => {
         if (name2 === "HorizontalRule") {
           dividers.push({ start: from, end: to, isHeld: !isOutermost(node) });
         } else if (!containers.has(name2) && !markers.has(name2)) {
-          others.push(`${name2} ${text.slice(from, to).trim()}`);
+          others.push(`${holdersOf(node)} ${name2} ${text.slice(from, to).trim()}`);
         }
         return containers.has(name2);
       }
     });
     return { outermost: outermost2, dividers, others };
+  }
+  function holdersOf({ parent }) {
+    return parent === null ? "" : `${holdersOf(parent)} ${parent.name}`;
   }
   function isOutermost(node) {
     return node.parent?.name === "Document";
@@ -4728,10 +4731,8 @@ var MarkdownActions = (() => {
     const moved = (from) => removed.reduce((to, { start: start2, end: end2 }) => to - Math.max(0, Math.min(from, end2) - start2), from);
     const start = moved(selection.start);
     const end = moved(selection.end);
-    if (start !== end) {
-      return { text: written2, start, end };
-    }
-    return pressed.some(({ isHeld: isHeld2 }) => isHeld2) ? { text: written2, start, end } : apartFromDivider(written2, onBlankLine(written2, start));
+    const hasWords = written2.slice(start, end).trim() !== "";
+    return hasWords || pressed.some(({ isHeld: isHeld2 }) => isHeld2) ? { text: written2, start, end } : apartFromDivider(written2, onBlankLine(written2, start));
   }
   function apartFromDivider(text, caret) {
     const selection = { text, start: caret, end: caret };

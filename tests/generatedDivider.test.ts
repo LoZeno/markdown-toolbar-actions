@@ -28,7 +28,7 @@ const lineWords = [
   '1986. a',
 ];
 
-function carets(): readonly TextSelection[] {
+function selections(): readonly TextSelection[] {
   return Array.from({ length: 6000 }, () => {
     const lines = Array.from({ length: 1 + Math.floor(next() * 6) }, () =>
       (oneOf(prefixes) + oneOf(lineWords)).trimEnd(),
@@ -36,7 +36,12 @@ function carets(): readonly TextSelection[] {
     const text = lines.join(next() < 0.8 ? '\n' : '\r\n');
     const caret = Math.floor(next() * (text.length + 1));
     const start = text[caret - 1] === '\r' ? caret - 1 : caret;
-    return { text, start, end: start };
+    const isCaret = next() < 0.6;
+    return {
+      text,
+      start,
+      end: isCaret ? start : start + Math.floor(next() * (text.length - start + 1)),
+    };
   });
 }
 
@@ -65,11 +70,12 @@ const withPlainDividers = (text: string) =>
 const dividersIn = (text: string) =>
   outermostBlocks(text).filter((block) => block === 'HorizontalRule').length;
 
-const pressedTexts = carets().map((before) => ({ before, after: press('divider', before) }));
+const pressedTexts = selections().map((before) => ({ before, after: press('divider', before) }));
 
 /** Without those where the blocks beside the divider, such as two lists, became one. */
 const removed = pressedTexts.filter(
   ({ before, after }) =>
+    before.start === before.end &&
     dividersIn(after.text) < dividersIn(before.text) &&
     outermostBlocks(after.text).length === outermostBlocks(before.text).length - 1,
 );
@@ -105,6 +111,14 @@ describe('a divider on generated texts', () => {
       ({ before, after }) =>
         withPlainDividers(press('divider', after).text) !== withPlainDividers(before.text),
     );
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('is the only one that the press after a removal changes', () => {
+    const wrong = pressedTexts
+      .filter(({ before, after }) => dividersIn(after.text) < dividersIn(before.text))
+      .filter(({ after }) => dividersIn(press('divider', after).text) < dividersIn(after.text));
 
     expect(wrong).toEqual([]);
   });

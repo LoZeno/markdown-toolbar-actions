@@ -21,7 +21,10 @@ interface Blocks {
   /** The blocks that no other block holds, such as whole lists, without the blank lines at their end. */
   readonly outermost: readonly Range[];
   readonly dividers: readonly Divider[];
-  /** The kind and the words of each paragraph, heading and code block, and of each line with an address. */
+  /**
+   * The kind and the words of each paragraph, heading and code block, and of each line with an address, after the kinds
+   * of the lists and quotes that hold it.
+   */
   readonly others: readonly string[];
 }
 
@@ -33,7 +36,7 @@ export function toggleDivider(selection: TextSelection): TextSelection {
   const { text } = selection;
   const before = blocksOf(text);
   const pressed = dividersAt(selection, before.dividers);
-  // Text right beside a divider can become a heading or code with it or without it.
+  // Text right beside a divider can become a heading or code, or go in or out of a list, with it or without it.
   const whenRight = (result: TextSelection) =>
     JSON.stringify(blocksOf(result.text).others) === JSON.stringify(before.others) ? result : null;
   if (pressed.length === 0) {
@@ -60,12 +63,16 @@ function blocksOf(text: string): Blocks {
       if (name === 'HorizontalRule') {
         dividers.push({ start: from, end: to, isHeld: !isOutermost(node) });
       } else if (!containers.has(name) && !markers.has(name)) {
-        others.push(`${name} ${text.slice(from, to).trim()}`);
+        others.push(`${holdersOf(node)} ${name} ${text.slice(from, to).trim()}`);
       }
       return containers.has(name);
     },
   });
   return { outermost, dividers, others };
+}
+
+function holdersOf({ parent }: SyntaxNode): string {
+  return parent === null ? '' : `${holdersOf(parent)} ${parent.name}`;
 }
 
 function isOutermost(node: SyntaxNode): boolean {
@@ -121,10 +128,8 @@ function withoutDividers(selection: TextSelection, pressed: readonly Divider[]):
     removed.reduce((to, { start, end }) => to - Math.max(0, Math.min(from, end) - start), from);
   const start = moved(selection.start);
   const end = moved(selection.end);
-  if (start !== end) {
-    return { text: written, start, end };
-  }
-  return pressed.some(({ isHeld }) => isHeld)
+  const hasWords = written.slice(start, end).trim() !== '';
+  return hasWords || pressed.some(({ isHeld }) => isHeld)
     ? { text: written, start, end }
     : apartFromDivider(written, onBlankLine(written, start));
 }
