@@ -253,8 +253,10 @@ so a second press may not give the original text back.
   which holds all the text below until something is typed between the tildes or they are taken away. The buttons read
   those tildes as words, so they work there and below, also in code that someone starts with four tildes and no
   language, and has no line of tildes at its end. In front of words, as in `~~~~Zed pays`, such tildes look like code in
-  a language: the buttons work at a caret between them, but not in the text below. Strikethrough does nothing on an
-  empty line when its tildes would pair with others further up or down, as above a code block between lines of `~~~~`.
+  a language: at a caret between them all buttons but Bold and Italic work, and in the text below they do not. Bold and
+  Italic do nothing at that caret, as Markdown reads no closing tildes between an asterisk and a letter. Strikethrough
+  does nothing at a caret on an empty line, or right before a line's first word, when its tildes would pair with others
+  further up or down, as above a code block between lines of `~~~~`.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The
   same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a

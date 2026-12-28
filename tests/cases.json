@@ -21375,6 +21375,81 @@
     }
   },
   {
+    "name": "bold does nothing in empty tildes right before a word",
+    "button": "bold",
+    "text": "~~~~Zed pays",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~~~Zed pays",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bold does nothing in empty tildes right before a word, pressed twice",
+    "button": "bold",
+    "text": "~~~~Zed pays",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "italic does nothing in empty tildes right before a word",
+    "button": "italic",
+    "text": "~~~~Zed pays",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~~~Zed pays",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "italic does nothing in empty tildes right before a word, pressed twice",
+    "button": "italic",
+    "text": "~~~~Zed pays",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough before the first word of a line above a code block in four tildes does nothing",
+    "button": "strikethrough",
+    "text": "Zed pays\n\n~~~~\nnpm ci\n~~~~",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "Zed pays\n\n~~~~\nnpm ci\n~~~~",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "strikethrough before the first word of a line above a code block in four tildes does nothing, pressed twice",
+    "button": "strikethrough",
+    "text": "Zed pays\n\n~~~~\nnpm ci\n~~~~",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays\n\n~~~~\nnpm ci\n~~~~",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
     "name": "bold goes inside empty tildes",
     "button": "bold",
     "text": "~~~~",
