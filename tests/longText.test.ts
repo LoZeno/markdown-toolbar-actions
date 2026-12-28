@@ -289,9 +289,15 @@ describe('divider on a text with thousands of dividers', () => {
   });
 });
 
+// A list item is two nodes deep, a list and its item, so half as many are as deep as the quotes.
+const nested = [
+  { marker: '>', depth: 15_000 },
+  { marker: '- ', depth: 7500 },
+];
+
 describe('divider in thousands of quotes or list items inside each other', () => {
-  it.each(['>', '- '])('goes below them: %s', { timeout: 30_000 }, (marker) => {
-    const text = `${marker.repeat(15_000)}Zed`;
+  it.each(nested)('goes below them: $marker', { timeout: 30_000 }, ({ marker, depth }) => {
+    const text = `${marker.repeat(depth)}Zed`;
 
     const result = press('divider', { text, start: text.length, end: text.length });
 
@@ -340,11 +346,40 @@ describe('link on a text with thousands of links', () => {
 });
 
 describe('link in thousands of quotes or list items inside each other', () => {
-  it.each(['>', '- '])('goes after their markers: %s', { timeout: 30_000 }, (marker) => {
-    const text = marker.repeat(15_000);
+  it.each(nested)('goes after their markers: $marker', { timeout: 30_000 }, ({ marker, depth }) => {
+    const text = marker.repeat(depth);
 
     const result = press('link', { text: `${text}Zed`, start: text.length, end: text.length + 3 });
 
     expect(result.text).toBe(`${text}[Zed](url)`);
+  });
+});
+
+describe('link on a text with thousands of links that have to stay', () => {
+  it('leaves them soon', () => {
+    // Trying them apart from each other takes over twenty seconds here, against well under one.
+    const text = Array.from({ length: 10_000 }, (_, n) => `[${n + 1}. Zed](#c)`).join('\n');
+    const started = Date.now();
+
+    press('link', { text, start: 0, end: text.length });
+
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('still takes the ones between them away', { timeout: 30_000 }, () => {
+    const text = '[- Zed](a.md)\n\n[Vex](b.md) pays\n\n'.repeat(1000);
+
+    const result = press('link', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('[- Zed](a.md)\n\nVex pays\n\n'.repeat(1000));
+  });
+
+  it('keeps the last use of each address', { timeout: 30_000 }, () => {
+    const uses = Array.from({ length: 1000 }, (_, n) => `[Zed][${n}] [Vex][${n}]\n\n`).join('');
+    const lines = Array.from({ length: 1000 }, (_, n) => `[${n}]: a.md\n`).join('');
+
+    const result = press('link', { text: uses + lines, start: 0, end: uses.length });
+
+    expect(result.text).toBe(uses.replaceAll(/\[Zed\]\[\d+\]/g, 'Zed') + lines);
   });
 });

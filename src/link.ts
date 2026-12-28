@@ -1,4 +1,5 @@
 import type { SyntaxNode } from '@lezer/common';
+import { withWholeCharacters } from './characters.js';
 import { contentTree } from './contentTree.js';
 import { endOfWordsAbove, startOfLine, wordsFinder } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
@@ -13,13 +14,18 @@ const addressToType = 'url';
 /** How many characters a press may read, all reads of the text together, to find the links that have to stay. */
 const mostCharacters = 10_000_000;
 
+/** A mail address or a site without its protocol, which a link would take for a page of the site it is on. */
+const unfinishedAddresses = [
+  { address: /^[^\s@/?#:]+@[^\s@/?#]+\.[a-z]{2,}$/i, before: 'mailto:' },
+  { address: /^www\.\S+$/i, before: 'https://' },
+];
+
 const addresses = [
+  ...unfinishedAddresses.map(({ address }) => address),
   /^[a-z][a-z\d+.-]*:\/\/\S+$/i,
   /^(?:mailto|tel):\S+$/i,
-  /^www\.\S+$/i,
   // A page or a part of one on the same site.
   /^(?:\.{0,2}\/|#)\S+$/,
-  /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i,
   // A site or a file without the rest of its address, as in `example.com/a` or `readme.md`.
   /^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/iu,
 ];
@@ -42,21 +48,22 @@ interface Edit extends Range {
  * Makes a link of the selected address or words, or puts one at the caret, and selects what the writer still has to
  * type. When the selection touches links, or the caret is in one, takes those away instead.
  */
-export function toggleLink(selection: TextSelection): TextSelection {
+export function toggleLink(pressed: TextSelection): TextSelection {
+  const selection = withWholeCharacters(pressed);
   const { text, start, end } = selection;
   const links = linksIn(selection).filter((link) =>
     start === end ? link.start < start && start < link.end : overlaps(link, selection),
   );
   if (links.length === 0) {
-    return withLink(selection) ?? selection;
+    return withLink(selection) ?? pressed;
   }
   const removed = pressedWherePossible(
     { textLength: text.length, mostCharacters },
     links,
     (some) => withoutLinks(selection, some),
-    () => [],
+    (some) => linksToKeep(text, some),
   );
-  return removed?.selection ?? selection;
+  return removed?.selection ?? pressed;
 }
 
 /** The links of a text, except those in the description of a picture, which nobody sees as links. */
@@ -189,7 +196,9 @@ function wordsSelected({ text, start, end }: TextSelection): Range {
 }
 
 /** The address as a link can hold it, in angle brackets when its own brackets would end the link, or null. */
-function addressAsWritten(selected: string): string | null {
+function addressAsWritten(address: string): string | null {
+  const before = unfinishedAddresses.find((one) => one.address.test(address))?.before ?? '';
+  const selected = `${before}${address}`;
   if (hasPairedBrackets(selected)) {
     return selected;
   }
@@ -229,6 +238,62 @@ function withoutLinks(selection: TextSelection, links: readonly Link[]): TextSel
   };
 }
 
+/** The links beside what would read differently if all of some links went at once, to be left out together. */
+function linksToKeep(text: string, links: readonly Link[]): readonly Link[] {
+  const { before, after, typed, moved } = readingsOf(
+    text,
+    links,
+    edited(text, links.flatMap(editsOf)),
+  );
+  const starts = links.map(({ start }) => moved(start));
+  const kept = new Set(lastUsesOfAddresses(text, links));
+  for (const { start } of innermost(differencesOf(before, after))) {
+    const next = firstFrom(starts, start + 1);
+    const line = startOfLine(typed, start);
+    const beside = [next - 1, next].find(
+      (index) => startOfLine(typed, starts[index] ?? typed.length + 1) === line,
+    );
+    const link = beside === undefined ? undefined : links[beside];
+    if (link !== undefined) {
+      kept.add(link);
+    }
+  }
+  return [...kept];
+}
+
+/** For each line with an address that only some links use, the last of those, as the line is text without them. */
+function lastUsesOfAddresses(text: string, links: readonly Link[]): readonly Link[] {
+  const byStart = new Map(links.map((link) => [link.start, link]));
+  return contentTree(text).addresses.flatMap(({ uses }) => {
+    const users = uses.map(({ from }) => byStart.get(from));
+    const last = users.at(-1);
+    return last === undefined || users.includes(undefined) ? [] : [last];
+  });
+}
+
+/** What only one of two readings has, in the order of the text; a node that only ends elsewhere is in both. */
+function differencesOf(
+  before: readonly NamedRange[],
+  after: readonly NamedRange[],
+): readonly NamedRange[] {
+  const placesOf = (nodes: readonly NamedRange[]) =>
+    new Set(nodes.map(({ name, start }) => `${name} ${start}`));
+  const placesBefore = placesOf(before);
+  const placesAfter = placesOf(after);
+  return [
+    ...before.filter(({ name, start }) => !placesAfter.has(`${name} ${start}`)),
+    ...after.filter(({ name, start }) => !placesBefore.has(`${name} ${start}`)),
+  ].sort((one, other) => one.start - other.start || other.end - one.end);
+}
+
+/** The nodes without those right around another one, which start where nothing may have changed. */
+function innermost(nodes: readonly NamedRange[]): readonly NamedRange[] {
+  return nodes.filter((node, index) => {
+    const next = nodes[index + 1];
+    return next === undefined || !contains(node, next);
+  });
+}
+
 /** What goes with a link, before and after what stays of it. */
 function editsOf({ start, end, kept }: Link): readonly Edit[] {
   return [
@@ -262,11 +327,23 @@ function moverOver(edits: readonly Edit[]): (position: number) => number {
   };
 }
 
-/**
- * Whether Markdown finds the same in a text with links as in the text without them, apart from the links. Where nothing
- * stays of a link, a letter stands for what the writer types there.
- */
+/** Whether Markdown finds the same in a text with links as in the text without them, apart from the links. */
 function changesOnlyLinks(linked: string, links: readonly Link[], plain: string): boolean {
+  const { before, after } = readingsOf(linked, links, plain);
+  return JSON.stringify(before) === JSON.stringify(after);
+}
+
+/** What Markdown finds in a text with links and in the one without them, apart from the links. */
+interface Readings {
+  /** The nodes of the text with links, at the places where they are without them. */
+  readonly before: readonly NamedRange[];
+  readonly after: readonly NamedRange[];
+  /** The text without the links; where nothing stays of one, a letter stands for what the writer types there. */
+  readonly typed: string;
+  readonly moved: (position: number) => number;
+}
+
+function readingsOf(linked: string, links: readonly Link[], plain: string): Readings {
   const edits = links.flatMap((link): readonly Edit[] =>
     link.keeps === 'nothing' ? [{ start: link.start, end: link.end, written: 'x' }] : editsOf(link),
   );
@@ -282,11 +359,9 @@ function changesOnlyLinks(linked: string, links: readonly Link[], plain: string)
   const before = nodesOf(linked)
     .filter((node) => !isInEdit(node) && !isAddress(node))
     .filter((node) => node.name !== 'Link' || !isLink(node, true))
-    .map(({ name, start, end }) => `${name} ${moved(start)} ${moved(end)}`);
-  const after = nodesOf(typed)
-    .filter((node) => !isAddressAfter(node))
-    .map(({ name, start, end }) => `${name} ${start} ${end}`);
-  return JSON.stringify(before) === JSON.stringify(after);
+    .map(({ name, start, end }) => ({ name, start: moved(start), end: moved(end) }));
+  const after = nodesOf(typed).filter((node) => !isAddressAfter(node));
+  return { before, after, typed, moved };
 }
 
 function nodesOf(text: string): readonly NamedRange[] {

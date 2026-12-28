@@ -29,17 +29,14 @@ let recent: readonly { readonly text: string; readonly read: ContentTree }[] = [
 /**
  * Reads a text. The parser takes any `[words]` for a link, and a line such as `[Kira]: Yes.` for a hidden address. Here
  * brackets are a link or a picture only when they have an address, and such a line is words unless a picture or a
- * `[text][label]` link uses it. Other brackets are read as `(` and `)`, so that nothing else in the text moves. That can
+ * `[text][label]` link uses it. Other brackets are read as commas, so that nothing else in the text moves. That can
  * make a link or an address of what is around or below them, so this repeats until only real ones are left.
  */
 export function contentTree(text: string): ContentTree {
   const known = recent.find((one) => one.text === text);
-  if (known !== undefined) {
-    return known.read;
-  }
-  const read = readTree(text);
-  recent = [{ text, read }, ...recent.slice(0, 1)];
-  return read;
+  const latest = known ?? { text, read: readTree(text) };
+  recent = [latest, ...recent.filter((one) => one !== known).slice(0, 1)];
+  return latest.read;
 }
 
 /** Forgets the trees read during a press, which would otherwise stay in memory. */
@@ -63,7 +60,7 @@ function readTree(text: string): ContentTree {
     if (words.length === 0) {
       break;
     }
-    shown = withParentheses(shown, words);
+    shown = withCommas(shown, words);
     tree = contentParser.parse(shown);
   }
   return {
@@ -161,11 +158,12 @@ function addUsed(
   }
 }
 
-function withParentheses(text: string, words: readonly Bracketed[]): string {
+/** With parentheses instead, `[1][2][3]` would read as `[2](3)`, a link that the text does not have. */
+function withCommas(text: string, words: readonly Bracketed[]): string {
   const characters = text.split('');
   for (const { open, close } of words) {
-    characters[open] = '(';
-    characters[close] = ')';
+    characters[open] = ',';
+    characters[close] = ',';
   }
   return characters.join('');
 }

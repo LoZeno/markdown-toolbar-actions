@@ -82,14 +82,16 @@ wiring.
 - `link` makes `[text](address)` of a selected address, and selects `text` for the writer to type over. An address is
   one word: it starts with a protocol such as `https://`, `mailto:`, `tel:`, `www.`, `/`, `./`, `../` or `#`, or it is a
   mail address, or a name with a dot and letters after it, as in `example.com/a` or `notes.md`. So a word such as
-  `Node.js` counts as one too. Angle brackets around the address go, and come back only where its own brackets need
-  them.
+  `Node.js` counts as one too. A mail address gets `mailto:` before it and a `www.` one `https://`, since a link would
+  take them for pages of its own site. Angle brackets around the address go, and come back only where its own brackets
+  need them.
 - Other selected words become `[words](url)`, with `url` selected. With only a caret, Link puts `[text](url)` there,
   with `text` selected. A link goes after the markers of its line and before the closing `##` of a heading.
 - When the selection touches links, or the caret is inside one, Link takes those away instead and leaves their words, or
   the address when the words are empty or still `text`. A link stays where its words would be read in another way
   without it, as in `[- a](b)`, and so does the last `[text][label]` link that uses an address, as the line with that
-  address would become text. The other selected links still go.
+  address would become text. The other selected links still go, but with more than eight selected, one can stay because
+  of another beside it that has to.
 - Link does nothing where Markdown would not read a link or would read the words around it in another way: in code,
   right before the fence of a code block, in a picture, right after `!` or a backslash, beside a divider, a list or
   heading marker without a space after it, or the underline of a heading, in a line such as `[label]: address`, on words
@@ -123,10 +125,11 @@ wiring.
     divider, or a place in a list or a quote does not come back. When a selected divider had to stay, a second press on
     the same selection changes nothing, and those that went do not come back;
   - Link twice on links that were there before writes one new link: their addresses and titles do not come back, nor do
-    words that were `text` or look like an address themselves. It makes one link of several where it can, and none where
-    their words are in more than one paragraph. When a selected link had to stay, a second press changes nothing, and
-    those that went do not come back. Angle brackets around an address do not come back either, and the spaces and line
-    markers at the ends of the selection are left out of it;
+    words that were `text` or look like an address themselves. A `mailto:` or `https://` that the first press put before
+    an address stays. It makes one link of several where it can, and none where their words are in more than one
+    paragraph. When a selected link had to stay, a second press changes nothing, and those that went do not come back.
+    Angle brackets around an address do not come back either, and the spaces and line markers at the ends of the
+    selection are left out of it;
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;

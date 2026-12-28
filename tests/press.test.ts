@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentTree } from '../src/contentTree.js';
 import { buttons, press, readEmphasis, type Button } from '../src/index.js';
 
 describe('press', () => {
@@ -62,5 +63,21 @@ describe('readEmphasis', () => {
       { bold: true, letters: 'me' },
       { bold: false, letters: 'Zed' },
     ]);
+  });
+});
+
+describe('the trees of the texts read', () => {
+  it('are forgotten when a press ends', () => {
+    const read = contentTree('Zed');
+    press('link', { text: 'Zed', start: 0, end: 3 });
+
+    expect(contentTree('Zed')).not.toBe(read);
+  });
+
+  it('are forgotten when the emphasis is read', () => {
+    const read = contentTree('Zed');
+    readEmphasis('Zed');
+
+    expect(contentTree('Zed')).not.toBe(read);
   });
 });

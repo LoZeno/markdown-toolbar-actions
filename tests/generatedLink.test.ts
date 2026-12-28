@@ -22,6 +22,7 @@ const pieces = [
   '**',
   '*',
   '`npm`',
+  '[1]',
   '[Lind](b.md)',
   '[text](url)',
   '![Kira](kira.png)',
@@ -120,6 +121,14 @@ describe('a link on generated texts', () => {
     const wrong = pressed
       .filter(({ before, after }) => linksIn(after.text) === linksIn(before.text))
       .filter(({ before, after }) => after.text !== before.text);
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('takes nothing away from a text that has no address in brackets', () => {
+    const wrong = pressed.filter(
+      ({ before, after }) => !before.text.includes('](') && after.text.length < before.text.length,
+    );
 
     expect(wrong).toEqual([]);
   });
