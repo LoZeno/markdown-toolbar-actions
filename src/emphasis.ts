@@ -30,6 +30,7 @@ import {
   withoutWords,
   withSpans,
 } from './phrases.js';
+import { contains } from './ranges.js';
 import { paragraphAround, readingAround, readsAlone } from './paragraph.js';
 import type { TextSelection } from './textSelection.js';
 
@@ -519,9 +520,18 @@ function looseMarksIn({ character, text }: Content): number {
   return text.split(character).length - 1;
 }
 
-/** Whether a block is no more than the empty marks of an earlier press, which alone on their line read as a divider. */
+/**
+ * Whether a block is no more than the empty marks of an earlier press. Alone on their line asterisks read as a divider,
+ * and tildes right before a word as the start of a code block in that language. One that is closed was there before them.
+ */
 function isEmptyPair(text: string, { start, end }: Range, caret: number): boolean {
-  return text[caret - 1] === '*' && text[caret] === '*' && /^[*\s]+$/.test(text.slice(start, end));
+  const block = text.slice(start, end);
+  if (text[caret - 1] === '*' && text[caret] === '*') {
+    return /^[*\s]+$/.test(block);
+  }
+  const [, ...later] = block.trimEnd().split('\n');
+  const isClosed = /^[\s>]*~{4,}$/.test(later.at(-1) ?? '');
+  return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
 }
 
 /** Whether a caret is in a code block, as when empty tildes at the caret pair with those of a block further on. */
@@ -627,13 +637,23 @@ function caretPlans(content: Content, position: Range, marker: Marker): readonly
     const next = units[position.end];
     const isBeforeWord =
       next !== undefined && next.edge !== 'space' && whole.some(({ end }) => end === position.end);
-    if (!isFirst && !isBeforeWord) {
-      return plansWith(content, marker, whole);
+    // A phrase cannot go on past an end of a link or of other marks, so there only the punctuation would get the style.
+    const isCut = whole.some(
+      (span) =>
+        contains(span, position) &&
+        units
+          .slice(span.start, span.end)
+          .some(({ kind }, at) => kind === 'wrapper' && !isHeld(spans[marker], span.start + at)),
+    );
+    const wholePlans = plansWith(content, marker, whole);
+    if (!isFirst && !isBeforeWord && !isCut) {
+      return wholePlans;
     }
     // Punctuation between the caret and a phrase stays as it is, unless marks beside it would not count.
     return [
       ...plansWith(content, marker, joined(units, spans[marker], position, 'adjacent')),
       ...plansWith(content, marker, joined(units, spans[marker], position, 'touching')),
+      ...(isCut ? wholePlans : []),
     ];
   }
   const isNoSpace = (unit: Unit | undefined) => unit?.edge !== 'space';

@@ -69,12 +69,13 @@ function readWithEmptyTildes(text: string): ContentTree {
   return readTree(text, tree, shown);
 }
 
-/** The four tildes that start a code block without an end. */
+/** The four tildes, with no language after them, that start a code block without an end. */
 function emptyTildesIn(tree: Tree, text: string): Part | null {
   let found: Part | null = null;
   tree.iterate({
     enter: ({ name, node }) => {
-      const [open, close] = name === 'FencedCode' ? node.getChildren('CodeMark') : [];
+      const isUnnamed = name === 'FencedCode' && node.getChild('CodeInfo') === null;
+      const [open, close] = isUnnamed ? node.getChildren('CodeMark') : [];
       if (open !== undefined && close === undefined && text.slice(open.from, open.to) === '~~~~') {
         found ??= { from: open.from, to: open.to };
       }

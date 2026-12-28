@@ -20681,9 +20681,9 @@
     "start": 8,
     "end": 8,
     "expected": {
-      "text": "~~Zed ~~**~~pays~~ now**",
-      "start": 6,
-      "end": 6
+      "text": "~~Zed~~ ~~~~**~~pays~~ now**",
+      "start": 10,
+      "end": 10
     }
   },
   {
@@ -20706,9 +20706,9 @@
     "start": 9,
     "end": 9,
     "expected": {
-      "text": "**dock **~~**Vex** a~~",
-      "start": 7,
-      "end": 7
+      "text": "**dock** ****~~**Vex** a~~",
+      "start": 11,
+      "end": 11
     }
   },
   {
@@ -20997,6 +20997,206 @@
       "text": "**Zed **",
       "start": 6,
       "end": 6
+    }
+  },
+  {
+    "name": "bold after punctuation that follows a struck phrase ending in bold words starts at the caret",
+    "button": "bold",
+    "text": "~~Was **200**~~ - ",
+    "start": 18,
+    "end": 18,
+    "expected": {
+      "text": "~~Was **200**~~ - ****",
+      "start": 20,
+      "end": 20
+    }
+  },
+  {
+    "name": "bold after punctuation that follows a struck phrase ending in bold words starts at the caret, pressed twice",
+    "button": "bold",
+    "text": "~~Was **200**~~ - ",
+    "start": 18,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "~~Was **200**~~ - ",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "bold after punctuation right beside a struck phrase ending in bold words starts at the caret",
+    "button": "bold",
+    "text": "~~Was **200**~~:",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "~~Was **200**~~:****",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "bold after punctuation right beside a struck phrase ending in bold words starts at the caret, pressed twice",
+    "button": "bold",
+    "text": "~~Was **200**~~:",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "~~Was **200**~~:",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "italic after a bracket that follows a struck phrase in italics starts at the caret",
+    "button": "italic",
+    "text": "~~*low*~~ (",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "~~*low*~~ (**",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "italic after a bracket that follows a struck phrase in italics starts at the caret, pressed twice",
+    "button": "italic",
+    "text": "~~*low*~~ (",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "~~*low*~~ (",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "strikethrough after a bracket that follows a bold phrase ending in struck words starts at the caret",
+    "button": "strikethrough",
+    "text": "**Was ~~200~~** (",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "**Was ~~200~~** (~~~~",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "strikethrough after a bracket that follows a bold phrase ending in struck words starts at the caret, pressed twice",
+    "button": "strikethrough",
+    "text": "**Was ~~200~~** (",
+    "start": 17,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "**Was ~~200~~** (",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "bold leaves code in four tildes with a language and no end alone",
+    "button": "bold",
+    "text": "~~~~js\nlet a = 1;",
+    "start": 11,
+    "end": 12,
+    "expected": {
+      "text": "~~~~js\nlet a = 1;",
+      "start": 11,
+      "end": 12
+    }
+  },
+  {
+    "name": "bold leaves code in four tildes with a language and no end alone, pressed twice",
+    "button": "bold",
+    "text": "~~~~js\nlet a = 1;",
+    "start": 11,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~js\nlet a = 1;",
+      "start": 11,
+      "end": 12
+    }
+  },
+  {
+    "name": "heading leaves code in four tildes with a language and no end alone",
+    "button": "heading",
+    "text": "~~~~js\nlet a = 1;",
+    "start": 11,
+    "end": 12,
+    "expected": {
+      "text": "~~~~js\nlet a = 1;",
+      "start": 11,
+      "end": 12
+    }
+  },
+  {
+    "name": "heading leaves code in four tildes with a language and no end alone, pressed twice",
+    "button": "heading",
+    "text": "~~~~js\nlet a = 1;",
+    "start": 11,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~js\nlet a = 1;",
+      "start": 11,
+      "end": 12
+    }
+  },
+  {
+    "name": "inline code leaves code in four tildes with a language and no end alone, also in a quote",
+    "button": "inlineCode",
+    "text": "> ~~~~js\n> let a\n\nafter",
+    "start": 15,
+    "end": 16,
+    "expected": {
+      "text": "> ~~~~js\n> let a\n\nafter",
+      "start": 15,
+      "end": 16
+    }
+  },
+  {
+    "name": "inline code leaves code in four tildes with a language and no end alone, also in a quote, pressed twice",
+    "button": "inlineCode",
+    "text": "> ~~~~js\n> let a\n\nafter",
+    "start": 15,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "> ~~~~js\n> let a\n\nafter",
+      "start": 15,
+      "end": 16
+    }
+  },
+  {
+    "name": "strikethrough at a caret right before a word that starts a line",
+    "button": "strikethrough",
+    "text": "js is",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "~~~~js is",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough at a caret right before a word that starts a line, pressed twice",
+    "button": "strikethrough",
+    "text": "js is",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "js is",
+      "start": 0,
+      "end": 0
     }
   },
   {

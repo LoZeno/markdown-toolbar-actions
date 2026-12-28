@@ -229,6 +229,32 @@ describe('each style at a caret in generated texts', { timeout: 60_000 }, () => 
     expect(wrong.map(shown)).toEqual([]);
   });
 
+  it('starts after the punctuation that follows a phrase inside other marks, and goes away again', () => {
+    const phrasesBefore = [
+      ['bold', '~~Was **200**~~'],
+      ['bold', '_Was **200**_'],
+      ['bold', '[Was **200**](https://x.invalid)'],
+      ['italic', '~~*low*~~'],
+      ['strikethrough', '**Was ~~200~~**'],
+    ] as const;
+    const marks = { bold: '**', italic: '*', strikethrough: '~~' };
+    const presses = phrasesBefore.flatMap(([button, phrase]) =>
+      [':', ', ', ' - ', ' (', '. '].flatMap((punctuation) =>
+        ['', ' now', '\n\nVex'].map((after) => {
+          const start = phrase.length + punctuation.length;
+          return { button, text: phrase + punctuation + after, start, end: start };
+        }),
+      ),
+    );
+    const wrong = presses.filter((one) => {
+      const once = press(one.button, one);
+      const expected = typedAt(one, marks[one.button].repeat(2));
+      return once.text !== expected || press(one.button, once).text !== one.text;
+    });
+
+    expect(wrong.map(shown)).toEqual([]);
+  });
+
   it('gives each word typed after a space the styles that are on', () => {
     const empty: TextSelection = { text: '', start: 0, end: 0 };
     const orders = styles.flatMap((one) =>

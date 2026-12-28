@@ -4409,7 +4409,8 @@ var MarkdownActions = (() => {
     let found = null;
     tree.iterate({
       enter: ({ name: name2, node }) => {
-        const [open, close] = name2 === "FencedCode" ? node.getChildren("CodeMark") : [];
+        const isUnnamed = name2 === "FencedCode" && node.getChild("CodeInfo") === null;
+        const [open, close] = isUnnamed ? node.getChildren("CodeMark") : [];
         if (open !== void 0 && close === void 0 && text.slice(open.from, open.to) === "~~~~") {
           found ??= { from: open.from, to: open.to };
         }
@@ -5680,7 +5681,13 @@ var MarkdownActions = (() => {
     return text.split(character).length - 1;
   }
   function isEmptyPair(text, { start, end }, caret) {
-    return text[caret - 1] === "*" && text[caret] === "*" && /^[*\s]+$/.test(text.slice(start, end));
+    const block = text.slice(start, end);
+    if (text[caret - 1] === "*" && text[caret] === "*") {
+      return /^[*\s]+$/.test(block);
+    }
+    const [, ...later] = block.trimEnd().split("\n");
+    const isClosed = /^[\s>]*~{4,}$/.test(later.at(-1) ?? "");
+    return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
   }
   function isInCodeBlock({ text, start }) {
     return marksOf(text).untouchable.some(
@@ -5753,12 +5760,17 @@ var MarkdownActions = (() => {
       const isFirst = whole.some(({ start }) => start === position.start);
       const next = units[position.end];
       const isBeforeWord = next !== void 0 && next.edge !== "space" && whole.some(({ end }) => end === position.end);
-      if (!isFirst && !isBeforeWord) {
-        return plansWith(content2, marker, whole);
+      const isCut = whole.some(
+        (span) => contains(span, position) && units.slice(span.start, span.end).some(({ kind }, at) => kind === "wrapper" && !isHeld(spans[marker], span.start + at))
+      );
+      const wholePlans = plansWith(content2, marker, whole);
+      if (!isFirst && !isBeforeWord && !isCut) {
+        return wholePlans;
       }
       return [
         ...plansWith(content2, marker, joined(units, spans[marker], position, "adjacent")),
-        ...plansWith(content2, marker, joined(units, spans[marker], position, "touching"))
+        ...plansWith(content2, marker, joined(units, spans[marker], position, "touching")),
+        ...isCut ? wholePlans : []
       ];
     }
     const isNoSpace = (unit) => unit?.edge !== "space";

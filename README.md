@@ -251,9 +251,9 @@ so a second press may not give the original text back.
   renderers that take one tilde as a mark show all those tildes and strike nothing. Write it as `\~` there.
 - `~~~~` alone on its line, as Strikethrough leaves it around a caret on an empty line, starts a code block to Markdown,
   which holds all the text below until something is typed between the tildes or they are taken away. The buttons read
-  those tildes as words, so they work there and below, also in code that someone starts with four tildes and has not
-  ended yet. Strikethrough does nothing on an empty line when its tildes would pair with others further up or down, as
-  above a code block between lines of `~~~~`.
+  those tildes as words, so they work there and below, also in code that someone starts with four tildes and no
+  language, and has no line of tildes at its end. Strikethrough does nothing on an empty line when its tildes would pair
+  with others further up or down, as above a code block between lines of `~~~~`.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The
   same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a
