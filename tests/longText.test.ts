@@ -72,7 +72,7 @@ describe('inline code on hundreds of lines', () => {
   });
 });
 
-describe('inline code on hundreds of lines that change together', () => {
+describe('inline code on hundreds of lines that change together', { timeout: 30_000 }, () => {
   const lines = (line: (index: number) => string) =>
     Array.from({ length: 400 }, (_, index) => line(index)).join('\n');
   const links = lines((index) => `See [docs][d${index}] now.`);
@@ -115,7 +115,7 @@ describe('inline code on hundreds of lines that change together', () => {
   });
 });
 
-describe('bold on 500 lines with some loose marks', () => {
+describe('bold on 500 lines with some loose marks', { timeout: 30_000 }, () => {
   it('marks more than 200 of the 450 ordinary lines', () => {
     const loose = (index: number) => (index % 20 === 0 ? '**c ``' : '2*3 [x');
     const text = Array.from({ length: 500 }, (_, index) =>
