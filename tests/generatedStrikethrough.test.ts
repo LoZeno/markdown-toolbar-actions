@@ -150,6 +150,38 @@ describe('bold and italic on generated texts with struck words', { timeout: 60_0
   });
 });
 
+describe('strikethrough on an empty line of generated texts', { timeout: 60_000 }, () => {
+  it('changes nothing, or gives the text back on the second press', () => {
+    const blocks = [
+      '~~~~',
+      '~~~~js',
+      '~~~',
+      '```',
+      '> ~~~~',
+      '- ~~~~',
+      '  ~~~~',
+      '',
+      '**Zed** pays',
+      '~~low~~',
+      '## Dock',
+    ];
+    const presses = Array.from({ length: 4000 }, () => {
+      const lines = Array.from({ length: 1 + below(8) }, () => oneOf(blocks));
+      const above = lines.slice(0, below(lines.length + 1)).map((line) => `${line}\n`);
+      const start = above.join('').length;
+      const text = [...above, '\n', lines.slice(above.length).join('\n')].join('');
+      return { button: 'strikethrough' as const, text, start, end: start };
+    });
+    const wrong = presses.filter((one) => {
+      const once = press(one.button, one);
+      const twice = press(one.button, once);
+      return once.text !== one.text && (twice.text !== one.text || twice.start !== one.start);
+    });
+
+    expect(wrong.map(shown)).toEqual([]);
+  });
+});
+
 describe('each style at a caret in generated texts', { timeout: 60_000 }, () => {
   it('changes no letter but the one typed next, pressed once or twice', () => {
     const presses = Array.from({ length: 4000 }, () => caretAnywhere(oneOf(styles)));

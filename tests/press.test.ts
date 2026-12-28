@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { contentParser } from '../src/contentParser.js';
 import { contentTree } from '../src/contentTree.js';
 import { buttons, press, readEmphasis, type Button } from '../src/index.js';
 
@@ -80,6 +81,12 @@ describe('readEmphasis', () => {
   });
 });
 
+describe('readEmphasis below empty tildes', () => {
+  it('finds no phrases, as Markdown shows a code block there', () => {
+    expect(readEmphasis('~~~~\n\n**Zed**')).toEqual([]);
+  });
+});
+
 describe('readEmphasis on struck words', () => {
   it('reads the bold in them and leaves the strikethrough out', () => {
     expect(readEmphasis('~~Zed **pays**~~')).toEqual([{ bold: true, letters: 'pays' }]);
@@ -94,10 +101,12 @@ describe('the trees of the texts read', () => {
     expect(contentTree('Zed')).not.toBe(read);
   });
 
-  it('are forgotten when the emphasis is read', () => {
-    const read = contentTree('Zed');
-    readEmphasis('Zed');
+  it('are not kept when the emphasis is read', () => {
+    readEmphasis('Vex pays');
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+    contentTree('Vex pays');
 
-    expect(contentTree('Zed')).not.toBe(read);
+    expect(parse).toHaveBeenCalled();
   });
 });

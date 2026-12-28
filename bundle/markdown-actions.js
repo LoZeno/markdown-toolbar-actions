@@ -4382,16 +4382,45 @@ var MarkdownActions = (() => {
   var recent = [];
   function contentTree(text) {
     const known = recent.find((one) => one.text === text);
-    const latest = known ?? { text, read: readTree(text) };
+    const latest = known ?? { text, read: readWithEmptyTildes(text) };
     recent = [latest, ...recent.filter((one) => one !== known).slice(0, 1)];
     return latest.read;
+  }
+  function contentTreeAsShown(text) {
+    return readTree(text, contentParser.parse(text), text);
   }
   function forgetTrees() {
     recent = [];
   }
-  function readTree(text) {
+  function readWithEmptyTildes(text) {
     let shown2 = text;
     let tree = contentParser.parse(shown2);
+    for (let pass = 1; pass < mostPasses; pass += 1) {
+      const tildes = emptyTildesIn(tree, text);
+      if (tildes === null) {
+        break;
+      }
+      shown2 = `${shown2.slice(0, tildes.from)},,,,${shown2.slice(tildes.to)}`;
+      tree = contentParser.parse(shown2);
+    }
+    return readTree(text, tree, shown2);
+  }
+  function emptyTildesIn(tree, text) {
+    let found = null;
+    tree.iterate({
+      enter: ({ name: name2, node }) => {
+        const [open, close] = name2 === "FencedCode" ? node.getChildren("CodeMark") : [];
+        if (open !== void 0 && close === void 0 && text.slice(open.from, open.to) === "~~~~") {
+          found ??= { from: open.from, to: open.to };
+        }
+        return found === null;
+      }
+    });
+    return found;
+  }
+  function readTree(text, firstTree, firstShown) {
+    let shown2 = firstShown;
+    let tree = firstTree;
     let brackets = bracketsIn(tree, text);
     let used = /* @__PURE__ */ new Map();
     for (let pass = 1; pass <= mostPasses; pass += 1) {
@@ -5422,7 +5451,8 @@ var MarkdownActions = (() => {
       return selection;
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
-    return ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker) ?? selection;
+    const pressed = ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker);
+    return pressed === null || isInCodeBlock(pressed) ? selection : pressed;
   }
   function withMarksAfterSpaces(text, caret, character) {
     if (text[caret] !== character) {
@@ -5583,7 +5613,7 @@ var MarkdownActions = (() => {
     while (text[after] === character) {
       after += 1;
     }
-    return [text[before], text[after]].some((beside = " ") => /[\s_]/.test(beside));
+    return [text[before], text[after]].some((beside = " ") => /[\s_*~]/.test(beside));
   }
   function charactersHeld({ text }, character) {
     const { units, spans } = contentOf(text, character);
@@ -5650,13 +5680,12 @@ var MarkdownActions = (() => {
     return text.split(character).length - 1;
   }
   function isEmptyPair(text, { start, end }, caret) {
-    const block = text.slice(start, end);
-    if (text[caret - 1] === "*" && text[caret] === "*") {
-      return /^[*\s]+$/.test(block);
-    }
-    const [, ...later] = block.trimEnd().split("\n");
-    const isClosed = /^[\s>]*~{4,}$/.test(later.at(-1) ?? "");
-    return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
+    return text[caret - 1] === "*" && text[caret] === "*" && /^[*\s]+$/.test(text.slice(start, end));
+  }
+  function isInCodeBlock({ text, start }) {
+    return marksOf(text).untouchable.some(
+      (block) => block.start < start && start < block.end && !isEmptyPair(text, block, start)
+    );
   }
   function completesOthers(text, typed, character) {
     const { wrappers } = marksOf(text, character);
@@ -5768,7 +5797,8 @@ var MarkdownActions = (() => {
       const to = Math.min(end, line.end);
       const selected = unitsOf(units, { start: from, end: to });
       const inside = { ...selected, end: Math.min(selected.end, wordsEnd) };
-      const words = withoutSpaces(units, withoutOuter(isLooseMark, units, inside));
+      const nearer = character === "~" ? withoutMarksApart(isLooseMark, units, inside) : inside;
+      const words = withoutSpaces(units, withoutOuter(isLooseMark, units, nearer));
       return from < to && words.start < words.end ? [words] : [];
     });
   }
@@ -5811,6 +5841,16 @@ var MarkdownActions = (() => {
       words = { ...words, end: words.end + 1 };
     }
     return words;
+  }
+  function withoutMarksApart(isLooseMark, units, range) {
+    let { start, end } = withoutSpaces(units, range);
+    while (start < end && isLooseMark(start) && units[start + 1]?.edge === "space") {
+      ({ start, end } = withoutSpaces(units, { start: start + 1, end }));
+    }
+    while (start < end && isLooseMark(end - 1) && units[end - 2]?.edge === "space") {
+      ({ start, end } = withoutSpaces(units, { start, end: end - 1 }));
+    }
+    return start < end ? { start, end } : range;
   }
   function isWhollyCovered(units, lines, held) {
     const selected = lines.flatMap(
@@ -5952,7 +5992,17 @@ var MarkdownActions = (() => {
       start: start2 >= caret ? start2 + length : start2,
       end: end2 > caret ? end2 + length : end2
     }));
-    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf2(outside([piece], read2.nodes)), blocksOf2(movedNodes(typed, written2))) && isSame2(fixedOf(outside([piece], read2.nodes)), fixedOf(moved));
+    const isMoved = (node) => moved.some(
+      ({ name: name2, start: start2, end: end2 }) => name2 === node.name && start2 === node.start && end2 === node.end
+    );
+    const completed = read2.containers.filter(
+      (one) => one.name !== "Link" && contains(one.words, piece) && !isMoved(one)
+    );
+    const isCompleted = ({ name: name2, start: start2, end: end2 }) => completed.some(
+      (one) => name2 === one.name && start2 === one.start && end2 === one.end || phraseMarks.test(name2) && (start2 === one.start && end2 === one.words.start || start2 === one.words.end && end2 === one.end)
+    );
+    const others = outside([piece], read2.nodes).filter((node) => !isCompleted(node));
+    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf2(outside([piece], read2.nodes)), blocksOf2(movedNodes(typed, written2))) && isSame2(fixedOf(others), fixedOf(moved));
     const { start, end } = piece.words;
     const result = caretAt(start, written2.text.slice(0, start) + written2.text.slice(end));
     return isRight && emptyCodeAround(readingOf(result.text), start) !== null ? result : null;
@@ -6741,7 +6791,7 @@ var MarkdownActions = (() => {
     return before.every((place) => placesAfter.has(place)) && after.every(({ place, isPhrase }) => isPhrase || placesBefore.has(place));
   }
   function isEmptyPhrase(text, { name: name2, start, end }, caret) {
-    return /^(?:HorizontalRule|FencedCode|CodeMark)$/.test(name2) && /^(?:\*{4}|\*{6}|~{4})$/.test(text.slice(start, end)) && caret - start === end - caret;
+    return name2 === "HorizontalRule" && /^(?:\*{4}|\*{6})$/.test(text.slice(start, end)) && caret - start === end - caret;
   }
   function holds2(text, words, names) {
     return nodesOf(text).some((node) => names.test(node.name) && contains(words, node));
@@ -7545,7 +7595,7 @@ var MarkdownActions = (() => {
         hidden.add(position);
       }
     };
-    const { tree, addresses } = contentTree(text);
+    const { tree, addresses } = contentTreeAsShown(text);
     addresses.forEach(hide);
     tree.iterate({
       enter: (node) => {
@@ -7564,7 +7614,6 @@ var MarkdownActions = (() => {
   }
   function readEmphasis(text) {
     const reading = read(text);
-    forgetTrees();
     const emphasised = reading.phrases.filter(({ style }) => style !== "strikethrough");
     return emphasised.map(({ style, from, to }) => {
       let letters = "";

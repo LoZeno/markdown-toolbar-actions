@@ -23,7 +23,7 @@ interface Code extends Range {
 }
 
 /** A link or a phrase in bold, in italics or struck through, and the words between its ends. */
-interface Container extends Range {
+interface Container extends NamedRange {
   readonly words: Range;
 }
 
@@ -149,7 +149,8 @@ function pressedInCode(reading: Reading, code: Code, caret: number): TextSelecti
 
 /**
  * Empty code is no code to Markdown, so the text is read with a letter in it. The letter can start a paragraph on a blank
- * line, but the links, phrases, code and markers of the text must stay as they are without it.
+ * line, or give the marks around it their pair, but the links, other phrases, code and markers of the text must stay as
+ * they are without it.
  */
 function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection | null {
   const typed = readingOf(`${text.slice(0, caret)}x${text.slice(caret)}`);
@@ -170,10 +171,26 @@ function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection |
     start: start >= caret ? start + length : start,
     end: end > caret ? end + length : end,
   }));
+  const isMoved = (node: NamedRange) =>
+    moved.some(
+      ({ name, start, end }) => name === node.name && start === node.start && end === node.end,
+    );
+  const completed = read.containers.filter(
+    (one) => one.name !== 'Link' && contains(one.words, piece) && !isMoved(one),
+  );
+  const isCompleted = ({ name, start, end }: NamedRange) =>
+    completed.some(
+      (one) =>
+        (name === one.name && start === one.start && end === one.end) ||
+        (phraseMarks.test(name) &&
+          ((start === one.start && end === one.words.start) ||
+            (start === one.words.end && end === one.end))),
+    );
+  const others = outside([piece], read.nodes).filter((node) => !isCompleted(node));
   const isRight =
     pieceChecker(read)(piece) &&
     isSame(blocksOf(outside([piece], read.nodes)), blocksOf(movedNodes(typed, written))) &&
-    isSame(fixedOf(outside([piece], read.nodes)), fixedOf(moved));
+    isSame(fixedOf(others), fixedOf(moved));
   const { start, end } = piece.words;
   const result = caretAt(start, written.text.slice(0, start) + written.text.slice(end));
   // Backticks further on can pair with the empty ones, and a second press would then not know them.

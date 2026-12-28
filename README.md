@@ -128,7 +128,9 @@ wiring.
   new backticks would join that one. Select the backtick with the words to make code of both. A backtick after a
   backslash does not count.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
-  on `200 credits*.` gives `**200 credits***.`. Strikethrough does the same with a tilde.
+  on `200 credits*.` gives `**200 credits***.`. Strikethrough leaves a loose tilde out when a space stands between it
+  and the words, as in `200 credits ~`. Without the space three tildes would stand in a row, so words selected with a
+  tilde right before them, as in `~5 credits`, stay as they are unless it is written `\~`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
   before a link into the link's text marks the word and the part of the text apart. In the same way, `~~` goes around or
   inside a bold or italic phrase, and asterisks go around or inside a struck one.
@@ -247,8 +249,11 @@ so a second press may not give the original text back.
   `**~~Zed~~**` Bold at a caret in `Zed` does nothing until Strikethrough has ended its phrase there.
 - A single tilde inside struck words, as in `~~costs ~5 credits~~`, is text for the library, but GitHub and other
   renderers that take one tilde as a mark show all those tildes and strike nothing. Write it as `\~` there.
-- `~~~~` alone on its line, as Strikethrough leaves it around a caret on an empty line, starts a code block until
-  something is typed between the tildes. Until then Heading and the list buttons do nothing there, as on `****`.
+- `~~~~` alone on its line, as Strikethrough leaves it around a caret on an empty line, starts a code block to Markdown,
+  which holds all the text below until something is typed between the tildes or they are taken away. The buttons read
+  those tildes as words, so they work there and below, also in code that someone starts with four tildes and has not
+  ended yet. Strikethrough does nothing on an empty line when its tildes would pair with others further up or down, as
+  above a code block between lines of `~~~~`.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The
   same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a

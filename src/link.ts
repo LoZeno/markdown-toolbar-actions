@@ -245,11 +245,11 @@ function changesNothingAround(caret: number, text: string, link: Range, linked: 
   );
 }
 
-/** Whether a divider or a code block is the marks that Bold, Italic or Strikethrough put around a caret on an empty line. */
+/** Whether a divider is the asterisks that Bold or Italic put around a caret on an empty line. */
 function isEmptyPhrase(text: string, { name, start, end }: NamedRange, caret: number): boolean {
   return (
-    /^(?:HorizontalRule|FencedCode|CodeMark)$/.test(name) &&
-    /^(?:\*{4}|\*{6}|~{4})$/.test(text.slice(start, end)) &&
+    name === 'HorizontalRule' &&
+    /^(?:\*{4}|\*{6})$/.test(text.slice(start, end)) &&
     caret - start === end - caret
   );
 }

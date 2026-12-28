@@ -20048,28 +20048,80 @@
     }
   },
   {
-    "name": "strikethrough leaves a loose tilde outside its marks",
+    "name": "strikethrough leaves words right after a loose tilde alone when both are selected",
     "button": "strikethrough",
-    "text": "~5 credits~.",
+    "text": "~5 credits",
     "start": 0,
-    "end": 12,
+    "end": 10,
     "expected": {
-      "text": "~5 credits~.",
+      "text": "~5 credits",
       "start": 0,
-      "end": 12
+      "end": 10
     }
   },
   {
-    "name": "strikethrough leaves a loose tilde outside its marks, pressed twice",
+    "name": "strikethrough leaves words right after a loose tilde alone when both are selected, pressed twice",
     "button": "strikethrough",
-    "text": "~5 credits~.",
+    "text": "~5 credits",
     "start": 0,
-    "end": 12,
+    "end": 10,
     "presses": 2,
     "expected": {
-      "text": "~5 credits~.",
+      "text": "~5 credits",
       "start": 0,
-      "end": 12
+      "end": 10
+    }
+  },
+  {
+    "name": "strikethrough leaves a loose tilde after its words outside the marks",
+    "button": "strikethrough",
+    "text": "200 credits ~",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "~~200 credits~~ ~",
+      "start": 2,
+      "end": 13
+    }
+  },
+  {
+    "name": "strikethrough leaves a loose tilde after its words outside the marks, pressed twice",
+    "button": "strikethrough",
+    "text": "200 credits ~",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits ~",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "strikethrough leaves a loose tilde before its words outside the marks",
+    "button": "strikethrough",
+    "text": "~ 200 credits",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "~ ~~200 credits~~",
+      "start": 4,
+      "end": 15
+    }
+  },
+  {
+    "name": "strikethrough leaves a loose tilde before its words outside the marks, pressed twice",
+    "button": "strikethrough",
+    "text": "~ 200 credits",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "~ 200 credits",
+      "start": 2,
+      "end": 13
     }
   },
   {
@@ -20545,6 +20597,406 @@
       "text": "_Zed_\npays._ ~~now~~",
       "start": 5,
       "end": 5
+    }
+  },
+  {
+    "name": "strikethrough on an empty line above a code block in four tildes does nothing",
+    "button": "strikethrough",
+    "text": "\n\n~~~~\nnpm ci\n~~~~",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "\n\n~~~~\nnpm ci\n~~~~",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "strikethrough on an empty line above a code block in four tildes does nothing, pressed twice",
+    "button": "strikethrough",
+    "text": "\n\n~~~~\nnpm ci\n~~~~",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "\n\n~~~~\nnpm ci\n~~~~",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "strikethrough on an empty line above a code block in three tildes puts the caret between the marks",
+    "button": "strikethrough",
+    "text": "\n\n~~~\nnpm ci\n~~~",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "~~~~\n\n~~~\nnpm ci\n~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough on an empty line above a code block in three tildes puts the caret between the marks, pressed twice",
+    "button": "strikethrough",
+    "text": "\n\n~~~\nnpm ci\n~~~",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "\n\n~~~\nnpm ci\n~~~",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "strikethrough on an empty line below empty tildes does nothing",
+    "button": "strikethrough",
+    "text": "~~~~\n\n",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "~~~~\n\n",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough on an empty line below empty tildes does nothing, pressed twice",
+    "button": "strikethrough",
+    "text": "~~~~\n\n",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\n",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough right after a struck phrase and before a bold one",
+    "button": "strikethrough",
+    "text": "~~Zed~~ **~~pays~~ now**",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "~~Zed ~~**~~pays~~ now**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough right after a struck phrase and before a bold one, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed~~ **~~pays~~ now**",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed~~ **~~pays~~ now**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "bold right after a bold phrase and before a struck one",
+    "button": "bold",
+    "text": "**dock** ~~**Vex** a~~",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "**dock **~~**Vex** a~~",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "bold right after a bold phrase and before a struck one, pressed twice",
+    "button": "bold",
+    "text": "**dock** ~~**Vex** a~~",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "**dock** ~~**Vex** a~~",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "bold between empty underscores goes inside them, not only inside empty tildes",
+    "button": "bold",
+    "text": "a ____ b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "a __****__ b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold between empty underscores goes inside them, not only inside empty tildes, pressed twice",
+    "button": "bold",
+    "text": "a ____ b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "a ____ b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "bold after a space typed in a bold phrase with underscores goes inside it, as in struck words",
+    "button": "bold",
+    "text": "__Zed __",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "__Zed ****__",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "bold after a space typed in a bold phrase with underscores goes inside it, as in struck words, pressed twice",
+    "button": "bold",
+    "text": "__Zed __",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "__Zed __",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold marks words below empty tildes",
+    "button": "bold",
+    "text": "~~~~\n\nZed pays now",
+    "start": 10,
+    "end": 14,
+    "expected": {
+      "text": "~~~~\n\nZed **pays** now",
+      "start": 12,
+      "end": 16
+    }
+  },
+  {
+    "name": "bold marks words below empty tildes, pressed twice",
+    "button": "bold",
+    "text": "~~~~\n\nZed pays now",
+    "start": 10,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nZed pays now",
+      "start": 10,
+      "end": 14
+    }
+  },
+  {
+    "name": "link goes inside empty tildes above a paragraph",
+    "button": "link",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~[text](url)~~\n\nVex",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes inside empty tildes above a paragraph, pressed twice",
+    "button": "link",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "image goes inside empty tildes above a paragraph",
+    "button": "image",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~![alt text](url)~~\n\nVex",
+      "start": 4,
+      "end": 12
+    }
+  },
+  {
+    "name": "image goes inside empty tildes above a paragraph, pressed twice",
+    "button": "image",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote quotes only the line of empty tildes",
+    "button": "blockquote",
+    "text": "~~~~\n\nVex\n\n## Dock",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "> ~~~~\n\nVex\n\n## Dock",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote quotes only the line of empty tildes, pressed twice",
+    "button": "blockquote",
+    "text": "~~~~\n\nVex\n\n## Dock",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nVex\n\n## Dock",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "heading goes before empty tildes",
+    "button": "heading",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "## ~~~~\n\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading goes before empty tildes, pressed twice",
+    "button": "heading",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bulletedList goes before empty tildes",
+    "button": "bulletedList",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "- ~~~~\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "bulletedList goes before empty tildes, pressed twice",
+    "button": "bulletedList",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code goes inside empty tildes",
+    "button": "inlineCode",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~``~~\n\nVex",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code goes inside empty tildes, pressed twice",
+    "button": "inlineCode",
+    "text": "~~~~\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code after a space typed in a struck phrase goes inside it",
+    "button": "inlineCode",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "~~Zed ``~~",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code after a space typed in a struck phrase goes inside it, pressed twice",
+    "button": "inlineCode",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed ~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code after a space typed in a bold phrase goes inside it, as in struck words",
+    "button": "inlineCode",
+    "text": "**Zed **",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "**Zed ``**",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code after a space typed in a bold phrase goes inside it, as in struck words, pressed twice",
+    "button": "inlineCode",
+    "text": "**Zed **",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed **",
+      "start": 6,
+      "end": 6
     }
   },
   {

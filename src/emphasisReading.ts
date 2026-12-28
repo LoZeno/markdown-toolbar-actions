@@ -1,4 +1,4 @@
-import { contentTree, forgetTrees } from './contentTree.js';
+import { contentTreeAsShown } from './contentTree.js';
 
 /** A letter or digit a reader sees, and whether it is shown bold, italic and struck through. */
 export interface StyledLetter {
@@ -50,7 +50,7 @@ function read(text: string): Reading {
       hidden.add(position);
     }
   };
-  const { tree, addresses } = contentTree(text);
+  const { tree, addresses } = contentTreeAsShown(text);
   addresses.forEach(hide);
   tree.iterate({
     enter: (node) => {
@@ -75,7 +75,6 @@ function isShownLetter(text: string, position: number, { hidden }: Reading): boo
  */
 export function readEmphasis(text: string): readonly EmphasisReading[] {
   const reading = read(text);
-  forgetTrees();
   const emphasised = reading.phrases.filter(({ style }) => style !== 'strikethrough');
   return emphasised.map(({ style, from, to }) => {
     let letters = '';

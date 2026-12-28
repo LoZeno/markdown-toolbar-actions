@@ -36,9 +36,14 @@ let recent: readonly { readonly text: string; readonly read: ContentTree }[] = [
  */
 export function contentTree(text: string): ContentTree {
   const known = recent.find((one) => one.text === text);
-  const latest = known ?? { text, read: readTree(text) };
+  const latest = known ?? { text, read: readWithEmptyTildes(text) };
   recent = [latest, ...recent.filter((one) => one !== known).slice(0, 1)];
   return latest.read;
+}
+
+/** Reads a text just as Markdown does, where four tildes alone on a line start a code block also when nothing ends it. */
+export function contentTreeAsShown(text: string): ContentTree {
+  return readTree(text, contentParser.parse(text), text);
 }
 
 /** Forgets the trees read during a press, which would otherwise stay in memory. */
@@ -46,9 +51,42 @@ export function forgetTrees(): void {
   recent = [];
 }
 
-function readTree(text: string): ContentTree {
+/**
+ * Reads the empty marks that Strikethrough leaves around a caret on an empty line as words. To Markdown they start a code
+ * block that holds all the text below until something is typed in them, and no button would work there.
+ */
+function readWithEmptyTildes(text: string): ContentTree {
   let shown = text;
   let tree = contentParser.parse(shown);
+  for (let pass = 1; pass < mostPasses; pass += 1) {
+    const tildes = emptyTildesIn(tree, text);
+    if (tildes === null) {
+      break;
+    }
+    shown = `${shown.slice(0, tildes.from)},,,,${shown.slice(tildes.to)}`;
+    tree = contentParser.parse(shown);
+  }
+  return readTree(text, tree, shown);
+}
+
+/** The four tildes that start a code block without an end. */
+function emptyTildesIn(tree: Tree, text: string): Part | null {
+  let found: Part | null = null;
+  tree.iterate({
+    enter: ({ name, node }) => {
+      const [open, close] = name === 'FencedCode' ? node.getChildren('CodeMark') : [];
+      if (open !== undefined && close === undefined && text.slice(open.from, open.to) === '~~~~') {
+        found ??= { from: open.from, to: open.to };
+      }
+      return found === null;
+    },
+  });
+  return found;
+}
+
+function readTree(text: string, firstTree: Tree, firstShown: string): ContentTree {
+  let shown = firstShown;
+  let tree = firstTree;
   let brackets = bracketsIn(tree, text);
   let used: ReadonlyMap<string, Part> = new Map();
   for (let pass = 1; pass <= mostPasses; pass += 1) {

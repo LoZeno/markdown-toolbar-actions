@@ -205,9 +205,8 @@ function wrapCaretIn(selection: TextSelection, marker: Marker): TextSelection {
     return selection;
   }
   const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
-  return (
-    ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker) ?? selection
-  );
+  const pressed = ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker);
+  return pressed === null || isInCodeBlock(pressed) ? selection : pressed;
 }
 
 /**
@@ -403,8 +402,8 @@ function fullest(presses: readonly PressedCaret[], character: MarkCharacter): Pr
 }
 
 /**
- * Whether a space, an end of the text or an underscore is beside the caret, or beside the marks around it. A letter right
- * beside `_words_` stops their underscores from being marks, where a space does not.
+ * Whether a space, an end of the text or a mark of another character is beside the caret, or beside the marks around it. A
+ * letter right beside `_words_` or `~~**words**~~` stops their marks from being marks, where a space does not.
  */
 function isAtWordEdge(text: string, caret: number, character: MarkCharacter): boolean {
   let before = caret - 1;
@@ -415,7 +414,7 @@ function isAtWordEdge(text: string, caret: number, character: MarkCharacter): bo
   while (text[after] === character) {
     after += 1;
   }
-  return [text[before], text[after]].some((beside = ' ') => /[\s_]/.test(beside));
+  return [text[before], text[after]].some((beside = ' ') => /[\s_*~]/.test(beside));
 }
 
 function charactersHeld({ text }: TextSelection, character: MarkCharacter): number {
@@ -520,18 +519,16 @@ function looseMarksIn({ character, text }: Content): number {
   return text.split(character).length - 1;
 }
 
-/**
- * Whether a block is no more than the empty marks of an earlier press, which alone on their line read as a divider or as
- * the start of a code block. A code block that is closed was there before them.
- */
+/** Whether a block is no more than the empty marks of an earlier press, which alone on their line read as a divider. */
 function isEmptyPair(text: string, { start, end }: Range, caret: number): boolean {
-  const block = text.slice(start, end);
-  if (text[caret - 1] === '*' && text[caret] === '*') {
-    return /^[*\s]+$/.test(block);
-  }
-  const [, ...later] = block.trimEnd().split('\n');
-  const isClosed = /^[\s>]*~{4,}$/.test(later.at(-1) ?? '');
-  return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
+  return text[caret - 1] === '*' && text[caret] === '*' && /^[*\s]+$/.test(text.slice(start, end));
+}
+
+/** Whether a caret is in a code block, as when empty tildes at the caret pair with those of a block further on. */
+function isInCodeBlock({ text, start }: TextSelection): boolean {
+  return marksOf(text).untouchable.some(
+    (block) => block.start < start && start < block.end && !isEmptyPair(text, block, start),
+  );
 }
 
 /**
@@ -687,7 +684,9 @@ function selectedLines(
     const to = Math.min(end, line.end);
     const selected = unitsOf(units, { start: from, end: to });
     const inside = { ...selected, end: Math.min(selected.end, wordsEnd) };
-    const words = withoutSpaces(units, withoutOuter(isLooseMark, units, inside));
+    // Punctuation beside an asterisk stays out with it, but a tilde counts as a symbol, which can have a style.
+    const nearer = character === '~' ? withoutMarksApart(isLooseMark, units, inside) : inside;
+    const words = withoutSpaces(units, withoutOuter(isLooseMark, units, nearer));
     return from < to && words.start < words.end ? [words] : [];
   });
 }
@@ -746,6 +745,22 @@ function withoutOuter(
     words = { ...words, end: words.end + 1 };
   }
   return words;
+}
+
+/** The range without the loose characters of marks at its ends that have a space between them and the words. */
+function withoutMarksApart(
+  isLooseMark: (index: number) => boolean,
+  units: Units,
+  range: Range,
+): Range {
+  let { start, end } = withoutSpaces(units, range);
+  while (start < end && isLooseMark(start) && units[start + 1]?.edge === 'space') {
+    ({ start, end } = withoutSpaces(units, { start: start + 1, end }));
+  }
+  while (start < end && isLooseMark(end - 1) && units[end - 2]?.edge === 'space') {
+    ({ start, end } = withoutSpaces(units, { start, end: end - 1 }));
+  }
+  return start < end ? { start, end } : range;
 }
 
 /** Whether every selected word and symbol is held, or every character when there are none. */
