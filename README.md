@@ -168,8 +168,9 @@ so a second press may not give the original text back.
   `` `- a` `` at the start of a line becomes a list item. In ``# `*` a`` the asterisk then counts as a marker of the line,
   so a second press leaves it as text.
 - Inline code can leave words out beside an asterisk or an underscore that is text, as in `2*3` or `_low_er`, since a
-  backtick there can turn it into a mark. For the same reason it can leave the words of a bold or italic phrase that
-  touches a letter as they are, as with `bold` selected in `**bold**ly`. A second press can then add words instead of taking the backticks away.
+  backtick there can turn it into a mark. A second press can then add words instead of taking the backticks away.
+- Inline code leaves the words at an end of a bold or italic phrase alone when that end touches a letter, as with `bold`
+  selected in `**bold**ly`: with a backtick beside them, the asterisks there would no longer be a mark.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
   them.
 - Bold or Italic can do nothing when the selection starts or ends inside a word, or beside an emoji, and an asterisk that
