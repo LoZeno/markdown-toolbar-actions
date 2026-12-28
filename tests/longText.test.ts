@@ -72,6 +72,36 @@ describe('inline code on hundreds of lines', () => {
   });
 });
 
+describe('inline code on hundreds of lines that change together', () => {
+  const lines = (line: (index: number) => string) =>
+    Array.from({ length: 400 }, (_, index) => line(index)).join('\n');
+  const links = lines((index) => `See [docs][d${index}] now.`);
+  const addresses = lines((index) => `[d${index}]: https://x.invalid/${index}`);
+
+  it.each([
+    ['code that would become one list', lines(() => '`- a`'), ''],
+    ['code that would become one quote', lines(() => '`> a`'), ''],
+    ['code that would become code blocks', lines(() => '`` ```x ``'), ''],
+    ['code that would pair with an end of a link', lines(() => '`[x`'), '](https://x.invalid)'],
+    ['links that each have an address', links, `\n\n${addresses}`],
+  ])('reads the text only a few times: %s', (_, selected, rest) => {
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', { text: selected + rest, start: 0, end: selected.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(80);
+  });
+
+  it('takes the backticks from the lines beside those that would become a list', () => {
+    const text = `${lines(() => '`npm`')}\n${lines(() => '`- a`')}`;
+
+    expect(press('inlineCode', { text, start: 0, end: text.length }).text).toBe(
+      `${lines(() => 'npm')}\n${lines(() => '`- a`')}`,
+    );
+  });
+});
+
 describe('bold on a long list that ends in an item with no words', () => {
   const list = (item: string) => Array.from({ length: 500 }, () => item).join('\n');
   const text = `${list('- Kira Nerys, first officer')}\n-`;

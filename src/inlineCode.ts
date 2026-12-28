@@ -1,5 +1,5 @@
 import type { SyntaxNode } from '@lezer/common';
-import { contentTree } from './contentTree.js';
+import { contentTree, type Address } from './contentTree.js';
 import { lengthOfLineMarkers, startOfLine, wordLines } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import { marksOf, type NamedRange, type Range } from './markdownTree.js';
@@ -37,6 +37,8 @@ interface Reading {
   /** The paragraphs and headings. */
   readonly blocks: readonly Range[];
   readonly nodes: readonly NamedRange[];
+  /** The lines with the address of a link elsewhere in the text. */
+  readonly addresses: readonly Address[];
 }
 
 /** A text with the selected words as code, or without the backticks of the selected code. */
@@ -104,11 +106,11 @@ function withoutCode(reading: Reading, codes: readonly Code[]): TextSelection | 
 
 /** Where the caret goes, or the text with a pair of backticks more or less, or null when nothing can change. */
 function toggleAtCaret(text: string, position: number): TextSelection | null {
-  const empty = emptyCodeAround(text, position);
+  const reading = readingOf(text);
+  const empty = emptyCodeAround(reading, position);
   if (empty !== null) {
     return caretAt(empty.start, text.slice(0, empty.start) + text.slice(empty.end));
   }
-  const reading = readingOf(text);
   const { untouchable, addresses } = marksOf(text);
   if ([...untouchable, ...addresses].some((block) => isAt(block, position))) {
     return null;
@@ -166,7 +168,9 @@ function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection |
     isSame(blocksOf(outside([piece], read.nodes)), blocksOf(movedNodes(typed, written))) &&
     isSame(inlineOf(outside([piece], read.nodes)), inlineOf(moved));
   const { start, end } = piece.words;
-  return isRight ? caretAt(start, written.text.slice(0, start) + written.text.slice(end)) : null;
+  const result = caretAt(start, written.text.slice(0, start) + written.text.slice(end));
+  // Backticks further on can pair with the empty ones, and a second press would then not know them.
+  return isRight && emptyCodeAround(readingOf(result.text), start) !== null ? result : null;
 }
 
 function blocksOf(nodes: readonly NamedRange[]): readonly NamedRange[] {
@@ -202,13 +206,16 @@ function isInsideCharacter(text: string, position: number): boolean {
   return (text.codePointAt(position - 1) ?? 0) > 0xffff;
 }
 
-/** The backticks on both sides of a caret when they make code of a letter typed there. */
-function emptyCodeAround(text: string, caret: number): Range | null {
-  if (text[caret - 1] !== '`' || text[caret] !== '`') {
+/** The backticks on both sides of a caret when they are no end of other code and make code of a letter typed there. */
+function emptyCodeAround({ text, codes }: Reading, caret: number): Range | null {
+  const isInCode = [...codes, ...marksOf(text).untouchable].some(
+    ({ start, end }) => start < caret && caret < end,
+  );
+  if (isInCode || text[caret - 1] !== '`' || text[caret] !== '`') {
     return null;
   }
-  const { codes } = readingOf(`${text.slice(0, caret)}x${text.slice(caret)}`);
-  const code = codes.find(({ words }) => words.start === caret && words.end === caret + 1);
+  const typed = readingOf(`${text.slice(0, caret)}x${text.slice(caret)}`);
+  const code = typed.codes.find(({ words }) => words.start === caret && words.end === caret + 1);
   return code === undefined ? null : { start: code.start, end: code.end - 1 };
 }
 
@@ -219,7 +226,8 @@ function readingOf(text: string): Reading {
   const gaps: NamedRange[] = [];
   const blocks: Range[] = [];
   const nodes: NamedRange[] = [];
-  contentTree(text).tree.iterate({
+  const { tree, addresses } = contentTree(text);
+  tree.iterate({
     enter: ({ name, from, to, node }) => {
       const range = { name, start: from, end: to };
       nodes.push(range);
@@ -237,7 +245,7 @@ function readingOf(text: string): Reading {
       }
     },
   });
-  return { text, codes, containers, atoms, gaps, blocks, nodes };
+  return { text, codes, containers, atoms, gaps, blocks, nodes, addresses };
 }
 
 function codeOf(text: string, { from, to, firstChild }: SyntaxNode): Code {
@@ -370,18 +378,67 @@ function failingIn<T extends Range>(
   selected: readonly T[],
 ): readonly T[] {
   const { text, pieces, sources } = written;
-  const { nodes, codes } = readingOf(text);
-  const isRead = codeChecker(codes);
-  const before = byLine(text, movedNodes(reading, written));
-  const after = byLine(text, outside(pieces, nodes));
-  const isWrong = pieces.map((piece) => {
-    const lines = [startOfLine(text, piece.start), startOfLine(text, piece.end)];
-    return !isRead(piece) || lines.some((line) => before.get(line) !== after.get(line));
-  });
+  const read = readingOf(text);
+  const isRead = codeChecker(read.codes);
+  const nodesBefore = movedNodes(reading, written);
+  const nodesAfter = outside(pieces, read.nodes);
+  const before = byLine(text, nodesBefore);
+  const after = byLine(text, nodesAfter);
+  const changedAt = finderOfThoseOver(changed(nodesBefore, nodesAfter));
+  const marksAt = finderOfThoseOver(read.nodes.filter(({ name }) => lineMark.test(name)));
+  const unhiding = finderOfThoseOver(unhidingUses(reading, read));
+  const hiding = finderOfThoseOver(hidingUses(reading, read));
+  // A list of several pieces starts on the line of the first, but each that starts an item makes it.
+  const startsBlock = pieces.map(
+    (piece) => marksAt(piece).length > 0 && changedAt(piece).length > 0,
+  );
+  const isWrong = startsBlock.includes(true)
+    ? startsBlock
+    : pieces.map((piece, index) => {
+        const lines = [startOfLine(text, piece.start), startOfLine(text, piece.end)];
+        return (
+          !isRead(piece) ||
+          unhiding(sources[index] ?? piece).length > 0 ||
+          hiding(piece).length > 0 ||
+          lines.some((line) => before.get(line) !== after.get(line))
+        );
+      });
   const sourcesAt = finderOfThoseOver(
     sources.map(({ start, end }, index) => ({ start, end, index })),
   );
   return selected.filter((one) => sourcesAt(one).some(({ index }) => isWrong[index]));
+}
+
+/** Of each address that no link uses any more, the last link that did: with that one left alone it stays hidden. */
+function unhidingUses(before: Reading, after: Reading): readonly Range[] {
+  return byStart(addressesOnlyIn(before, after).flatMap(({ uses }) => rangesOf(uses.slice(-1))));
+}
+
+/** The links that hide a line which was text before. */
+function hidingUses(before: Reading, after: Reading): readonly Range[] {
+  return byStart(addressesOnlyIn(after, before).flatMap(({ uses }) => rangesOf(uses)));
+}
+
+function addressesOnlyIn(one: Reading, other: Reading): readonly Address[] {
+  const labels = new Set(other.addresses.map(({ label }) => label));
+  return one.addresses.filter(({ label }) => !labels.has(label));
+}
+
+function rangesOf(parts: Address['uses']): readonly Range[] {
+  return parts.map(({ from, to }) => ({ start: from, end: to }));
+}
+
+function byStart<T extends Range>(ranges: readonly T[]): readonly T[] {
+  return [...ranges].sort((one, other) => one.start - other.start);
+}
+
+/** What is only in one of two readings, in the order it starts. */
+function changed(one: readonly NamedRange[], other: readonly NamedRange[]): readonly NamedRange[] {
+  const [inOne, inOther] = [new Set(one.map(shown)), new Set(other.map(shown))];
+  return byStart([
+    ...one.filter((node) => !inOther.has(shown(node))),
+    ...other.filter((node) => !inOne.has(shown(node))),
+  ]);
 }
 
 function isSame(one: readonly NamedRange[], other: readonly NamedRange[]): boolean {

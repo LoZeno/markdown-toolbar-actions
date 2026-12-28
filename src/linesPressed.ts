@@ -12,6 +12,12 @@ type PressAll<T> = (lines: readonly T[]) => TextSelection | null;
 /** How many lines are few enough to be tried apart from each other. */
 const few = 8;
 
+/** After this many rounds each one leaves out twice as many lines, since blaming them one by one takes a read for each. */
+const patientRounds = 8;
+
+/** How often the text is read at most to find lines that nothing tells apart from the others. */
+const mostTries = 64;
+
 /**
  * Presses as many of the lines as give right marks together. Each try reads the whole text, so with many lines all that
  * read wrong are left out at once; a few are tried again, as a line can read wrong only because of the one beside it.
@@ -22,20 +28,38 @@ export function pressedWherePossible<T extends Range>(
   failingIn: (lines: readonly T[]) => readonly T[],
 ): PressedLines<T> | null {
   let kept = lines;
-  while (kept.length > few) {
+  for (let round = 0; kept.length > few; round += 1) {
     const selection = pressAll(kept);
     if (selection !== null) {
-      const left = lines.filter((line) => !kept.includes(line));
       const pressed = { lines: kept, selection };
-      return left.length > few ? pressed : pressedInHalves(left, pressAll, pressed);
+      const left = without(lines, kept);
+      return left.length > few ? pressed : pressedInHalves(left, limited(pressAll), pressed);
     }
     const failing = failingIn(kept);
-    if (failing.length === 0) {
+    const [worst] = failing;
+    if (worst === undefined) {
       break;
     }
-    kept = kept.filter((line) => !failing.includes(line));
+    const least = round < patientRounds ? 0 : 2 ** (round - patientRounds);
+    const from = Math.max(0, Math.min(kept.indexOf(worst), kept.length - least));
+    const beside = kept.slice(from, from + least);
+    kept = without(kept, [...failing, ...beside]);
   }
-  return pressedInHalves(kept, pressAll, null);
+  return pressedInHalves(kept, limited(pressAll), null);
+}
+
+function without<T>(lines: readonly T[], others: readonly T[]): readonly T[] {
+  const left = new Set(others);
+  return lines.filter((line) => !left.has(line));
+}
+
+/** The same press, which gives up on everything after its last try. */
+function limited<T>(pressAll: PressAll<T>): PressAll<T> {
+  let tries = 0;
+  return (lines) => {
+    tries += 1;
+    return tries > mostTries ? null : pressAll(lines);
+  };
 }
 
 /** Adds the lines to those pressed before, halving them to find the ones that do not give right marks. */

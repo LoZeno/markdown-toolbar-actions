@@ -67,6 +67,17 @@ function blocksOf(text: string): string {
   return names.join(' ');
 }
 
+/** Whether a caret stands between two of the backticks that open or close code. */
+function isInFence({ text, start }: TextSelection): boolean {
+  let isInMark = false;
+  contentTree(text).tree.iterate({
+    enter: ({ name, from, to }) => {
+      isInMark ||= name === 'CodeMark' && from < start && start < to;
+    },
+  });
+  return isInMark;
+}
+
 /** The links and phrases of a text, in order. */
 function linksAndPhrasesOf(text: string): string {
   const names: string[] = [];
@@ -115,6 +126,16 @@ describe('inline code on generated texts', { timeout: 60_000 }, () => {
         )
         .map(({ before }) => shown(before)),
     ).toEqual([]);
+  });
+
+  it('leaves the text alone at a caret between the backticks at an end of code', () => {
+    const carets = Array.from({ length: 5000 }, () =>
+      caretIn(generatedText([...wordsWithBackticks, '``` `` ```'])),
+    ).filter(isInFence);
+
+    expect(carets.filter((one) => press('inlineCode', one).text !== one.text).map(shown)).toEqual(
+      [],
+    );
   });
 
   it('changes nothing but backticks and the spaces beside them', () => {

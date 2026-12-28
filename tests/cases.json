@@ -11225,5 +11225,105 @@
       "start": 0,
       "end": 3
     }
+  },
+  {
+    "name": "inline code moves a caret between the opening backticks before the code",
+    "button": "inlineCode",
+    "text": "use ``npm ci`` now",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "use ``npm ci`` now",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code moves a caret between the opening backticks before the code, pressed twice",
+    "button": "inlineCode",
+    "text": "use ``npm ci`` now",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "use ``npm ci`` now",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code moves a caret between the closing backticks past the code",
+    "button": "inlineCode",
+    "text": "use ``npm ci`` now",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "use ``npm ci`` now",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "inline code moves a caret between the closing backticks past the code, pressed twice",
+    "button": "inlineCode",
+    "text": "use ``npm ci`` now",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "use ``npm ci`` now",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "inline code leaves a caret between the opening backticks of a code block alone",
+    "button": "inlineCode",
+    "text": "````\ncode\n````",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "````\ncode\n````",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code leaves a caret between the opening backticks of a code block alone, pressed twice",
+    "button": "inlineCode",
+    "text": "````\ncode\n````",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "````\ncode\n````",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code leaves a caret alone where empty code would pair with later backticks",
+    "button": "inlineCode",
+    "text": "use  npm`` now",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "use  npm`` now",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves a caret alone where empty code would pair with later backticks, pressed twice",
+    "button": "inlineCode",
+    "text": "use  npm`` now",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "use  npm`` now",
+      "start": 4,
+      "end": 4
+    }
   }
 ]

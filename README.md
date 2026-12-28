@@ -71,8 +71,9 @@ wiring.
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
   a link's address. The same goes for Inline code right after a backslash, and at a caret where a letter would change
-  what other words are, as between two loose backticks. With several lines selected, only the lines where that happens
-  stay as they are.
+  what other words are, as between two loose backticks, or before backticks that an empty pair would join. With several
+  lines selected, only the lines where that happens stay as they are; where many lines affect each other, some beside them
+  can stay too, so that a long text takes no more than a few seconds.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
