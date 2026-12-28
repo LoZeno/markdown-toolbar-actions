@@ -5689,6 +5689,7 @@ var MarkdownActions = (() => {
   var beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
   var spacesBefore2 = /^[ \t]*/;
   var blank = /^[ \t\r]*$/;
+  var blankOrQuoteMarkers = /^[ \t\r>]*$/;
   var widestGap2 = 4;
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var mostPasses2 = 10;
@@ -5704,16 +5705,30 @@ var MarkdownActions = (() => {
       end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end)
     });
     const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
-    const marked = withoutBlankEnds(text, selected);
-    const isLeft = (one) => leaves.length === 0 ? one.start <= endOfLine3(text, marked.start) && startOfLine(text, marked.end) <= one.end : leaves.every((leaf) => contains(one, leaf));
-    const quote = blocks.quotes.filter(isLeft).at(-1);
-    const range = wholeBlocks(text, blocks, selected, quote);
-    if (quote === void 0) {
-      const isCaret = start === end && leaves.length === 0;
-      const extended = isCaret ? { ...spaced, blocks: withLineInItem(text, blocks, range) } : spaced;
-      const change = quotedLine(text, extended.blocks, range, isCaret);
-      return changedText(selection, extended, selected, range, change);
+    const innermostAround = (lines) => blocks.quotes.filter(
+      (quote2) => leaves.length === 0 ? quote2.start <= endOfLine3(text, lines.start) && startOfLine(text, lines.end) <= quote2.end : leaves.every((leaf) => contains(quote2, leaf))
+    ).at(-1);
+    const quote = innermostAround(withoutBlankEnds(text, selected));
+    if (quote !== void 0) {
+      return unquotedText(selection, spaced, selected, quote);
     }
+    const quoted = quotedText(selection, spaced, selected, start === end && leaves.length === 0);
+    if (quoted.text !== selection.text) {
+      return quoted;
+    }
+    const quoteOfFilled = innermostAround(withoutEmptyEnds(text, selected));
+    return quoteOfFilled === void 0 ? quoted : unquotedText(selection, spaced, selected, quoteOfFilled);
+  }
+  function quotedText(selection, spaced, selected, isCaret) {
+    const { text, blocks } = spaced;
+    const range = wholeBlocks(text, blocks, selected);
+    const extended = isCaret ? { ...spaced, blocks: withLineInItem(text, blocks, range) } : spaced;
+    const change = quotedLine(text, extended.blocks, range, isCaret);
+    return changedText(selection, extended, selected, range, change);
+  }
+  function unquotedText(selection, spaced, selected, quote) {
+    const { text, blocks } = spaced;
+    const range = wholeBlocks(text, blocks, selected, quote);
     const first = quote.blocks.find((block) => touches(block, range));
     const unquoted = (outdented2) => changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented2));
     if (first === void 0 || first.name === "CodeBlock") {
@@ -6153,6 +6168,12 @@ var MarkdownActions = (() => {
       items: blocks.items.map(extended),
       numberedLists: blocks.numberedLists.map(extended)
     };
+  }
+  function withoutEmptyEnds(text, lines) {
+    const filled = linesIn(text, lines).filter(
+      ({ start, end }) => !blankOrQuoteMarkers.test(text.slice(start, end))
+    );
+    return { start: (filled[0] ?? lines).start, end: (filled.at(-1) ?? lines).end };
   }
   function withoutBlankEnds(text, lines) {
     const end = Math.max(endOfWordsAbove(text, lines.end), lines.start);

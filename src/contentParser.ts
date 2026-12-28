@@ -1,5 +1,8 @@
 import { parser as markdownParser, type Line, type MarkdownParser } from '@lezer/markdown';
 
+// `package.json` pins the exact version of `@lezer/markdown`: the interfaces below name fields that its types leave out,
+// which any release may change without an error. An update must first pass the shared cases here.
+
 const lessThan = '<'.charCodeAt(0);
 
 const noLists = { stack: [] };

@@ -9254,5 +9254,80 @@
       "start": 3,
       "end": 3
     }
+  },
+  {
+    "name": "blockquote quotes an empty item selected with an empty quote above it",
+    "button": "blockquote",
+    "text": "> \n\n- ",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "> \n\n> - ",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote quotes an empty item selected with an empty quote above it, pressed twice",
+    "button": "blockquote",
+    "text": "> \n\n- ",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "> \n\n- ",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote quotes an empty item selected with an empty quote below it",
+    "button": "blockquote",
+    "text": "- \n\n> ",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "> - \n\n> ",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "blockquote quotes an empty item selected with an empty quote below it, pressed twice",
+    "button": "blockquote",
+    "text": "- \n\n> ",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- \n\n> ",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote quotes an item that holds an empty quote below another empty quote",
+    "button": "blockquote",
+    "text": "> \n- > ",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "> \n> - > ",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote quotes an item that holds an empty quote below another empty quote, pressed twice",
+    "button": "blockquote",
+    "text": "> \n- > ",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "> \n- > ",
+      "start": 0,
+      "end": 7
+    }
   }
 ]

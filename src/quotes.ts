@@ -10,6 +10,8 @@ const beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
 const spacesBefore = /^[ \t]*/;
 const blank = /^[ \t\r]*$/;
 
+const blankOrQuoteMarkers = /^[ \t\r>]*$/;
+
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
 
@@ -95,19 +97,49 @@ export function toggleQuote(selection: TextSelection): TextSelection {
     end: spacedPosition(selection.text, spaced, endsAfterLine ? end - 1 : end),
   });
   const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
-  const marked = withoutBlankEnds(text, selected);
-  const isLeft = (one: Range) =>
-    leaves.length === 0
-      ? one.start <= endOfLine(text, marked.start) && startOfLine(text, marked.end) <= one.end
-      : leaves.every((leaf) => contains(one, leaf));
-  const quote = blocks.quotes.filter(isLeft).at(-1);
-  const range = wholeBlocks(text, blocks, selected, quote);
-  if (quote === undefined) {
-    const isCaret = start === end && leaves.length === 0;
-    const extended = isCaret ? { ...spaced, blocks: withLineInItem(text, blocks, range) } : spaced;
-    const change = quotedLine(text, extended.blocks, range, isCaret);
-    return changedText(selection, extended, selected, range, change);
+  const innermostAround = (lines: Range) =>
+    blocks.quotes
+      .filter((quote) =>
+        leaves.length === 0
+          ? quote.start <= endOfLine(text, lines.start) && startOfLine(text, lines.end) <= quote.end
+          : leaves.every((leaf) => contains(quote, leaf)),
+      )
+      .at(-1);
+  const quote = innermostAround(withoutBlankEnds(text, selected));
+  if (quote !== undefined) {
+    return unquotedText(selection, spaced, selected, quote);
   }
+  const quoted = quotedText(selection, spaced, selected, start === end && leaves.length === 0);
+  if (quoted.text !== selection.text) {
+    return quoted;
+  }
+  const quoteOfFilled = innermostAround(withoutEmptyEnds(text, selected));
+  return quoteOfFilled === undefined
+    ? quoted
+    : unquotedText(selection, spaced, selected, quoteOfFilled);
+}
+
+function quotedText(
+  selection: TextSelection,
+  spaced: SpacedText,
+  selected: Range,
+  isCaret: boolean,
+): TextSelection {
+  const { text, blocks } = spaced;
+  const range = wholeBlocks(text, blocks, selected);
+  const extended = isCaret ? { ...spaced, blocks: withLineInItem(text, blocks, range) } : spaced;
+  const change = quotedLine(text, extended.blocks, range, isCaret);
+  return changedText(selection, extended, selected, range, change);
+}
+
+function unquotedText(
+  selection: TextSelection,
+  spaced: SpacedText,
+  selected: Range,
+  quote: Quote,
+): TextSelection {
+  const { text, blocks } = spaced;
+  const range = wholeBlocks(text, blocks, selected, quote);
   const first = quote.blocks.find((block) => touches(block, range));
   const unquoted = (outdented?: Range) =>
     changedText(selection, spaced, selected, range, unquotedLine(text, blocks, quote, outdented));
@@ -679,6 +711,17 @@ function withLineInItem(text: string, blocks: Blocks, line: Range): Blocks {
     items: blocks.items.map(extended),
     numberedLists: blocks.numberedLists.map(extended),
   };
+}
+
+/**
+ * The lines without the blank ones and the empty quotes at their start and end, which a press that quotes an empty item
+ * beside them leaves as they are; all of them when nothing else would remain.
+ */
+function withoutEmptyEnds(text: string, lines: Range): Range {
+  const filled = linesIn(text, lines).filter(
+    ({ start, end }) => !blankOrQuoteMarkers.test(text.slice(start, end)),
+  );
+  return { start: (filled[0] ?? lines).start, end: (filled.at(-1) ?? lines).end };
 }
 
 /** The lines without the blank ones at their start and end, which a quote leaves out; all of them when all are blank. */
