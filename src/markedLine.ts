@@ -11,7 +11,9 @@ const markersOfLine =
   /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
 
 /** A list marker with the box of a task after it. */
-const taskMarker = /^(\S+ {1,4})\[[ xX]\](?:[ \t]|$)/;
+const taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
+
+const boxBeforeWords = /^\[[ xX]\](?:[ \t]|(?=\r?$))/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
@@ -35,6 +37,12 @@ export function markedLine(text: string, { start, end }: Range): MarkedLine {
   const marked = rest.slice(indent.length);
   const markers = markersOfLine.exec(marked)?.[0] ?? '';
   return { start, end, quotes, indent, markers, words: marked.slice(markers.length) };
+}
+
+/** The line with a box that starts its words, as in `[x] Zed`, as one of its markers, so that a new marker takes it in. */
+export function withBoxAsMarker(line: MarkedLine): MarkedLine {
+  const [box = ''] = boxBeforeWords.exec(line.words) ?? [];
+  return { ...line, markers: line.markers + box, words: line.words.slice(box.length) };
 }
 
 /** The marker of a task, with the box as it is in the markers of a line that is a task already. */

@@ -7,7 +7,9 @@ import {
   markedLine,
   markerKind,
   markerWidth,
+  taskMarkerOf,
   widthOf,
+  withBoxAsMarker,
   type MarkedLine,
 } from './markedLine.js';
 import type { TextSelection } from './textSelection.js';
@@ -29,16 +31,20 @@ export function prefixLines(selection: TextSelection, prefix: Prefix): TextSelec
   const isOneLine = !text.slice(firstLine, lastLineEnd).includes('\n');
   // A heading always takes the place of the item, so it leaves nothing to put back for the lines the item held.
   const isHeading = prefix(1, '').startsWith('#');
+  const kind = markerKind(prefix(1, ''));
+  const isTaskList = kind === taskMarkerOf('');
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
     .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
     .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '')
     .filter((line) => !isUnderline(text, line))
-    .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
+    .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine))
+    .map((line) =>
+      isTaskList && markerKind(line.markers) !== kind ? withBoxAsMarker(line) : line,
+    );
   if (lines.length === 0) {
     return selection;
   }
-  const kind = markerKind(prefix(1, ''));
   const change: Change = {
     selected: { start: firstLine, end: lastLineEnd },
     lines: new Map(lines.map((line) => [line.start, line])),
@@ -199,7 +205,7 @@ function prefixedLine(
   const movedColumn = column + holder.newColumn - holder.column;
   const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent);
   const width = markerWidth(marker, line.words);
-  const oldWidth = /^[^#]/.test(old) ? markerWidth(old, line.words) : width;
+  const oldWidth = /^[^#[]/.test(old) ? markerWidth(old, line.words) : width;
   holders.push({
     depth,
     column: column + oldWidth,

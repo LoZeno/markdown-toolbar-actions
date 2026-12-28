@@ -6468,7 +6468,8 @@ var MarkdownActions = (() => {
   var quoteMarker = /^[^\S\r\n]*> ?/;
   var spacesBefore = /^[^\S\r\n]*/;
   var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
-  var taskMarker = /^(\S+ {1,4})\[[ xX]\](?:[ \t]|$)/;
+  var taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
+  var boxBeforeWords = /^\[[ xX]\](?:[ \t]|(?=\r?$))/;
   var widestGap = 4;
   function markedLine(text, { start, end }) {
     const quotes = [];
@@ -6481,6 +6482,10 @@ var MarkdownActions = (() => {
     const marked = rest.slice(indent.length);
     const markers3 = markersOfLine.exec(marked)?.[0] ?? "";
     return { start, end, quotes, indent, markers: markers3, words: marked.slice(markers3.length) };
+  }
+  function withBoxAsMarker(line) {
+    const [box2 = ""] = boxBeforeWords.exec(line.words) ?? [];
+    return { ...line, markers: line.markers + box2, words: line.words.slice(box2.length) };
   }
   function taskMarkerOf(markers3) {
     return `- [${/\[([xX])\]/.exec(markers3)?.[1] ?? " "}] `;
@@ -6540,11 +6545,14 @@ var MarkdownActions = (() => {
     const lastLineEnd = endOfLine2(text, endsAfterLine ? end - 1 : end);
     const isOneLine = !text.slice(firstLine, lastLineEnd).includes("\n");
     const isHeading = prefix(1, "").startsWith("#");
-    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
+    const kind = markerKind(prefix(1, ""));
+    const isTaskList = kind === taskMarkerOf("");
+    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine)).map(
+      (line) => isTaskList && markerKind(line.markers) !== kind ? withBoxAsMarker(line) : line
+    );
     if (lines.length === 0) {
       return selection;
     }
-    const kind = markerKind(prefix(1, ""));
     const change = {
       selected: { start: firstLine, end: lastLineEnd },
       lines: new Map(lines.map((line) => [line.start, line])),
@@ -6631,7 +6639,7 @@ var MarkdownActions = (() => {
     const movedColumn = column + holder.newColumn - holder.column;
     const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent2);
     const width = markerWidth(marker, line.words);
-    const oldWidth = /^[^#]/.test(old) ? markerWidth(old, line.words) : width;
+    const oldWidth = /^[^#[]/.test(old) ? markerWidth(old, line.words) : width;
     holders.push({
       depth,
       column: column + oldWidth,

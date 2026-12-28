@@ -118,7 +118,8 @@ wiring.
   heading marker. The box counts as a part of the list marker: when every selected line is a task, the press takes the
   marker away with its box, done or not, and Bulleted list, Numbered list and Heading replace both. When only some of the
   lines are tasks, those keep their boxes, done ones too. A box is `[ ]`, `[x]` or `[X]` right after a list marker, with a
-  space or the end of the line behind it. The other buttons mark the words after the box, and at a caret in the box they
+  space or the end of the line behind it. One that starts the words of a line becomes the box of the new task, so
+  `[x] Zed` gives `- [x] Zed`. The other buttons mark the words after the box, and at a caret in the box they
   go after it; one without a space behind it they leave alone. The host's own Markdown renderer has to know task lists,
   which are no part of CommonMark.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
@@ -146,7 +147,8 @@ wiring.
 - Pressed twice, every button gives the original text back, except that:
   - marks of the same kind inside the selected words go: Italic twice on `Zed *pays*` gives `Zed pays`;
   - a list line can come back with fewer spaces before it;
-  - Task list twice on tasks brings every box back empty, so it no longer tells which ones were done;
+  - Task list twice on tasks brings every box back empty, so it no longer tells which ones were done, and twice on words
+    that start with a box, as in `[x] Zed`, takes that box away;
   - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was
     on, and does not bring the selection back. When the first press takes dividers away, the second writes one `---` on
     the blank line of the caret, or below the block that the selection then ends in. So another style, more than one

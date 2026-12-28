@@ -23058,5 +23058,155 @@
       "start": 0,
       "end": 3
     }
+  },
+  {
+    "name": "task list takes in a box that starts the words",
+    "button": "taskList",
+    "text": "[ ] Ask Zed",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "task list takes in a box that starts the words, pressed twice",
+    "button": "taskList",
+    "text": "[ ] Ask Zed",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Ask Zed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "task list takes in a done box that starts the words",
+    "button": "taskList",
+    "text": "[x] Ask Zed",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "- [x] Ask Zed",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "task list takes in a done box that starts the words, pressed twice",
+    "button": "taskList",
+    "text": "[x] Ask Zed",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Ask Zed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "task list takes in the boxes that start the words of several lines",
+    "button": "taskList",
+    "text": "[x] Ask Zed\n[ ] Pay Vex",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "- [x] Ask Zed\n- [ ] Pay Vex",
+      "start": 0,
+      "end": 27
+    }
+  },
+  {
+    "name": "task list takes in the boxes that start the words of several lines, pressed twice",
+    "button": "taskList",
+    "text": "[x] Ask Zed\n[ ] Pay Vex",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "Ask Zed\nPay Vex",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "task list takes in a box that starts the words of a heading",
+    "button": "taskList",
+    "text": "## [x] Ask Zed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "- [x] Ask Zed",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "task list takes in a box that starts the words of a heading, pressed twice",
+    "button": "taskList",
+    "text": "## [x] Ask Zed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Ask Zed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "task list at a caret before a box that starts the words puts it after the box",
+    "button": "taskList",
+    "text": "[ ] Ask Zed",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list at a caret before a box that starts the words puts it after the box, pressed twice",
+    "button": "taskList",
+    "text": "[ ] Ask Zed",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "Ask Zed",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list adds a box before a link that starts the words",
+    "button": "taskList",
+    "text": "[x](a.md) Zed",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- [ ] [x](a.md) Zed",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "task list adds a box before a link that starts the words, pressed twice",
+    "button": "taskList",
+    "text": "[x](a.md) Zed",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "[x](a.md) Zed",
+      "start": 10,
+      "end": 10
+    }
   }
 ]
