@@ -10,8 +10,6 @@ const beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
 const spacesBefore = /^[ \t]*/;
 const blank = /^[ \t\r]*$/;
 
-const blankOrQuoteMarkers = /^[ \t\r>]*$/;
-
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
 
@@ -113,10 +111,14 @@ export function toggleQuote(selection: TextSelection): TextSelection {
   if (quoted.text !== selection.text) {
     return quoted;
   }
-  const quoteOfFilled = innermostAround(withoutEmptyEnds(text, selected));
-  return quoteOfFilled === undefined
+  // Empty quotes beside the items that the press before this one quoted can keep one quote from holding every line.
+  const items = blocks.items.filter((item) => touches(item, selected));
+  const quoteOfItems = blocks.quotes
+    .filter((one) => items.every((item) => contains(one, item)))
+    .at(-1);
+  return leaves.length > 0 || quoteOfItems === undefined
     ? quoted
-    : unquotedText(selection, spaced, selected, quoteOfFilled);
+    : unquotedText(selection, spaced, selected, quoteOfItems);
 }
 
 function quotedText(
@@ -541,6 +543,7 @@ function linesToSeparate(
   const oldStarts = lines.map(({ line }) => line.start);
   const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
   const heldBefore = heldAcross(oldStarts, blocks);
+  const quotedTogether = blocksAcross(oldStarts, blocks.quotes);
   const apart = new Set(alreadyApart);
   for (let pass = 1; ; pass += 1) {
     const result = joinedText(lines, apart, lineChange, 'read');
@@ -553,6 +556,7 @@ function linesToSeparate(
     const takenIn = notApart.filter(
       (index) =>
         lineChange.separatesQuotes &&
+        quotedTogether[index] === 0 &&
         lines[index]?.isChanged !== lines[index - 1]?.isChanged &&
         (heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)) ||
           (lines[index - 1]?.isChanged === true &&
@@ -711,17 +715,6 @@ function withLineInItem(text: string, blocks: Blocks, line: Range): Blocks {
     items: blocks.items.map(extended),
     numberedLists: blocks.numberedLists.map(extended),
   };
-}
-
-/**
- * The lines without the blank ones and the empty quotes at their start and end, which a press that quotes an empty item
- * beside them leaves as they are; all of them when nothing else would remain.
- */
-function withoutEmptyEnds(text: string, lines: Range): Range {
-  const filled = linesIn(text, lines).filter(
-    ({ start, end }) => !blankOrQuoteMarkers.test(text.slice(start, end)),
-  );
-  return { start: (filled[0] ?? lines).start, end: (filled.at(-1) ?? lines).end };
 }
 
 /** The lines without the blank ones at their start and end, which a quote leaves out; all of them when all are blank. */

@@ -141,7 +141,8 @@ so a second press may not give the original text back.
   the list goes. This only happens when the divider has the character of the bullet.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
   the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
-  same goes for two lists quoted in one press.
+  same goes for two lists quoted in one press, and for a list quoted together with only the start of a quote that has
+  another list further down, since the quote stays whole.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of

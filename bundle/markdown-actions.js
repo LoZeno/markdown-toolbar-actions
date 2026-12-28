@@ -5689,7 +5689,6 @@ var MarkdownActions = (() => {
   var beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
   var spacesBefore2 = /^[ \t]*/;
   var blank = /^[ \t\r]*$/;
-  var blankOrQuoteMarkers = /^[ \t\r>]*$/;
   var widestGap2 = 4;
   var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var mostPasses2 = 10;
@@ -5716,8 +5715,9 @@ var MarkdownActions = (() => {
     if (quoted.text !== selection.text) {
       return quoted;
     }
-    const quoteOfFilled = innermostAround(withoutEmptyEnds(text, selected));
-    return quoteOfFilled === void 0 ? quoted : unquotedText(selection, spaced, selected, quoteOfFilled);
+    const items = blocks.items.filter((item) => touches(item, selected));
+    const quoteOfItems = blocks.quotes.filter((one) => items.every((item) => contains(one, item))).at(-1);
+    return leaves.length > 0 || quoteOfItems === void 0 ? quoted : unquotedText(selection, spaced, selected, quoteOfItems);
   }
   function quotedText(selection, spaced, selected, isCaret) {
     const { text, blocks } = spaced;
@@ -6047,6 +6047,7 @@ var MarkdownActions = (() => {
     const oldStarts = lines.map(({ line }) => line.start);
     const blocksBefore = blocksAcross(oldStarts, blocks.leaves);
     const heldBefore = heldAcross(oldStarts, blocks);
+    const quotedTogether = blocksAcross(oldStarts, blocks.quotes);
     const apart = new Set(alreadyApart);
     for (let pass = 1; ; pass += 1) {
       const result = joinedText(lines, apart, lineChange, "read");
@@ -6056,7 +6057,7 @@ var MarkdownActions = (() => {
       const isMore = (after, before, index) => (after[index] ?? 0) > (before[index] ?? 0);
       const notApart = [...lines.keys()].filter((index) => !apart.has(index));
       const takenIn = notApart.filter(
-        (index) => lineChange.separatesQuotes && lines[index]?.isChanged !== lines[index - 1]?.isChanged && (heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)) || lines[index - 1]?.isChanged === true && goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0))
+        (index) => lineChange.separatesQuotes && quotedTogether[index] === 0 && lines[index]?.isChanged !== lines[index - 1]?.isChanged && (heldAfter.some((after, kind) => isMore(after, heldBefore[kind] ?? [], index)) || lines[index - 1]?.isChanged === true && goesOnFromAddress(result.text, newBlocks, result.starts[index] ?? 0))
       );
       const joined2 = notApart.filter((index) => isMore(blocksAfter, blocksBefore, index));
       if (takenIn.length === 0 && joined2.length === 0) {
@@ -6168,12 +6169,6 @@ var MarkdownActions = (() => {
       items: blocks.items.map(extended),
       numberedLists: blocks.numberedLists.map(extended)
     };
-  }
-  function withoutEmptyEnds(text, lines) {
-    const filled = linesIn(text, lines).filter(
-      ({ start, end }) => !blankOrQuoteMarkers.test(text.slice(start, end))
-    );
-    return { start: (filled[0] ?? lines).start, end: (filled.at(-1) ?? lines).end };
   }
   function withoutBlankEnds(text, lines) {
     const end = Math.max(endOfWordsAbove(text, lines.end), lines.start);
