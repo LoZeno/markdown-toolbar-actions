@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
-Quote, Inline code, Divider and Link. Give it a text, its selection and a button; it gives back the new text and the
-selection to show. It knows nothing about browsers, React or any other user interface, so any text box can use it.
+Quote, Inline code, Divider, Link and Image. Give it a text, its selection and a button; it gives back the new text and
+the selection to show. It knows nothing about browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -25,8 +25,8 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 ```
 
 `buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`, `numberedList`,
-`blockquote`, `inlineCode`, `divider` and `link`. `heading` does the same as `heading2`. A selection may be given
-backwards or past the end of the text.
+`blockquote`, `inlineCode`, `divider`, `link` and `image`. `heading` does the same as `heading2`. A selection may be
+given backwards or past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -91,13 +91,25 @@ wiring.
   the address when the words are empty or still `text`. A link stays where what it leaves would be read in another way,
   as in `[- a](b)` or `[text](#)`, and so does the last `[text][label]` link that uses an address, as the line with that
   address would become text. The other selected links still go, but with more than eight selected, one can stay because
-  of another beside it that has to.
+  of another beside it that has to. A `[text][label]` link stays too when its words are empty or still `text`, as its
+  address is on another line.
 - Link does nothing where Markdown would not read a link or would read the words around it in another way: in code,
   right before the fence of a code block, in a picture, right after `!` or a backslash, beside a divider, a list or
   heading marker without a space after it, or the underline of a heading, after the closing `##` of one, in a line such
   as `[label]: address`, on a blank line where words would change a divider, an indented code block or such a line right
   below, on words with a loose bracket, in brackets that are no links and nest more than ten deep, with another link in
   them, across an end of a bold or italic phrase, or in more than one paragraph.
+- `image` works as `link` does, with `![alt text](address)`: a selected address becomes the address of a picture, with
+  `alt text` selected, other selected words become its description, with `url` selected, and a caret gets
+  `![alt text](url)`. The description is what a reader hears or sees when the picture is not shown. An address that
+  starts with `data:image/` counts too, and so does the name of a picture file, also in a folder, as in
+  `img/kira@2x.png`; but a mail address and one that starts with `mailto:`, `tel:` or `#` do not, as no picture is
+  there: they become a description, or stay as they are between angle brackets.
+- When the selection touches pictures, or the caret is inside one, Image takes those away and leaves their descriptions,
+  or the address when the description is empty or still `alt text`. A picture stays where a link would, so also an
+  `![alt text][label]` one without a description. Image also does nothing where Link does, except that it works right
+  after `!` and in the words of a link, so that the picture opens the page of that link. It never takes a link away, and
+  leaves words that hold one alone.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
@@ -105,9 +117,9 @@ wiring.
   character after it, and at a caret where a letter would change what other words are, as between two loose backticks,
   or before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay
   as they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a
-  press has read ten million characters for Bold, Italic, Divider and Link, or one million for Inline code, counting
-  each time it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on
-  very many loose or crossing marks can take over ten.
+  press has read ten million characters for Bold, Italic, Divider, Link and Image, or one million for Inline code,
+  counting each time it reads the text. A press on 100,000 characters of ordinary text takes no more than a few seconds;
+  one on very many loose or crossing marks can take over ten.
 - Inline code also leaves words alone that stand right beside a loose backtick, as `npm` does in ``run `npm now``, since
   new backticks would join that one. Select the backtick with the words to make code of both. A backtick after a
   backslash does not count.
@@ -131,6 +143,7 @@ wiring.
     paragraph. When a selected link had to stay, a second press changes nothing, and those that went do not come back.
     Angle brackets around an address do not come back either, and the spaces and line markers at the ends of the
     selection are left out of it;
+  - Image twice on pictures that were there before does the same as Link twice on links;
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;

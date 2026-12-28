@@ -383,3 +383,31 @@ describe('link on a text with thousands of links that have to stay', () => {
     expect(result.text).toBe(uses.replaceAll(/\[Zed\]\[\d+\]/g, 'Zed') + lines);
   });
 });
+
+describe('image on a text with thousands of pictures', () => {
+  it('takes them all away', { timeout: 30_000 }, () => {
+    const text = '![Zed](a.png)\n\n'.repeat(10_000);
+
+    const result = press('image', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('Zed\n\n'.repeat(10_000));
+  });
+
+  it('still takes the ones between those that have to stay away', { timeout: 30_000 }, () => {
+    const text = '![- Zed](a.png)\n\n![Vex](b.png) pays\n\n'.repeat(1000);
+
+    const result = press('image', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('![- Zed](a.png)\n\nVex pays\n\n'.repeat(1000));
+  });
+});
+
+describe('image in thousands of quotes or list items inside each other', () => {
+  it.each(nested)('goes after their markers: $marker', { timeout: 30_000 }, ({ marker, depth }) => {
+    const text = marker.repeat(depth);
+
+    const result = press('image', { text: `${text}Zed`, start: text.length, end: text.length + 3 });
+
+    expect(result.text).toBe(`${text}![Zed](url)`);
+  });
+});

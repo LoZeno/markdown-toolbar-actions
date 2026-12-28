@@ -18260,6 +18260,56 @@
     }
   },
   {
+    "name": "link stays without words when its address is elsewhere",
+    "button": "link",
+    "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+    "start": 4,
+    "end": 9,
+    "expected": {
+      "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "link stays without words when its address is elsewhere, pressed twice",
+    "button": "link",
+    "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+    "start": 4,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "link goes away when its words are also its label",
+    "button": "link",
+    "text": "See [text] and [Kira][text]\n\n[text]: kira.md",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "See text and [Kira][text]\n\n[text]: kira.md",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes away when its words are also its label, pressed twice",
+    "button": "link",
+    "text": "See [text] and [Kira][text]\n\n[text]: kira.md",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "See te[text](url)xt and [Kira][text]\n\n[text]: kira.md",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
     "name": "link keeps Windows line breaks",
     "button": "link",
     "text": "Zed\r\nhttps://x.invalid\r\nVex",
@@ -18282,6 +18332,1231 @@
       "text": "Zed\r\nhttps://x.invalid\r\nVex",
       "start": 5,
       "end": 22
+    }
+  },
+  {
+    "name": "image takes the selected address and selects the description to type",
+    "button": "image",
+    "text": "See https://x.invalid/k.png now",
+    "start": 4,
+    "end": 27,
+    "expected": {
+      "text": "See ![alt text](https://x.invalid/k.png) now",
+      "start": 6,
+      "end": 14
+    }
+  },
+  {
+    "name": "image takes the selected address and selects the description to type, pressed twice",
+    "button": "image",
+    "text": "See https://x.invalid/k.png now",
+    "start": 4,
+    "end": 27,
+    "presses": 2,
+    "expected": {
+      "text": "See https://x.invalid/k.png now",
+      "start": 4,
+      "end": 27
+    }
+  },
+  {
+    "name": "image takes the name of a file",
+    "button": "image",
+    "text": "kira.png",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "![alt text](kira.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes the name of a file, pressed twice",
+    "button": "image",
+    "text": "kira.png",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "kira.png",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "image takes an address on the same site",
+    "button": "image",
+    "text": "../kira.png",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "![alt text](../kira.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes an address on the same site, pressed twice",
+    "button": "image",
+    "text": "../kira.png",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "../kira.png",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "image takes an address without a protocol",
+    "button": "image",
+    "text": "www.x.invalid/k.png",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "![alt text](https://www.x.invalid/k.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes an address without a protocol, pressed twice",
+    "button": "image",
+    "text": "www.x.invalid/k.png",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "https://www.x.invalid/k.png",
+      "start": 0,
+      "end": 27
+    }
+  },
+  {
+    "name": "image takes an address that holds the picture itself",
+    "button": "image",
+    "text": "data:image/png;base64,AA==",
+    "start": 0,
+    "end": 26,
+    "expected": {
+      "text": "![alt text](data:image/png;base64,AA==)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes an address that holds the picture itself, pressed twice",
+    "button": "image",
+    "text": "data:image/png;base64,AA==",
+    "start": 0,
+    "end": 26,
+    "presses": 2,
+    "expected": {
+      "text": "data:image/png;base64,AA==",
+      "start": 0,
+      "end": 26
+    }
+  },
+  {
+    "name": "image takes an address between angle brackets",
+    "button": "image",
+    "text": "<https://x.invalid/k.png>",
+    "start": 0,
+    "end": 25,
+    "expected": {
+      "text": "![alt text](https://x.invalid/k.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes an address between angle brackets, pressed twice",
+    "button": "image",
+    "text": "<https://x.invalid/k.png>",
+    "start": 0,
+    "end": 25,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/k.png",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "image puts an address with a loose bracket between angle brackets",
+    "button": "image",
+    "text": "https://x.invalid/k(.png",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "![alt text](<https://x.invalid/k(.png>)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image puts an address with a loose bracket between angle brackets, pressed twice",
+    "button": "image",
+    "text": "https://x.invalid/k(.png",
+    "start": 0,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/k(.png",
+      "start": 0,
+      "end": 24
+    }
+  },
+  {
+    "name": "image makes words of a mail address",
+    "button": "image",
+    "text": "kira@x.invalid",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "![kira@x.invalid](url)",
+      "start": 18,
+      "end": 21
+    }
+  },
+  {
+    "name": "image makes words of a mail address, pressed twice",
+    "button": "image",
+    "text": "kira@x.invalid",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "kira@x.invalid",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "image leaves a mail address between angle brackets alone",
+    "button": "image",
+    "text": "<kira@x.invalid>",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "<kira@x.invalid>",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "image leaves a mail address between angle brackets alone, pressed twice",
+    "button": "image",
+    "text": "<kira@x.invalid>",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "<kira@x.invalid>",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "image makes words of a part of a page",
+    "button": "image",
+    "text": "#kira",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "![#kira](url)",
+      "start": 9,
+      "end": 12
+    }
+  },
+  {
+    "name": "image makes words of a part of a page, pressed twice",
+    "button": "image",
+    "text": "#kira",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "#kira",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "image describes itself with the selected words and selects the address to type",
+    "button": "image",
+    "text": "See Kira at sea now",
+    "start": 4,
+    "end": 15,
+    "expected": {
+      "text": "See ![Kira at sea](url) now",
+      "start": 19,
+      "end": 22
+    }
+  },
+  {
+    "name": "image describes itself with the selected words and selects the address to type, pressed twice",
+    "button": "image",
+    "text": "See Kira at sea now",
+    "start": 4,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "See Kira at sea now",
+      "start": 4,
+      "end": 15
+    }
+  },
+  {
+    "name": "image keeps marks in its description",
+    "button": "image",
+    "text": "Kira **pays**",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "![Kira **pays**](url)",
+      "start": 17,
+      "end": 20
+    }
+  },
+  {
+    "name": "image keeps marks in its description, pressed twice",
+    "button": "image",
+    "text": "Kira **pays**",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "Kira **pays**",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "image goes after the marker of a list item",
+    "button": "image",
+    "text": "- Kira",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "- ![Kira](url)",
+      "start": 10,
+      "end": 13
+    }
+  },
+  {
+    "name": "image goes after the marker of a list item, pressed twice",
+    "button": "image",
+    "text": "- Kira",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- Kira",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "image goes before the closing marker of a heading",
+    "button": "image",
+    "text": "## Kira ##",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "## ![Kira](url) ##",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "image goes before the closing marker of a heading, pressed twice",
+    "button": "image",
+    "text": "## Kira ##",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "## Kira ##",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "image leaves words that hold a link alone",
+    "button": "image",
+    "text": "See [Zed](zed.md)",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "See [Zed](zed.md)",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "image leaves words that hold a link alone, pressed twice",
+    "button": "image",
+    "text": "See [Zed](zed.md)",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "See [Zed](zed.md)",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "image leaves words across an end of a bold phrase alone",
+    "button": "image",
+    "text": "Zed pays **Kira now**",
+    "start": 4,
+    "end": 15,
+    "expected": {
+      "text": "Zed pays **Kira now**",
+      "start": 4,
+      "end": 15
+    }
+  },
+  {
+    "name": "image leaves words across an end of a bold phrase alone, pressed twice",
+    "button": "image",
+    "text": "Zed pays **Kira now**",
+    "start": 4,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays **Kira now**",
+      "start": 4,
+      "end": 15
+    }
+  },
+  {
+    "name": "image leaves words in two paragraphs alone",
+    "button": "image",
+    "text": "Zed\n\nKira",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "Zed\n\nKira",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "image leaves words in two paragraphs alone, pressed twice",
+    "button": "image",
+    "text": "Zed\n\nKira",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nKira",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "image leaves code alone",
+    "button": "image",
+    "text": "`kira.png`",
+    "start": 1,
+    "end": 9,
+    "expected": {
+      "text": "`kira.png`",
+      "start": 1,
+      "end": 9
+    }
+  },
+  {
+    "name": "image leaves code alone, pressed twice",
+    "button": "image",
+    "text": "`kira.png`",
+    "start": 1,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "`kira.png`",
+      "start": 1,
+      "end": 9
+    }
+  },
+  {
+    "name": "image goes to the caret",
+    "button": "image",
+    "text": "Zed  pays",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed ![alt text](url) pays",
+      "start": 6,
+      "end": 14
+    }
+  },
+  {
+    "name": "image goes to the caret, pressed twice",
+    "button": "image",
+    "text": "Zed  pays",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed  pays",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "image goes to the caret in an empty text",
+    "button": "image",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "![alt text](url)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image goes to the caret in an empty text, pressed twice",
+    "button": "image",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "image goes to a caret right after an exclamation mark",
+    "button": "image",
+    "text": "Look!",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Look!![alt text](url)",
+      "start": 7,
+      "end": 15
+    }
+  },
+  {
+    "name": "image goes to a caret right after an exclamation mark, pressed twice",
+    "button": "image",
+    "text": "Look!",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Look!",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "image leaves a caret right after a backslash alone",
+    "button": "image",
+    "text": "a\\",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "a\\",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "image leaves a caret right after a backslash alone, pressed twice",
+    "button": "image",
+    "text": "a\\",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "a\\",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "image goes to a caret right after another picture",
+    "button": "image",
+    "text": "![Zed](z.png)",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "![Zed](z.png)![alt text](url)",
+      "start": 15,
+      "end": 23
+    }
+  },
+  {
+    "name": "image goes to a caret right after another picture, pressed twice",
+    "button": "image",
+    "text": "![Zed](z.png)",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "![Zed](z.png)",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "image goes to a caret right before another picture",
+    "button": "image",
+    "text": "![Zed](z.png)",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "![alt text](url)![Zed](z.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image goes to a caret right before another picture, pressed twice",
+    "button": "image",
+    "text": "![Zed](z.png)",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "![Zed](z.png)",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "image goes in the words of a link",
+    "button": "image",
+    "text": "[kira.png](kira.md)",
+    "start": 1,
+    "end": 9,
+    "expected": {
+      "text": "[![alt text](kira.png)](kira.md)",
+      "start": 3,
+      "end": 11
+    }
+  },
+  {
+    "name": "image goes in the words of a link, pressed twice",
+    "button": "image",
+    "text": "[kira.png](kira.md)",
+    "start": 1,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "[kira.png](kira.md)",
+      "start": 1,
+      "end": 9
+    }
+  },
+  {
+    "name": "image goes to a caret in the words of a link",
+    "button": "image",
+    "text": "[Zed ](zed.md)",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "[Zed ![alt text](url)](zed.md)",
+      "start": 7,
+      "end": 15
+    }
+  },
+  {
+    "name": "image goes to a caret in the words of a link, pressed twice",
+    "button": "image",
+    "text": "[Zed ](zed.md)",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed ](zed.md)",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "image goes away and leaves its description with the caret in it",
+    "button": "image",
+    "text": "See ![the sea](sea.png) now",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "See the sea now",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "image goes away and leaves its description with the caret in it, pressed twice",
+    "button": "image",
+    "text": "See ![the sea](sea.png) now",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "See the ![alt text](url)sea now",
+      "start": 10,
+      "end": 18
+    }
+  },
+  {
+    "name": "image goes away with the caret in its address",
+    "button": "image",
+    "text": "See ![the sea](sea.png) now",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "See the sea now",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "image goes away with the caret in its address, pressed twice",
+    "button": "image",
+    "text": "See ![the sea](sea.png) now",
+    "start": 17,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "See the sea![alt text](url) now",
+      "start": 13,
+      "end": 21
+    }
+  },
+  {
+    "name": "image goes away with its title",
+    "button": "image",
+    "text": "![Zed](<a b.png> \"Title\") pays",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed pays",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "image goes away with its title, pressed twice",
+    "button": "image",
+    "text": "![Zed](<a b.png> \"Title\") pays",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Z![alt text](url)ed pays",
+      "start": 3,
+      "end": 11
+    }
+  },
+  {
+    "name": "image goes away when it is selected",
+    "button": "image",
+    "text": "See ![the sea](sea.png) now",
+    "start": 4,
+    "end": 23,
+    "expected": {
+      "text": "See the sea now",
+      "start": 4,
+      "end": 11
+    }
+  },
+  {
+    "name": "image goes away when it is selected, pressed twice",
+    "button": "image",
+    "text": "See ![the sea](sea.png) now",
+    "start": 4,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "See ![the sea](url) now",
+      "start": 15,
+      "end": 18
+    }
+  },
+  {
+    "name": "image goes away with the others that are selected",
+    "button": "image",
+    "text": "See ![a](a.png) or ![b](b.png) now",
+    "start": 0,
+    "end": 30,
+    "expected": {
+      "text": "See a or b now",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "image goes away with the others that are selected, pressed twice",
+    "button": "image",
+    "text": "See ![a](a.png) or ![b](b.png) now",
+    "start": 0,
+    "end": 30,
+    "presses": 2,
+    "expected": {
+      "text": "![See a or b](url) now",
+      "start": 14,
+      "end": 17
+    }
+  },
+  {
+    "name": "image goes away from the words of a link",
+    "button": "image",
+    "text": "[![Kira](kira.png)](kira.md)",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "[Kira](kira.md)",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "image goes away from the words of a link, pressed twice",
+    "button": "image",
+    "text": "[![Kira](kira.png)](kira.md)",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "[Ki![alt text](url)ra](kira.md)",
+      "start": 5,
+      "end": 13
+    }
+  },
+  {
+    "name": "image goes away and leaves the link in its description",
+    "button": "image",
+    "text": "![Zed [a](a.md)](z.png)",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Zed [a](a.md)",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "image goes away and leaves the link in its description, pressed twice",
+    "button": "image",
+    "text": "![Zed [a](a.md)](z.png)",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Zed ![alt text](url)[a](a.md)",
+      "start": 6,
+      "end": 14
+    }
+  },
+  {
+    "name": "image leaves its address without a description",
+    "button": "image",
+    "text": "![](sea.png)",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "sea.png",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "image leaves its address without a description, pressed twice",
+    "button": "image",
+    "text": "![](sea.png)",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "![alt text](url)sea.png",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image leaves its address where the description is still to be typed",
+    "button": "image",
+    "text": "See ![alt text](sea.png) now",
+    "start": 6,
+    "end": 14,
+    "expected": {
+      "text": "See sea.png now",
+      "start": 4,
+      "end": 11
+    }
+  },
+  {
+    "name": "image leaves its address where the description is still to be typed, pressed twice",
+    "button": "image",
+    "text": "See ![alt text](sea.png) now",
+    "start": 6,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "See ![alt text](sea.png) now",
+      "start": 6,
+      "end": 14
+    }
+  },
+  {
+    "name": "image stays where its description would start a list",
+    "button": "image",
+    "text": "![- Zed](zed.png)",
+    "start": 2,
+    "end": 7,
+    "expected": {
+      "text": "![- Zed](zed.png)",
+      "start": 2,
+      "end": 7
+    }
+  },
+  {
+    "name": "image stays where its description would start a list, pressed twice",
+    "button": "image",
+    "text": "![- Zed](zed.png)",
+    "start": 2,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "![- Zed](zed.png)",
+      "start": 2,
+      "end": 7
+    }
+  },
+  {
+    "name": "image goes away where it can when another selected one has to stay",
+    "button": "image",
+    "text": "![- Zed](zed.png) ![Vex](vex.png)",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "![- Zed](zed.png) Vex",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "image goes away where it can when another selected one has to stay, pressed twice",
+    "button": "image",
+    "text": "![- Zed](zed.png) ![Vex](vex.png)",
+    "start": 0,
+    "end": 33,
+    "presses": 2,
+    "expected": {
+      "text": "![- Zed](zed.png) Vex",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "image stays when it is the last one with an address elsewhere",
+    "button": "image",
+    "text": "![Zed][r]\n\n[r]: zed.png",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "![Zed][r]\n\n[r]: zed.png",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "image stays when it is the last one with an address elsewhere, pressed twice",
+    "button": "image",
+    "text": "![Zed][r]\n\n[r]: zed.png",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "![Zed][r]\n\n[r]: zed.png",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "image goes away when a link uses the same address elsewhere",
+    "button": "image",
+    "text": "![Zed][r] [Vex][r]\n\n[r]: zed.png",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed [Vex][r]\n\n[r]: zed.png",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "image goes away when a link uses the same address elsewhere, pressed twice",
+    "button": "image",
+    "text": "![Zed][r] [Vex][r]\n\n[r]: zed.png",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Z![alt text](url)ed [Vex][r]\n\n[r]: zed.png",
+      "start": 3,
+      "end": 11
+    }
+  },
+  {
+    "name": "image leaves a selected link alone",
+    "button": "image",
+    "text": "[Zed](zed.md)",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "[Zed](zed.md)",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "image leaves a selected link alone, pressed twice",
+    "button": "image",
+    "text": "[Zed](zed.md)",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed](zed.md)",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "image takes a file in a folder",
+    "button": "image",
+    "text": "img/kira.png",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "![alt text](img/kira.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file in a folder, pressed twice",
+    "button": "image",
+    "text": "img/kira.png",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "img/kira.png",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "image takes a file with an at sign in its name",
+    "button": "image",
+    "text": "kira@2x.png",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "![alt text](kira@2x.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file with an at sign in its name, pressed twice",
+    "button": "image",
+    "text": "kira@2x.png",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "kira@2x.png",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "image takes a file with brackets in its name",
+    "button": "image",
+    "text": "kira(1).png",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "![alt text](kira(1).png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file with brackets in its name, pressed twice",
+    "button": "image",
+    "text": "kira(1).png",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "kira(1).png",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "image takes a file with a version after its name",
+    "button": "image",
+    "text": "img/kira.svg?v=2",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "![alt text](img/kira.svg?v=2)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file with a version after its name, pressed twice",
+    "button": "image",
+    "text": "img/kira.svg?v=2",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "img/kira.svg?v=2",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "image makes words of a folder without a file",
+    "button": "image",
+    "text": "img/kira",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "![img/kira](url)",
+      "start": 12,
+      "end": 15
+    }
+  },
+  {
+    "name": "image makes words of a folder without a file, pressed twice",
+    "button": "image",
+    "text": "img/kira",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "img/kira",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "image stays without a description when its address is elsewhere",
+    "button": "image",
+    "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 4,
+    "end": 10,
+    "expected": {
+      "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "image stays without a description when its address is elsewhere, pressed twice",
+    "button": "image",
+    "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 4,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "image stays with its description still to be typed when its address is elsewhere",
+    "button": "image",
+    "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "image stays with its description still to be typed when its address is elsewhere, pressed twice",
+    "button": "image",
+    "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "image lets the others go when it stays without a description",
+    "button": "image",
+    "text": "![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "![][k] and Kira\n\n[k]: kira.png",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "image lets the others go when it stays without a description, pressed twice",
+    "button": "image",
+    "text": "![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "![][k] and Kira\n\n[k]: kira.png",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "image keeps Windows line breaks",
+    "button": "image",
+    "text": "Zed\r\nkira.png\r\nVex",
+    "start": 5,
+    "end": 13,
+    "expected": {
+      "text": "Zed\r\n![alt text](kira.png)\r\nVex",
+      "start": 7,
+      "end": 15
+    }
+  },
+  {
+    "name": "image keeps Windows line breaks, pressed twice",
+    "button": "image",
+    "text": "Zed\r\nkira.png\r\nVex",
+    "start": 5,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\nkira.png\r\nVex",
+      "start": 5,
+      "end": 13
     }
   }
 ]
