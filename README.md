@@ -69,14 +69,16 @@ wiring.
 - With only a caret, Inline code puts it between two backticks, before the closing `##` of a heading. At an end of code
   it goes past that end, or back inside; elsewhere in code it takes the backticks away.
 - `divider` puts `---` below the whole paragraph, heading, list, quote or code block that the selection ends in, or on
-  the blank line it ends on, always outside lists and quotes. It keeps a blank line above and below it, since `---`
-  right below words makes a heading of them. The caret goes to the blank line below. Where the divider would be code, as
-  below a code block without its closing fence, the text stays as it is.
-- When there are dividers on the selected lines, of any kind that Markdown knows, or right above a caret on a blank
-  line, Divider takes those away instead. One in a list item or a quote leaves its line there. A divider stays where
-  without it other blocks would change, or go in or out of a list. One example is `- ***` right below words, as the `-`
-  that is left would make a heading of them; another is a divider between a list and words indented as far as those of
-  its items. The other selected dividers still go.
+  the blank line it ends on, always outside lists and quotes. A blank line between the items of a list or inside a code
+  block belongs to that block. The press keeps a blank line above and below the divider, since `---` right below words
+  makes a heading of them. The caret goes to the blank line below. Where the divider would be code, as below a code
+  block without its closing fence, the text stays as it is.
+- When there are dividers on the selected lines, of any kind that Markdown knows, or right above the blank line that is
+  selected or holds the caret, Divider takes those away instead. One in a list item or a quote goes only when it is on
+  the selected lines, and leaves its line there; from the blank line right below it, a new divider goes below the list
+  or the quote. A divider stays where without it other blocks would change, or go in or out of a list. One example is
+  `- ***` right below words, as the `-` that is left would make a heading of them; another is a divider between a list
+  and words indented as far as those of its items. The other selected dividers still go.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
