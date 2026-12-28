@@ -12,7 +12,8 @@ interface HeldLine extends Line {
   readonly depth: number;
 }
 
-const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
+/** Other spaces, such as the full-width one, are words to Markdown. */
+const itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
 
 type EndsParagraph = (context: object, line: object) => boolean;
 

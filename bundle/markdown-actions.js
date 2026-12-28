@@ -4221,7 +4221,7 @@ var MarkdownActions = (() => {
   var lessThan = "<".charCodeAt(0);
   var noLists = { stack: [] };
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
-  var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:\s|$)/;
+  var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
   var widestIndent = 3;
   function endsAt(text, endsParagraph) {
     const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from) => from };

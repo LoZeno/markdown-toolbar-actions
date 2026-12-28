@@ -8704,5 +8704,130 @@
       "start": 5,
       "end": 5
     }
+  },
+  {
+    "name": "blockquote takes away the quote of a paragraph with a number and a full-width space",
+    "button": "blockquote",
+    "text": "> a\n1.　b",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "a\n1.　b",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote takes away the quote of a paragraph with a number and a full-width space, pressed twice",
+    "button": "blockquote",
+    "text": "> a\n1.　b",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> 1.　b",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote takes away the quote from a line with a number and a full-width space",
+    "button": "blockquote",
+    "text": "> a\n1.　b",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "a\n1.　b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "blockquote takes away the quote from a line with a number and a full-width space, pressed twice",
+    "button": "blockquote",
+    "text": "> a\n1.　b",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> 1.　b",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "blockquote takes away the quote of a paragraph with a dash and a no-break space",
+    "button": "blockquote",
+    "text": "> a\n- b",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "a\n- b",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "blockquote takes away the quote of a paragraph with a dash and a no-break space, pressed twice",
+    "button": "blockquote",
+    "text": "> a\n- b",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> - b",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "blockquote takes away the quote from a line with a dash and a no-break space",
+    "button": "blockquote",
+    "text": "> a\n- b",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "a\n- b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "blockquote takes away the quote from a line with a dash and a no-break space, pressed twice",
+    "button": "blockquote",
+    "text": "> a\n- b",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> - b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "blockquote splits a quote on the blank line in it",
+    "button": "blockquote",
+    "text": "> a\n>\n> b",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "> a\n\n> b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote splits a quote on the blank line in it, pressed twice",
+    "button": "blockquote",
+    "text": "> a\n>\n> b",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n\n> \n\n> b",
+      "start": 7,
+      "end": 7
+    }
   }
 ]
