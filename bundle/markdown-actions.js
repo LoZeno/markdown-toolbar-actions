@@ -4276,11 +4276,13 @@ var MarkdownActions = (() => {
       const start = context.lineStart + line.pos;
       const end = start + underline.length;
       const heading2 = underline.startsWith("=") ? "SetextHeading1" : "SetextHeading2";
+      const markers3 = [...line.markers];
       context.nextLine();
       context.addLeafElement(
         leaf,
         context.elt(heading2, leaf.start, end, [
           ...boxAndWords(context, leaf),
+          ...markers3,
           context.elt("HeaderMark", start, end)
         ])
       );
@@ -6324,15 +6326,18 @@ var MarkdownActions = (() => {
   }
   function pieceChecker({ text, codes, nodes }) {
     const read2 = new Set(codes.map(({ start, end, fence }) => [start, end, fence].join()));
-    const marksAt = finderOfThoseOver(nodes.filter(({ name: name2 }) => lineMark.test(name2)));
+    const marksAt = finderOfThoseOver(
+      nodes.filter(({ name: name2 }) => lineMark.test(name2) || name2 === "TaskMarker")
+    );
+    const lengthOf = (range) => text.slice(range.start, range.end).replace(/\s/g, "").length;
     return (piece) => {
       const { start, end, fence } = piece;
       if (fence > 0) {
         return read2.has([start, end, fence].join());
       }
       const marks = marksAt(piece).map((mark) => overlapOf(mark, piece));
-      const marked = marks.reduce((length, mark) => length + mark.end - mark.start, 0);
-      return text.slice(start, end).replace(/\s/g, "").length > marked;
+      const marked = marks.reduce((length, mark) => length + lengthOf(mark), 0);
+      return lengthOf(piece) > marked;
     };
   }
   function outside(pieces, nodes) {

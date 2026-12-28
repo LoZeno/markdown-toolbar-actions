@@ -149,6 +149,9 @@ wiring.
   - a list line can come back with fewer spaces before it;
   - Task list twice on tasks brings every box back empty, so it no longer tells which ones were done, and twice on words
     that start with a box, as in `[x] Zed`, takes that box away;
+  - marks around a box right after a list marker come back behind the box: Bold twice on `- **[ ] Zed**` gives
+    `- [ ] **Zed**`, and the same goes for Italic, Strikethrough, Inline code, Link and Image. Around a box without words,
+    as in `- **[ ]**`, they do not come back;
   - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was
     on, and does not bring the selection back. When the first press takes dividers away, the second writes one `---` on
     the blank line of the caret, or below the block that the selection then ends in. So another style, more than one

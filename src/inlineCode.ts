@@ -499,15 +499,18 @@ function shown({ name, start, end }: NamedRange): string {
 /** Tells whether a piece is code as planned, or for one without backticks whether it still has words. */
 function pieceChecker({ text, codes, nodes }: Reading): (piece: Code) => boolean {
   const read = new Set(codes.map(({ start, end, fence }) => [start, end, fence].join()));
-  const marksAt = finderOfThoseOver(nodes.filter(({ name }) => lineMark.test(name)));
+  const marksAt = finderOfThoseOver(
+    nodes.filter(({ name }) => lineMark.test(name) || name === 'TaskMarker'),
+  );
+  const lengthOf = (range: Range) => text.slice(range.start, range.end).replace(/\s/g, '').length;
   return (piece) => {
     const { start, end, fence } = piece;
     if (fence > 0) {
       return read.has([start, end, fence].join());
     }
     const marks = marksAt(piece).map((mark) => overlapOf(mark, piece));
-    const marked = marks.reduce((length, mark) => length + mark.end - mark.start, 0);
-    return text.slice(start, end).replace(/\s/g, '').length > marked;
+    const marked = marks.reduce((length, mark) => length + lengthOf(mark), 0);
+    return lengthOf(piece) > marked;
   };
 }
 

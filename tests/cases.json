@@ -23208,5 +23208,155 @@
       "start": 10,
       "end": 10
     }
+  },
+  {
+    "name": "blockquote goes away from a task in a quote that is an underlined heading",
+    "button": "blockquote",
+    "text": "> - [x] a\n>   ---",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "- [x] a\n  ---",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "blockquote goes away from a task in a quote that is an underlined heading, pressed twice",
+    "button": "blockquote",
+    "text": "> - [x] a\n>   ---",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "> - [x] a\n>   ---",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "blockquote goes away from a task in a quote that is a heading underlined twice",
+    "button": "blockquote",
+    "text": "> 1. [ ] a\n>    ===",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "1. [ ] a\n   ===",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "blockquote goes away from a task in a quote that is a heading underlined twice, pressed twice",
+    "button": "blockquote",
+    "text": "> 1. [ ] a\n>    ===",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> 1. [ ] a\n>    ===",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "link takes the words of a task in a quote that are an underlined heading",
+    "button": "link",
+    "text": "> - [x] a\n>   ---",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "> - [x] [a](url)\n>   ---",
+      "start": 12,
+      "end": 15
+    }
+  },
+  {
+    "name": "link takes the words of a task in a quote that are an underlined heading, pressed twice",
+    "button": "link",
+    "text": "> - [x] a\n>   ---",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "> - [x] a\n>   ---",
+      "start": 8,
+      "end": 9
+    }
+  },
+  {
+    "name": "image takes the words of a task in a quote that are an underlined heading",
+    "button": "image",
+    "text": "> - [x] a\n>   ---",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "> - [x] ![a](url)\n>   ---",
+      "start": 13,
+      "end": 16
+    }
+  },
+  {
+    "name": "image takes the words of a task in a quote that are an underlined heading, pressed twice",
+    "button": "image",
+    "text": "> - [x] a\n>   ---",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "> - [x] a\n>   ---",
+      "start": 8,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code stays around a box that would be a task without words",
+    "button": "inlineCode",
+    "text": "- `[ ]`",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "- `[ ]`",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code stays around a box that would be a task without words, pressed twice",
+    "button": "inlineCode",
+    "text": "- `[ ]`",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "- `[ ]`",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code goes away from around the box of a task and its words",
+    "button": "inlineCode",
+    "text": "- `[ ] a`",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "- [ ] a",
+      "start": 2,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code goes away from around the box of a task and its words, pressed twice",
+    "button": "inlineCode",
+    "text": "- `[ ] a`",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] `a`",
+      "start": 7,
+      "end": 8
+    }
   }
 ]

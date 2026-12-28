@@ -138,11 +138,14 @@ const taskParser: LeafBlockParser = {
     const start = context.lineStart + line.pos;
     const end = start + underline.length;
     const heading = underline.startsWith('=') ? 'SetextHeading1' : 'SetextHeading2';
+    // The quote markers before the underline, which the parser clears when it goes on to the next line.
+    const markers = [...line.markers];
     context.nextLine();
     context.addLeafElement(
       leaf,
       context.elt(heading, leaf.start, end, [
         ...boxAndWords(context, leaf),
+        ...markers,
         context.elt('HeaderMark', start, end),
       ]),
     );
