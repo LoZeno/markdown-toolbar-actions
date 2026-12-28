@@ -180,7 +180,8 @@ export const contentParser = withBlockContinuations(
       ],
       parseInline: [
         {
-          // The parser's own extension also finds marks in a row of three tildes, which GitHub reads as text.
+          // The parser's own extension also finds marks in a row of three tildes, which GitHub reads as text. GitHub
+          // also takes a single tilde as a mark, but people write it for "about", as in `~5`.
           name: 'Strikethrough',
           after: 'Emphasis',
           parse(context, next, position) {

@@ -4316,7 +4316,8 @@ var MarkdownActions = (() => {
         ],
         parseInline: [
           {
-            // The parser's own extension also finds marks in a row of three tildes, which GitHub reads as text.
+            // The parser's own extension also finds marks in a row of three tildes, which GitHub reads as text. GitHub
+            // also takes a single tilde as a mark, but people write it for "about", as in `~5`.
             name: "Strikethrough",
             after: "Emphasis",
             parse(context, next, position) {
@@ -5414,7 +5415,10 @@ var MarkdownActions = (() => {
     const { atoms, untouchable, addresses } = marksOf(text, character);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
     const caret = atom?.end ?? selection.end;
-    if (!isBetweenMarks(text, caret) && [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)) {
+    const isUntouchable = [...untouchable, ...addresses].some(
+      (block) => block.start <= caret && caret <= block.end && !isEmptyPair(text, block, caret)
+    );
+    if (isUntouchable) {
       return selection;
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
@@ -5543,7 +5547,7 @@ var MarkdownActions = (() => {
     const letter = { characters: "x", caret };
     const space3 = { characters: " ", caret };
     const result = pressedLetter(text, letter, space3, marker);
-    if (!isAtWordEdge(text, caret, character)) {
+    if (!isAtWordEdge(text, caret, character) || completesOthers(text, letter, character)) {
       return result;
     }
     const beforeSpace = contentOf(text, character, space3);
@@ -5601,7 +5605,7 @@ var MarkdownActions = (() => {
     const { caret } = letter;
     const asWritten2 = contentOf(text, character, letter);
     if (text[caret - 1] !== character && text[caret] !== character) {
-      return isBetweenMarks(text, caret) ? [letter, contentOf(withTyped(text, letter), character)] : [letter, asWritten2];
+      return completesOthers(text, letter, character) ? [letter, contentOf(withTyped(text, letter), character)] : [letter, asWritten2];
     }
     const styles = stylesOfOthers(asWritten2, caret);
     const isInsideMark = marksOf(text, character).phrases.flatMap(({ open, close }) => [open, close]).some(({ start, end }) => start < caret && caret < end);
@@ -5645,9 +5649,18 @@ var MarkdownActions = (() => {
   function looseMarksIn({ character, text }) {
     return text.split(character).length - 1;
   }
-  function isBetweenMarks(text, caret) {
-    const before = text[caret - 1];
-    return (before === "*" || before === "~") && text[caret] === before;
+  function isEmptyPair(text, { start, end }, caret) {
+    const block = text.slice(start, end);
+    if (text[caret - 1] === "*" && text[caret] === "*") {
+      return /^[*\s]+$/.test(block);
+    }
+    return start === caret - 2 && /^~{4}(?!~)/.test(block) && !/\n[\s>]*~{4,}\s*$/.test(block);
+  }
+  function completesOthers(text, typed, character) {
+    const { wrappers } = marksOf(text, character);
+    const { wrappers: completed } = marksOf(withTyped(text, typed), character);
+    const aroundCaret = (ranges) => ranges.filter(({ start, end }) => start <= typed.caret && typed.caret <= end).length;
+    return completed.length > wrappers.length && aroundCaret(completed) > aroundCaret(wrappers);
   }
   function stylesOfOthers({ character, text, units, spans }, caret) {
     const typed = firstUnitFrom(units, caret);
@@ -5668,8 +5681,8 @@ var MarkdownActions = (() => {
     const { length } = typed.characters;
     const position = { start: index, end: index + length };
     const other = otherMarker(marker);
-    const isInOthers = isBetweenMarks(text, typed.caret) && text[typed.caret] !== character;
-    const structures = [withTyped(text, typed), ...isInOthers ? [] : [text]].map(
+    const asTyped = withTyped(text, typed);
+    const structures = (completesOthers(text, typed, character) ? [asTyped] : [asTyped, text]).map(
       (one) => contentOf(one, character).structure
     );
     const isElsewhere = units.map((_, unit) => unit < position.start || unit >= position.end);

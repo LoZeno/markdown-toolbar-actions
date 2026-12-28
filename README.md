@@ -111,9 +111,9 @@ wiring.
   `![alt text][label]` one without a description. Image also does nothing where Link does, except that it works right
   after `!` and in the words of a link, so that the picture opens the page of that link. It never takes a link away, and
   leaves words that hold one alone.
-- `strikethrough` puts `~~` on both sides of the words, by the same rules as Bold. As on GitHub, only two tildes are a
-  mark: one, or three and more, are text. The host's own Markdown renderer has to know strikethrough, which is no part
-  of CommonMark.
+- `strikethrough` puts `~~` on both sides of the words, by the same rules as Bold. Only two tildes are a mark: one, or
+  three and more, are text. GitHub also takes one tilde on each side, as in `~words~`, which the library leaves alone.
+  The host's own Markdown renderer has to know strikethrough, which is no part of CommonMark.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the
@@ -245,6 +245,8 @@ so a second press may not give the original text back.
 - Bold or Italic on one of two styled words with nothing between them, as in `*Kira**Go*`, can do nothing.
 - With only a caret in words that are both struck and bold or italic, a press can end only the inner style. In
   `**~~Zed~~**` Bold at a caret in `Zed` does nothing until Strikethrough has ended its phrase there.
+- A single tilde inside struck words, as in `~~costs ~5 credits~~`, is text for the library, but GitHub and other
+  renderers that take one tilde as a mark show all those tildes and strike nothing. Write it as `\~` there.
 - `~~~~` alone on its line, as Strikethrough leaves it around a caret on an empty line, starts a code block until
   something is typed between the tildes. Until then Heading and the list buttons do nothing there, as on `****`.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The

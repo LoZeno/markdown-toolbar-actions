@@ -198,11 +198,10 @@ function wrapCaretIn(selection: TextSelection, marker: Marker): TextSelection {
   const { atoms, untouchable, addresses } = marksOf(text, character);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
   const caret = atom?.end ?? selection.end;
-  // The empty marks of an earlier press, alone on their line, read as a divider or as the start of a code block.
-  if (
-    !isBetweenMarks(text, caret) &&
-    [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)
-  ) {
+  const isUntouchable = [...untouchable, ...addresses].some(
+    (block) => block.start <= caret && caret <= block.end && !isEmptyPair(text, block, caret),
+  );
+  if (isUntouchable) {
     return selection;
   }
   const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
@@ -372,7 +371,8 @@ function bestCaretPress(text: string, caret: number, marker: Marker): PressedCar
   const letter = { characters: 'x', caret };
   const space = { characters: ' ', caret };
   const result = pressedLetter(text, letter, space, marker);
-  if (!isAtWordEdge(text, caret, character)) {
+  // Where a letter gives other marks their pair, a space would leave them as text and let this press cross them.
+  if (!isAtWordEdge(text, caret, character) || completesOthers(text, letter, character)) {
     return result;
   }
   const beforeSpace = contentOf(text, character, space);
@@ -460,7 +460,7 @@ function clearestReading(
   const { caret } = letter;
   const asWritten = contentOf(text, character, letter);
   if (text[caret - 1] !== character && text[caret] !== character) {
-    return isBetweenMarks(text, caret)
+    return completesOthers(text, letter, character)
       ? [letter, contentOf(withTyped(text, letter), character)]
       : [letter, asWritten];
   }
@@ -520,9 +520,28 @@ function looseMarksIn({ character, text }: Content): number {
   return text.split(character).length - 1;
 }
 
-function isBetweenMarks(text: string, caret: number): boolean {
-  const before = text[caret - 1];
-  return (before === '*' || before === '~') && text[caret] === before;
+/**
+ * Whether a block is no more than the empty marks of an earlier press, which alone on their line read as a divider or as
+ * the start of a code block. A code block that is closed was there before them.
+ */
+function isEmptyPair(text: string, { start, end }: Range, caret: number): boolean {
+  const block = text.slice(start, end);
+  if (text[caret - 1] === '*' && text[caret] === '*') {
+    return /^[*\s]+$/.test(block);
+  }
+  return start === caret - 2 && /^~{4}(?!~)/.test(block) && !/\n[\s>]*~{4,}\s*$/.test(block);
+}
+
+/**
+ * Whether something typed at the caret gives marks of another character around it their pair: empty ones, or those of a
+ * phrase that ends in a space. A letter right after `_words_` can instead pair their first underscore with a later one.
+ */
+function completesOthers(text: string, typed: Typed, character: MarkCharacter): boolean {
+  const { wrappers } = marksOf(text, character);
+  const { wrappers: completed } = marksOf(withTyped(text, typed), character);
+  const aroundCaret = (ranges: Spans) =>
+    ranges.filter(({ start, end }) => start <= typed.caret && typed.caret <= end).length;
+  return completed.length > wrappers.length && aroundCaret(completed) > aroundCaret(wrappers);
 }
 
 /**
@@ -558,9 +577,9 @@ function pressedTyped(
   const { length } = typed.characters;
   const position = { start: index, end: index + length };
   const other = otherMarker(marker);
-  // Empty marks of another character count only once something is typed, so there the text as it is tells nothing.
-  const isInOthers = isBetweenMarks(text, typed.caret) && text[typed.caret] !== character;
-  const structures = [withTyped(text, typed), ...(isInOthers ? [] : [text])].map(
+  // Marks of another character that count only once something is typed are missing from the text as it is.
+  const asTyped = withTyped(text, typed);
+  const structures = (completesOthers(text, typed, character) ? [asTyped] : [asTyped, text]).map(
     (one) => contentOf(one, character).structure,
   );
   const isElsewhere = units.map((_, unit) => unit < position.start || unit >= position.end);

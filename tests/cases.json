@@ -20248,6 +20248,306 @@
     }
   },
   {
+    "name": "bold at a caret after a space typed in a struck phrase goes inside it",
+    "button": "bold",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "~~Zed ****~~",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "bold at a caret after a space typed in a struck phrase goes inside it, pressed twice",
+    "button": "bold",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed ~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "italic at a caret after a space typed in a struck phrase goes inside it",
+    "button": "italic",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "~~Zed **~~",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "italic at a caret after a space typed in a struck phrase goes inside it, pressed twice",
+    "button": "italic",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed ~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough at a caret after a space typed in a bold phrase goes inside it",
+    "button": "strikethrough",
+    "text": "**Zed **",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "**Zed ~~~~**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "strikethrough at a caret after a space typed in a bold phrase goes inside it, pressed twice",
+    "button": "strikethrough",
+    "text": "**Zed **",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed **",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough at a caret after a space typed in a bold phrase with underscores goes inside it",
+    "button": "strikethrough",
+    "text": "__Zed __",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "__Zed ~~~~__",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "strikethrough at a caret after a space typed in a bold phrase with underscores goes inside it, pressed twice",
+    "button": "strikethrough",
+    "text": "__Zed __",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "__Zed __",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold at a caret in a struck phrase that ends a bold one does nothing",
+    "button": "bold",
+    "text": "**Zed ~~pays ~~ now**",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "**Zed ~~pays ~~ now**",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "bold at a caret in a struck phrase that ends a bold one does nothing, pressed twice",
+    "button": "bold",
+    "text": "**Zed ~~pays ~~ now**",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed ~~pays ~~ now**",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "strikethrough at a caret in a bold phrase that ends a struck one does nothing",
+    "button": "strikethrough",
+    "text": "~~Zed **pays ** now~~",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "~~Zed **pays ** now~~",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "strikethrough at a caret in a bold phrase that ends a struck one does nothing, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed **pays ** now~~",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed **pays ** now~~",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "bold leaves the tildes that open a code block alone",
+    "button": "bold",
+    "text": "~~~js\nZed\n~~~",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "~~~js\nZed\n~~~",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "bold leaves the tildes that open a code block alone, pressed twice",
+    "button": "bold",
+    "text": "~~~js\nZed\n~~~",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "~~~js\nZed\n~~~",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "bold leaves the four tildes that open a closed code block alone",
+    "button": "bold",
+    "text": "~~~~\nZed\n~~~~",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~~~\nZed\n~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bold leaves the four tildes that open a closed code block alone, pressed twice",
+    "button": "bold",
+    "text": "~~~~\nZed\n~~~~",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\nZed\n~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough leaves the tildes that open a code block alone",
+    "button": "strikethrough",
+    "text": "~~~js\nZed\n~~~",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "~~~js\nZed\n~~~",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "strikethrough leaves the tildes that open a code block alone, pressed twice",
+    "button": "strikethrough",
+    "text": "~~~js\nZed\n~~~",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "~~~js\nZed\n~~~",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "strikethrough leaves the four tildes that open a closed code block alone",
+    "button": "strikethrough",
+    "text": "~~~~\nZed\n~~~~",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~~~\nZed\n~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough leaves the four tildes that open a closed code block alone, pressed twice",
+    "button": "strikethrough",
+    "text": "~~~~\nZed\n~~~~",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~\nZed\n~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough on an empty line above others puts the caret between the marks",
+    "button": "strikethrough",
+    "text": "\nZed",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "~~~~\nZed",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough on an empty line above others puts the caret between the marks, pressed twice",
+    "button": "strikethrough",
+    "text": "\nZed",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "\nZed",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "bold right after an italic phrase with underscores starts there when a loose underscore and tildes follow",
+    "button": "bold",
+    "text": "_Zed_\npays._ ~~now~~",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "_Zed_****\npays._ ~~now~~",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "bold right after an italic phrase with underscores starts there when a loose underscore and tildes follow, pressed twice",
+    "button": "bold",
+    "text": "_Zed_\npays._ ~~now~~",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "_Zed_\npays._ ~~now~~",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
     "name": "bold goes inside empty tildes",
     "button": "bold",
     "text": "~~~~",

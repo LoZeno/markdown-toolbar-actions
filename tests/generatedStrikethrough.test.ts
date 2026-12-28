@@ -171,6 +171,32 @@ describe('each style at a caret in generated texts', { timeout: 60_000 }, () => 
     expect(wrong.map(shown)).toEqual([]);
   });
 
+  it('changes only the letter typed next after a space typed at the end of nested phrases', () => {
+    const marks = ['**', '*', '~~', '__', '_'];
+    const nested = marks.flatMap((outer) =>
+      marks.flatMap((inner) => [
+        [`${outer}Zed `, outer],
+        [`${outer}Zed ${inner}pays `, `${inner} now${outer}`],
+        [`${outer}Zed ${inner}pays `, inner + outer],
+      ]),
+    );
+    const presses = nested.flatMap(([before = '', after = '']) =>
+      styles.map((button) => {
+        const start = before.length;
+        return { button, text: before + after, start, end: start };
+      }),
+    );
+    const othersIn = (selection: TextSelection) =>
+      JSON.stringify(
+        lettersIn(typedAt(selection, 'Q'))
+          .filter(({ letter }) => letter !== 'Q')
+          .map((one) => [one.letter, ...styles.map((style) => one[style])]),
+      );
+    const wrong = presses.filter((one) => othersIn(press(one.button, one)) !== othersIn(one));
+
+    expect(wrong.map(shown)).toEqual([]);
+  });
+
   it('gives each word typed after a space the styles that are on', () => {
     const empty: TextSelection = { text: '', start: 0, end: 0 };
     const orders = styles.flatMap((one) =>
