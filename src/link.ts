@@ -270,7 +270,7 @@ function withoutLinks(selection: TextSelection, links: readonly Link[]): TextSel
   const { text } = selection;
   const edits = links.flatMap((link) => editsOf(link));
   const written = edited(text, edits);
-  if (!changesOnlyLinks(text, links, written)) {
+  if (!changesOnlyLinks(text, links, written) || !isSameWithoutUntyped(text, links, written)) {
     return null;
   }
   const moved = moverOver(edits);
@@ -287,6 +287,21 @@ function withoutLinks(selection: TextSelection, links: readonly Link[]): TextSel
   };
 }
 
+/**
+ * Whether the words beside a link of which nothing stays read the same when they meet, unlike in `[text](url)- a`. Only
+ * the last link can be one, as the selection ends in its words.
+ */
+function isSameWithoutUntyped(text: string, links: readonly Link[], written: string): boolean {
+  const last = links.at(-1);
+  if (last?.keeps !== 'nothing') {
+    return true;
+  }
+  const others = links.slice(0, -1).flatMap(editsOf);
+  const start = moverOver(others)(last.start);
+  const link = { start, end: start + last.end - last.start };
+  return changesNothingAround(start, written, link, edited(text, others));
+}
+
 /** The links beside what would read differently if all of some links went at once, to be left out together. */
 function linksToKeep(text: string, links: readonly Link[]): readonly Link[] {
   const { before, after, typed, moved } = readingsOf(
@@ -296,6 +311,10 @@ function linksToKeep(text: string, links: readonly Link[]): readonly Link[] {
   );
   const starts = links.map(({ start }) => moved(start));
   const kept = new Set(lastUsesOfAddresses(text, links));
+  const last = links.at(-1);
+  if (last !== undefined && !isSameWithoutUntyped(text, [last], edited(text, editsOf(last)))) {
+    kept.add(last);
+  }
   for (const { start } of innermost(differencesOf(before, after))) {
     const next = firstFrom(starts, start + 1);
     const line = startOfLine(typed, start);

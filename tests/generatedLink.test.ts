@@ -118,6 +118,22 @@ describe('a link on generated texts', () => {
     expect(wrong).toEqual([]);
   });
 
+  it('changes no block around a link still to be typed that goes', () => {
+    // Four asterisks on their line are a divider until something stands between them.
+    const wrong = removed
+      .filter(
+        ({ before, after }) =>
+          before.text.includes('[text](url)') && !/^[ >#-]*\*{4,}/m.test(after.text),
+      )
+      .filter(
+        ({ before, after }) =>
+          JSON.stringify(namesIn(after.text).filter((name) => fixed.test(name))) !==
+          JSON.stringify(namesIn(before.text).filter((name) => fixed.test(name))),
+      );
+
+    expect(wrong).toEqual([]);
+  });
+
   it('changes at a caret only what a comma there would change', () => {
     const wrong = added.filter(isWithoutWords).filter(({ before: { text }, after }) => {
       const caret = after.start - 1;

@@ -6685,7 +6685,7 @@ var MarkdownActions = (() => {
     const { text } = selection;
     const edits = links.flatMap((link) => editsOf(link));
     const written2 = edited(text, edits);
-    if (!changesOnlyLinks(text, links, written2)) {
+    if (!changesOnlyLinks(text, links, written2) || !isSameWithoutUntyped(text, links, written2)) {
       return null;
     }
     const moved = moverOver(edits);
@@ -6701,6 +6701,16 @@ var MarkdownActions = (() => {
       end: moved(last?.end ?? selection.end)
     };
   }
+  function isSameWithoutUntyped(text, links, written2) {
+    const last = links.at(-1);
+    if (last?.keeps !== "nothing") {
+      return true;
+    }
+    const others = links.slice(0, -1).flatMap(editsOf);
+    const start = moverOver(others)(last.start);
+    const link = { start, end: start + last.end - last.start };
+    return changesNothingAround(start, written2, link, edited(text, others));
+  }
   function linksToKeep(text, links) {
     const { before, after, typed, moved } = readingsOf(
       text,
@@ -6709,6 +6719,10 @@ var MarkdownActions = (() => {
     );
     const starts = links.map(({ start }) => moved(start));
     const kept = new Set(lastUsesOfAddresses(text, links));
+    const last = links.at(-1);
+    if (last !== void 0 && !isSameWithoutUntyped(text, [last], edited(text, editsOf(last)))) {
+      kept.add(last);
+    }
     for (const { start } of innermost(differencesOf(before, after))) {
       const next = firstFrom(starts, start + 1);
       const line = startOfLine(typed, start);

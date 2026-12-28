@@ -16260,6 +16260,131 @@
     }
   },
   {
+    "name": "link stays when the words after it would start a list",
+    "button": "link",
+    "text": "[text](url)- Zed",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "[text](url)- Zed",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link stays when the words after it would start a list, pressed twice",
+    "button": "link",
+    "text": "[text](url)- Zed",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "[text](url)- Zed",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link stays when the words after it would start a heading",
+    "button": "link",
+    "text": "[text](url)# Zed",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "[text](url)# Zed",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link stays when the words after it would start a heading, pressed twice",
+    "button": "link",
+    "text": "[text](url)# Zed",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "[text](url)# Zed",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link stays when the line below it would become a divider",
+    "button": "link",
+    "text": "Zed\n[text](url)\n---",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed\n[text](url)\n---",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link stays when the line below it would become a divider, pressed twice",
+    "button": "link",
+    "text": "Zed\n[text](url)\n---",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n[text](url)\n---",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes away beside one with other words that goes too",
+    "button": "link",
+    "text": "[Zed](a.md) [text](url) pays",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "Zed  pays",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "link goes away beside one with other words that goes too, pressed twice",
+    "button": "link",
+    "text": "[Zed](a.md) [text](url) pays",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed](url)  pays",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "link stays below many that go when the words after it would start a list",
+    "button": "link",
+    "text": "[a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md)\n\n[text](url)- Zed",
+    "start": 0,
+    "end": 94,
+    "expected": {
+      "text": "a a a a a a a a a\n\n[text](url)- Zed",
+      "start": 0,
+      "end": 22
+    }
+  },
+  {
+    "name": "link stays below many that go when the words after it would start a list, pressed twice",
+    "button": "link",
+    "text": "[a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md) [a](b.md)\n\n[text](url)- Zed",
+    "start": 0,
+    "end": 94,
+    "presses": 2,
+    "expected": {
+      "text": "a a a a a a a a a\n\n[text](url)- Zed",
+      "start": 0,
+      "end": 22
+    }
+  },
+  {
     "name": "link takes words in brackets that are no links",
     "button": "link",
     "text": "[1][2][3]",
