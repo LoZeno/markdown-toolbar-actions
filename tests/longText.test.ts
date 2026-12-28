@@ -289,6 +289,16 @@ describe('divider on a text with thousands of dividers', () => {
   });
 });
 
+describe('divider in thousands of quotes or list items inside each other', () => {
+  it.each(['>', '- '])('goes below them: %s', { timeout: 30_000 }, (marker) => {
+    const text = `${marker.repeat(15_000)}Zed`;
+
+    const result = press('divider', { text, start: text.length, end: text.length });
+
+    expect(result.text).toBe(`${text}\n\n---\n`);
+  });
+});
+
 describe('divider on a long text where one of many dividers has to stay', () => {
   it('takes the others away', { timeout: 30_000 }, () => {
     const others = 'Zed\n\n---\n\n'.repeat(2000);

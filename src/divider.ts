@@ -1,6 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { endOfLine, startOfLine } from './lines.js';
+import { endOfLine, endOfWordsAbove, startOfLine } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
 import type { TextSelection } from './textSelection.js';
@@ -55,24 +55,30 @@ function blocksOf(text: string): Blocks {
   const outermost: Range[] = [];
   const dividers: Divider[] = [];
   const others: string[] = [];
+  let holders = '';
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
       if (isOutermost(node)) {
-        outermost.push({ start: from, end: from + text.slice(from, to).trimEnd().length });
+        outermost.push({ start: from, end: endOfWordsAbove(text, to) });
       }
       if (name === 'HorizontalRule') {
         dividers.push({ start: from, end: to, isHeld: !isOutermost(node) });
       } else if (!containers.has(name) && !markers.has(name)) {
-        others.push(`${holdersOf(node)} ${name} ${text.slice(from, to).trim()}`);
+        others.push(`${holders} ${name} ${text.slice(from, to).trim()}`);
       }
-      return containers.has(name);
+      if (!containers.has(name)) {
+        return false;
+      }
+      holders += ` ${name}`;
+      return true;
+    },
+    leave: ({ name }) => {
+      if (containers.has(name)) {
+        holders = holders.slice(0, -name.length - 1);
+      }
     },
   });
   return { outermost, dividers, others };
-}
-
-function holdersOf({ parent }: SyntaxNode): string {
-  return parent === null ? '' : `${holdersOf(parent)} ${parent.name}`;
 }
 
 function isOutermost(node: SyntaxNode): boolean {
@@ -128,7 +134,7 @@ function withoutDividers(selection: TextSelection, pressed: readonly Divider[]):
     removed.reduce((to, { start, end }) => to - Math.max(0, Math.min(from, end) - start), from);
   const start = moved(selection.start);
   const end = moved(selection.end);
-  const hasWords = written.slice(start, end).trim() !== '';
+  const hasWords = /[^ \t\r\n]/.test(written.slice(start, end));
   return hasWords || pressed.some(({ isHeld }) => isHeld)
     ? { text: written, start, end }
     : apartFromDivider(written, onBlankLine(written, start));

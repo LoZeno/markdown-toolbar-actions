@@ -12985,6 +12985,81 @@
     }
   },
   {
+    "name": "divider goes below a last line with only a no-break space",
+    "button": "divider",
+    "text": "Zed\n ",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed\n \n\n---\n",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "divider goes below a last line with only a no-break space, pressed twice",
+    "button": "divider",
+    "text": "Zed\n ",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n \n\n",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider goes below a last line with only a full-width space",
+    "button": "divider",
+    "text": "Zed pays\n　\n\nVex",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed pays\n　\n\n---\n\nVex",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "divider goes below a last line with only a full-width space, pressed twice",
+    "button": "divider",
+    "text": "Zed pays\n　\n\nVex",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays\n　\n\nVex",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "divider goes away beside a selected no-break space",
+    "button": "divider",
+    "text": "Zed\n\n \n\n---\n\nVex",
+    "start": 5,
+    "end": 11,
+    "expected": {
+      "text": "Zed\n\n \n\nVex",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "divider goes away beside a selected no-break space, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n \n\n---\n\nVex",
+    "start": 5,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n \n\n---\n\nVex",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
     "name": "divider goes below the last selected paragraph",
     "button": "divider",
     "text": "Zed\n\nVex\n\nKira",

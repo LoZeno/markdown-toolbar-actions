@@ -1,6 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { endOfLine, startOfLine } from './lines.js';
+import { endOfLine, endOfWordsAbove, startOfLine } from './lines.js';
 import type { NamedRange, Range } from './markdownTree.js';
 import { widthOf } from './markedLine.js';
 import { contains } from './ranges.js';
@@ -739,14 +739,6 @@ function withoutBlankEnds(text: string, lines: Range): Range {
   const end = Math.max(endOfWordsAbove(text, lines.end), lines.start);
   const blankStart = /^[ \t\r\n]*/.exec(text.slice(lines.start, end))?.[0].length ?? 0;
   return end === lines.start ? lines : wholeLines(text, { start: lines.start + blankStart, end });
-}
-
-function endOfWordsAbove(text: string, position: number): number {
-  let end = position;
-  while (end > 0 && ' \t\r\n'.includes(text.charAt(end - 1))) {
-    end -= 1;
-  }
-  return end;
 }
 
 /** Whether a block that starts above the lines holds all of them. An empty item ends before the spaces of its line. */

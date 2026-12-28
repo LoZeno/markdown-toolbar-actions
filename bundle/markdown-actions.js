@@ -4572,6 +4572,13 @@ var MarkdownActions = (() => {
     const end = text.indexOf("\n", position);
     return end < 0 ? text.length : end;
   }
+  function endOfWordsAbove(text, position) {
+    let end = position;
+    while (end > 0 && " 	\r\n".includes(text.charAt(end - 1))) {
+      end -= 1;
+    }
+    return end;
+  }
   function wordLines(text) {
     const { untouchable } = marksOf(text);
     const startOfWords = wordsFinder(text);
@@ -4671,23 +4678,30 @@ var MarkdownActions = (() => {
     const outermost2 = [];
     const dividers = [];
     const others = [];
+    let holders = "";
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
         if (isOutermost(node)) {
-          outermost2.push({ start: from, end: from + text.slice(from, to).trimEnd().length });
+          outermost2.push({ start: from, end: endOfWordsAbove(text, to) });
         }
         if (name2 === "HorizontalRule") {
           dividers.push({ start: from, end: to, isHeld: !isOutermost(node) });
         } else if (!containers.has(name2) && !markers.has(name2)) {
-          others.push(`${holdersOf(node)} ${name2} ${text.slice(from, to).trim()}`);
+          others.push(`${holders} ${name2} ${text.slice(from, to).trim()}`);
         }
-        return containers.has(name2);
+        if (!containers.has(name2)) {
+          return false;
+        }
+        holders += ` ${name2}`;
+        return true;
+      },
+      leave: ({ name: name2 }) => {
+        if (containers.has(name2)) {
+          holders = holders.slice(0, -name2.length - 1);
+        }
       }
     });
     return { outermost: outermost2, dividers, others };
-  }
-  function holdersOf({ parent }) {
-    return parent === null ? "" : `${holdersOf(parent)} ${parent.name}`;
   }
   function isOutermost(node) {
     return node.parent?.name === "Document";
@@ -4731,7 +4745,7 @@ var MarkdownActions = (() => {
     const moved = (from) => removed.reduce((to, { start: start2, end: end2 }) => to - Math.max(0, Math.min(from, end2) - start2), from);
     const start = moved(selection.start);
     const end = moved(selection.end);
-    const hasWords = written2.slice(start, end).trim() !== "";
+    const hasWords = /[^ \t\r\n]/.test(written2.slice(start, end));
     return hasWords || pressed.some(({ isHeld: isHeld2 }) => isHeld2) ? { text: written2, start, end } : apartFromDivider(written2, onBlankLine(written2, start));
   }
   function apartFromDivider(text, caret) {
@@ -6934,13 +6948,6 @@ var MarkdownActions = (() => {
     const end = Math.max(endOfWordsAbove(text, lines.end), lines.start);
     const blankStart = /^[ \t\r\n]*/.exec(text.slice(lines.start, end))?.[0].length ?? 0;
     return end === lines.start ? lines : wholeLines(text, { start: lines.start + blankStart, end });
-  }
-  function endOfWordsAbove(text, position) {
-    let end = position;
-    while (end > 0 && " 	\r\n".includes(text.charAt(end - 1))) {
-      end -= 1;
-    }
-    return end;
   }
   function isAround(text, block, lines) {
     return block.start < lines.start && lines.end <= endOfLine(text, block.end);
