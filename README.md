@@ -88,15 +88,15 @@ wiring.
 - Other selected words become `[words](url)`, with `url` selected. With only a caret, Link puts `[text](url)` there,
   with `text` selected. A link goes after the markers of its line and before the closing `##` of a heading.
 - When the selection touches links, or the caret is inside one, Link takes those away instead and leaves their words, or
-  the address when the words are empty or still `text`. A link stays where its words would be read in another way
-  without it, as in `[- a](b)`, and so does the last `[text][label]` link that uses an address, as the line with that
+  the address when the words are empty or still `text`. A link stays where what it leaves would be read in another way,
+  as in `[- a](b)` or `[text](#)`, and so does the last `[text][label]` link that uses an address, as the line with that
   address would become text. The other selected links still go, but with more than eight selected, one can stay because
   of another beside it that has to.
 - Link does nothing where Markdown would not read a link or would read the words around it in another way: in code,
   right before the fence of a code block, in a picture, right after `!` or a backslash, beside a divider, a list or
   heading marker without a space after it, or the underline of a heading, in a line such as `[label]: address`, on words
-  with a loose bracket, with another link in them, across an end of a bold or italic phrase, or in more than one
-  paragraph.
+  with a loose bracket, in brackets that are no links and nest more than ten deep, with another link in them, across an
+  end of a bold or italic phrase, or in more than one paragraph.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part

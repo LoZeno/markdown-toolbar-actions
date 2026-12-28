@@ -12,6 +12,8 @@ export interface ContentTree {
   readonly tree: Tree;
   /** The lines such as `[label]: address` that a link or a picture uses, which a reader does not see. */
   readonly addresses: readonly Address[];
+  /** Where brackets start that the tree still has as a link without an address, as they nest too deep to read. */
+  readonly misread: ReadonlySet<number>;
 }
 
 export interface Address extends Part {
@@ -49,6 +51,7 @@ function readTree(text: string): ContentTree {
   let tree = contentParser.parse(shown);
   const addresses = new Map<string, Part>();
   let uses: ReadonlyMap<string, readonly Part[]> = new Map();
+  let isRead = false;
   for (let pass = 0; pass < mostPasses; pass += 1) {
     const { definitions, links } = bracketsIn(tree, text);
     uses = usesByLabel(links);
@@ -58,13 +61,18 @@ function readTree(text: string): ContentTree {
       ...links.filter(({ label }) => !addresses.has(label)),
     ];
     if (words.length === 0) {
+      isRead = true;
       break;
     }
     shown = withCommas(shown, words);
     tree = contentParser.parse(shown);
   }
+  const left = isRead
+    ? []
+    : bracketsIn(tree, text).links.filter(({ label }) => !addresses.has(label));
   return {
     tree,
+    misread: new Set(left.map(({ part }) => part.from)),
     addresses: [...addresses].map(([label, part]) => ({
       ...part,
       label,

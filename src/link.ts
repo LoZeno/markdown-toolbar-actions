@@ -33,6 +33,10 @@ const addresses = [
 /** Blocks and markers that are no longer the same with a link right before or after them. */
 const brokenAtEnds = /^(?:ListMark|HeaderMark|HorizontalRule|LinkReference|FencedCode)$/;
 
+/** What an address can hold as text, such as the marks in `https://x.invalid/*a*`, unlike a block it would start. */
+const inline =
+  /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
+
 interface Link extends Range {
   /** What stays of it when it goes: its words, or its address when the words are still to be typed. */
   readonly kept: Range;
@@ -69,9 +73,10 @@ export function toggleLink(pressed: TextSelection): TextSelection {
 /** The links of a text, except those in the description of a picture, which nobody sees as links. */
 function linksIn(selection: TextSelection): readonly Link[] {
   const links: Link[] = [];
-  contentTree(selection.text).tree.iterate({
-    enter: ({ name, node }) => {
-      const link = name === 'Link' ? linkOf(selection, node) : null;
+  const { tree, misread } = contentTree(selection.text);
+  tree.iterate({
+    enter: ({ name, from, node }) => {
+      const link = name === 'Link' && !misread.has(from) ? linkOf(selection, node) : null;
       if (link !== null) {
         links.push(link);
       }
@@ -108,10 +113,15 @@ function linkOf({ text, end }: TextSelection, node: SyntaxNode): Link | null {
 }
 
 function withLink(selection: TextSelection): TextSelection | null {
-  const { text, start, end } = withoutAngleBrackets({ ...selection, ...wordsSelected(selection) });
+  const { text, start, end, isAutolink } = withoutAngleBrackets({
+    ...selection,
+    ...wordsSelected(selection),
+  });
   const selected = text.slice(start, end);
-  const isAddress = !selected.includes('`') && addresses.some((address) => address.test(selected));
-  const target = isAddress ? addressAsWritten(selected) : addressToType;
+  const isAddress =
+    isAutolink || (!selected.includes('`') && addresses.some((address) => address.test(selected)));
+  const plain = isAddress ? finished(selected, isAutolink) : selected;
+  const target = isAddress ? addressAsWritten(plain) : addressToType;
   if (target === null || holdsLink(text, { start, end })) {
     return null;
   }
@@ -125,7 +135,7 @@ function withLink(selection: TextSelection): TextSelection | null {
   const result = { text: text.slice(0, start) + written + text.slice(end), ...typed };
   const link = linksIn(result).find((one) => one.start === start && one.end === linkEnd);
   return link !== undefined &&
-    changesOnlyLinks(result.text, [link], text) &&
+    changesOnlyLinks(result.text, [link], text.slice(0, start) + plain + text.slice(end)) &&
     (start < end || breaksNothingAt(start, text, link, result.text))
     ? result
     : null;
@@ -155,7 +165,9 @@ function holdsLink(text: string, words: Range): boolean {
 }
 
 /** An address between `<` and `>` is a link already, so it leaves those when it gets words. */
-function withoutAngleBrackets(selection: TextSelection): TextSelection {
+function withoutAngleBrackets(
+  selection: TextSelection,
+): TextSelection & { readonly isAutolink: boolean } {
   const { text } = selection;
   const link = marksOf(text).others.find(
     (one) =>
@@ -164,8 +176,9 @@ function withoutAngleBrackets(selection: TextSelection): TextSelection {
       contains(selection, { start: one.start + 1, end: one.end - 1 }),
   );
   return link === undefined
-    ? selection
+    ? { ...selection, isAutolink: false }
     : {
+        isAutolink: true,
         text:
           text.slice(0, link.start) +
           text.slice(link.start + 1, link.end - 1) +
@@ -183,10 +196,11 @@ function wordsSelected({ text, start, end }: TextSelection): Range {
   // Spaces such as the no-break one are words, and a carriage return belongs to the end of its line.
   const notBlank = text.slice(from, afterMarkers).search(/[^\S \t\n]/);
   const wordsStart = notBlank < 0 ? afterMarkers : from + notBlank;
+  const lastWord = endOfWordsAbove(text, end);
   const closing = marksOf(text).others.find(
-    (one) => one.name === 'HeaderMark' && one.start < end && end <= one.end,
+    (one) => one.name === 'HeaderMark' && one.start < lastWord && lastWord <= one.end,
   );
-  let wordsEnd = endOfWordsAbove(text, closing?.start ?? end);
+  let wordsEnd = endOfWordsAbove(text, closing?.start ?? lastWord);
   let lastLine = startOfLine(text, wordsEnd);
   while (lastLine > wordsStart && startOfWords(lastLine) >= wordsEnd) {
     wordsEnd = endOfWordsAbove(text, lastLine);
@@ -195,10 +209,17 @@ function wordsSelected({ text, start, end }: TextSelection): Range {
   return { start: wordsStart, end: Math.max(wordsStart, wordsEnd) };
 }
 
-/** The address as a link can hold it, in angle brackets when its own brackets would end the link, or null. */
-function addressAsWritten(address: string): string | null {
+/** The address with the protocol it needs; one between angle brackets without any is a mail address. */
+function finished(address: string, isAutolink: boolean): string {
+  if (isAutolink) {
+    return /^[a-z][a-z\d+.-]+:/i.test(address) ? address : `mailto:${address}`;
+  }
   const before = unfinishedAddresses.find((one) => one.address.test(address))?.before ?? '';
-  const selected = `${before}${address}`;
+  return `${before}${address}`;
+}
+
+/** The address as a link can hold it, in angle brackets when its own brackets would end the link, or null. */
+function addressAsWritten(selected: string): string | null {
   if (hasPairedBrackets(selected)) {
     return selected;
   }
@@ -357,11 +378,18 @@ function readingsOf(linked: string, links: readonly Link[], plain: string): Read
     withoutWords.map(({ start, end }) => ({ start: moved(start), end: moved(end) })),
   );
   const before = nodesOf(linked)
-    .filter((node) => !isInEdit(node) && !isAddress(node))
+    .filter(
+      (node) =>
+        (node.name === 'Paragraph' || !isInEdit(node)) && !(isInline(node) && isAddress(node)),
+    )
     .filter((node) => node.name !== 'Link' || !isLink(node, true))
     .map(({ name, start, end }) => ({ name, start: moved(start), end: moved(end) }));
-  const after = nodesOf(typed).filter((node) => !isAddressAfter(node));
+  const after = nodesOf(typed).filter((node) => !isInline(node) || !isAddressAfter(node));
   return { before, after, typed, moved };
+}
+
+function isInline({ name }: NamedRange): boolean {
+  return inline.test(name);
 }
 
 function nodesOf(text: string): readonly NamedRange[] {

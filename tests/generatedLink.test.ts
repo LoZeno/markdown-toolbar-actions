@@ -25,6 +25,7 @@ const pieces = [
   '[1]',
   '[Lind](b.md)',
   '[text](url)',
+  '[text](#)',
   '![Kira](kira.png)',
   '(',
   ')',

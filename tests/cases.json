@@ -14735,6 +14735,281 @@
     }
   },
   {
+    "name": "link takes nothing from brackets nested deep at a caret",
+    "button": "link",
+    "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "link takes nothing from brackets nested deep at a caret, pressed twice",
+    "button": "link",
+    "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "link takes nothing from brackets nested deep",
+    "button": "link",
+    "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "link takes nothing from brackets nested deep, pressed twice",
+    "button": "link",
+    "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "[[[[[[[[[[[a]]]]]]]]]]]",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "link takes any address between angle brackets",
+    "button": "link",
+    "text": "<sms:+15550100>",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "[text](sms:+15550100)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes any address between angle brackets, pressed twice",
+    "button": "link",
+    "text": "<sms:+15550100>",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "sms:+15550100",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "link takes a mail address without a dot between angle brackets",
+    "button": "link",
+    "text": "<kira@localhost>",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "[text](mailto:kira@localhost)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes a mail address without a dot between angle brackets, pressed twice",
+    "button": "link",
+    "text": "<kira@localhost>",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "mailto:kira@localhost",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link goes before the closing marker of a heading selected with its line break",
+    "button": "link",
+    "text": "## Kira ##\n",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## [Kira](url) ##\n",
+      "start": 10,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes before the closing marker of a heading selected with its line break, pressed twice",
+    "button": "link",
+    "text": "## Kira ##\n",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Kira ##\n",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes before the closing marker of a heading selected with the space after it",
+    "button": "link",
+    "text": "## Kira ## ",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## [Kira](url) ## ",
+      "start": 10,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes before the closing marker of a heading selected with the space after it, pressed twice",
+    "button": "link",
+    "text": "## Kira ## ",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Kira ## ",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link stays when its address would start a heading",
+    "button": "link",
+    "text": "[text](#)",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "[text](#)",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "link stays when its address would start a heading, pressed twice",
+    "button": "link",
+    "text": "[text](#)",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "[text](#)",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "link stays in a list item when its address would start a heading",
+    "button": "link",
+    "text": "- [text](#)",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- [text](#)",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link stays in a list item when its address would start a heading, pressed twice",
+    "button": "link",
+    "text": "- [text](#)",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- [text](#)",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link stays without words when its address would start a heading",
+    "button": "link",
+    "text": "[](#)",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "[](#)",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link stays without words when its address would start a heading, pressed twice",
+    "button": "link",
+    "text": "[](#)",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "[](#)",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link takes a mail address with bold words after it",
+    "button": "link",
+    "text": "kira@x.invalid **pays**",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "[text](mailto:kira@x.invalid) **pays**",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes a mail address with bold words after it, pressed twice",
+    "button": "link",
+    "text": "kira@x.invalid **pays**",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "mailto:kira@x.invalid **pays**",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link goes away with its title on another line of a quote",
+    "button": "link",
+    "text": "> [Kira](a.md\n> \"Zed\")",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "> Kira",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link goes away with its title on another line of a quote, pressed twice",
+    "button": "link",
+    "text": "> [Kira](a.md\n> \"Zed\")",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> Ki[text](url)ra",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
     "name": "link takes words in brackets that are no links",
     "button": "link",
     "text": "[1][2][3]",
