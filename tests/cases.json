@@ -9079,5 +9079,30 @@
       "start": 4,
       "end": 4
     }
+  },
+  {
+    "name": "blockquote ends an item when its empty first line leaves the quote above a blank line",
+    "button": "blockquote",
+    "text": "- > \n\n  more",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- \n\n  more",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "blockquote ends an item when its empty first line leaves the quote above a blank line, pressed twice",
+    "button": "blockquote",
+    "text": "- > \n\n  more",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "> - \n\n  more",
+      "start": 4,
+      "end": 4
+    }
   }
 ]
