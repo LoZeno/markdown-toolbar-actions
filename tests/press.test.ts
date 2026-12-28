@@ -49,6 +49,7 @@ describe('press', () => {
       'numberedList',
       'blockquote',
       'inlineCode',
+      'divider',
     ]);
   });
 });

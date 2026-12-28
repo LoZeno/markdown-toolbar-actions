@@ -12683,5 +12683,1380 @@
       "start": 4,
       "end": 7
     }
+  },
+  {
+    "name": "divider starts an empty text",
+    "button": "divider",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "---\n",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider starts an empty text, pressed twice",
+    "button": "divider",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "divider goes below the paragraph of a caret at its end",
+    "button": "divider",
+    "text": "Zed pays",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed pays\n\n---\n",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes below the paragraph of a caret at its end, pressed twice",
+    "button": "divider",
+    "text": "Zed pays",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays\n\n",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider goes below the whole paragraph of a caret inside a word",
+    "button": "divider",
+    "text": "Zed pays\nand Vex too",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed pays\nand Vex too\n\n---\n",
+      "start": 26,
+      "end": 26
+    }
+  },
+  {
+    "name": "divider goes below the whole paragraph of a caret inside a word, pressed twice",
+    "button": "divider",
+    "text": "Zed pays\nand Vex too",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays\nand Vex too\n\n",
+      "start": 22,
+      "end": 22
+    }
+  },
+  {
+    "name": "divider uses the blank line below a paragraph",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider uses the blank line below a paragraph, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider takes the blank line of the caret at the end of a text",
+    "button": "divider",
+    "text": "Zed\n\n",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed\n\n---\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider takes the blank line of the caret at the end of a text, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider keeps a blank line above when the caret is right below words",
+    "button": "divider",
+    "text": "Zed\n",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n\n---\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider keeps a blank line above when the caret is right below words, pressed twice",
+    "button": "divider",
+    "text": "Zed\n",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider keeps blank lines on both sides between words",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider keeps blank lines on both sides between words, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider takes the line of the caret between blank lines",
+    "button": "divider",
+    "text": "Zed\n\n\n\nVex",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider takes the line of the caret between blank lines, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n\n\nVex",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider replaces the spaces on the line of the caret",
+    "button": "divider",
+    "text": "Zed\n\n    \n\nVex",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider replaces the spaces on the line of the caret, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n    \n\nVex",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider starts a text before other words",
+    "button": "divider",
+    "text": "\nZed",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "---\n\nZed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider starts a text before other words, pressed twice",
+    "button": "divider",
+    "text": "\nZed",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "\nZed",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "divider goes between a heading and the words right below it",
+    "button": "divider",
+    "text": "## Zed\npays",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "## Zed\n\n---\n\npays",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider goes between a heading and the words right below it, pressed twice",
+    "button": "divider",
+    "text": "## Zed\npays",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed\n\npays",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider goes below the underline of a heading",
+    "button": "divider",
+    "text": "Zed\n---",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed\n---\n\n---\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider goes below the underline of a heading, pressed twice",
+    "button": "divider",
+    "text": "Zed\n---",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n---\n\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes below the last selected paragraph",
+    "button": "divider",
+    "text": "Zed\n\nVex\n\nKira",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "Zed\n\nVex\n\n---\n\nKira",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes below the last selected paragraph, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\nVex\n\nKira",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex\n\nKira",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider leaves out the line below when the selection ends in a line break",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider leaves out the line below when the selection ends in a line break, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes below a whole list",
+    "button": "divider",
+    "text": "- Zed\n- Vex\n\nKira",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "- Zed\n- Vex\n\n---\n\nKira",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider goes below a whole list, pressed twice",
+    "button": "divider",
+    "text": "- Zed\n- Vex\n\nKira",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n- Vex\n\nKira",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider goes below a list from a blank line between its items",
+    "button": "divider",
+    "text": "1. Zed\n\n2. Vex",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "1. Zed\n\n2. Vex\n\n---\n",
+      "start": 20,
+      "end": 20
+    }
+  },
+  {
+    "name": "divider goes below a list from a blank line between its items, pressed twice",
+    "button": "divider",
+    "text": "1. Zed\n\n2. Vex",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "1. Zed\n\n2. Vex\n\n",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "divider goes below a list from the line right below it",
+    "button": "divider",
+    "text": "- Zed\n",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- Zed\n\n---\n",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "divider goes below a list from the line right below it, pressed twice",
+    "button": "divider",
+    "text": "- Zed\n",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n\n",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider goes below a list from an empty item",
+    "button": "divider",
+    "text": "- Zed\n- ",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "- Zed\n- \n\n---\n",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes below a list from an empty item, pressed twice",
+    "button": "divider",
+    "text": "- Zed\n- ",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n- \n\n",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider goes below a whole quote",
+    "button": "divider",
+    "text": "> Zed\n> Vex",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> Zed\n> Vex\n\n---\n",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider goes below a whole quote, pressed twice",
+    "button": "divider",
+    "text": "> Zed\n> Vex",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n> Vex\n\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider goes below a quote from its empty line",
+    "button": "divider",
+    "text": "> Zed\n>",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "> Zed\n>\n\n---\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider goes below a quote from its empty line, pressed twice",
+    "button": "divider",
+    "text": "> Zed\n>",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>\n\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes below a code block",
+    "button": "divider",
+    "text": "```\nnpm\n```\nZed",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "```\nnpm\n```\n\n---\n\nZed",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider goes below a code block, pressed twice",
+    "button": "divider",
+    "text": "```\nnpm\n```\nZed",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm\n```\n\nZed",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider goes below a code block from a blank line in it",
+    "button": "divider",
+    "text": "    npm\n\n    ci",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "    npm\n\n    ci\n\n---\n",
+      "start": 21,
+      "end": 21
+    }
+  },
+  {
+    "name": "divider goes below a code block from a blank line in it, pressed twice",
+    "button": "divider",
+    "text": "    npm\n\n    ci",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "    npm\n\n    ci\n\n",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider ends a code block without a closing fence in a list item",
+    "button": "divider",
+    "text": "- ```\n  npm",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "- ```\n  npm\n\n---\n",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider ends a code block without a closing fence in a list item, pressed twice",
+    "button": "divider",
+    "text": "- ```\n  npm",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n  npm\n\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider leaves a code block without a closing fence alone",
+    "button": "divider",
+    "text": "```\nnpm",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "```\nnpm",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider leaves a code block without a closing fence alone, pressed twice",
+    "button": "divider",
+    "text": "```\nnpm",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider goes below an address",
+    "button": "divider",
+    "text": "[r]: https://x.invalid\n![Kira][r]",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "[r]: https://x.invalid\n\n---\n\n![Kira][r]",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "divider goes below an address, pressed twice",
+    "button": "divider",
+    "text": "[r]: https://x.invalid\n![Kira][r]",
+    "start": 22,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "[r]: https://x.invalid\n\n![Kira][r]",
+      "start": 23,
+      "end": 23
+    }
+  },
+  {
+    "name": "divider writes Windows line breaks",
+    "button": "divider",
+    "text": "Zed\r\n\r\nVex",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed\r\n\r\n---\r\n\r\nVex",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider writes Windows line breaks, pressed twice",
+    "button": "divider",
+    "text": "Zed\r\n\r\nVex",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\n\r\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider writes a Windows line break above on a blank line",
+    "button": "divider",
+    "text": "Zed\r\n\r\nVex",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed\r\n\r\n---\r\n\r\nVex",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider writes a Windows line break above on a blank line, pressed twice",
+    "button": "divider",
+    "text": "Zed\r\n\r\nVex",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\n\r\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider writes Windows line breaks at the end of a text",
+    "button": "divider",
+    "text": "Zed\r\nVex",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed\r\nVex\r\n\r\n---\r\n",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider writes Windows line breaks at the end of a text, pressed twice",
+    "button": "divider",
+    "text": "Zed\r\nVex",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\nVex\r\n\r\n",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider goes below code without a closing fence in a list item from the line below",
+    "button": "divider",
+    "text": "- ```\n  npm\n",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "- ```\n  npm\n\n---\n",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "divider goes below code without a closing fence in a list item from the line below, pressed twice",
+    "button": "divider",
+    "text": "- ```\n  npm\n",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n  npm\n\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider goes below words right below another one",
+    "button": "divider",
+    "text": "---\nVex",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "---\nVex\n\n---\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider goes below words right below another one, pressed twice",
+    "button": "divider",
+    "text": "---\nVex",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "---\nVex\n\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider takes the blank line when the selection ends right before the words below it",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider takes the blank line when the selection ends right before the words below it, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider leaves the caret after the marker of a quote below a blank line",
+    "button": "divider",
+    "text": "Zed\n\n> ---",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "Zed\n\n> ",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider leaves the caret after the marker of a quote below a blank line, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n> ---",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n> \n\n---\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "divider leaves its line in a quote with Windows line breaks",
+    "button": "divider",
+    "text": "> ---\r\n>\r\n> Zed",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "> \r\n>\r\n> Zed",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "divider leaves its line in a quote with Windows line breaks, pressed twice",
+    "button": "divider",
+    "text": "> ---\r\n>\r\n> Zed",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> \r\n>\r\n> Zed\r\n\r\n---\r\n",
+      "start": 21,
+      "end": 21
+    }
+  },
+  {
+    "name": "divider takes its indent along from between words",
+    "button": "divider",
+    "text": "Zed\n  ***\nVex",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider takes its indent along from between words, pressed twice",
+    "button": "divider",
+    "text": "Zed\n  ***\nVex",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes away with the caret in the spaces before it",
+    "button": "divider",
+    "text": "Zed\n\n  ***\n\nVex",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes away with the caret in the spaces before it, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n  ***\n\nVex",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes away with the caret in it",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes away with the caret in it, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes away with the caret on the blank line below it",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes away with the caret on the blank line below it, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes away at the end of a text",
+    "button": "divider",
+    "text": "Zed\n\n---",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed\n\n",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider goes away at the end of a text, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes away with Windows line breaks",
+    "button": "divider",
+    "text": "Zed\r\n\r\n---\r\n\r\nVex",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "Zed\r\n\r\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider goes away with Windows line breaks, pressed twice",
+    "button": "divider",
+    "text": "Zed\r\n\r\n---\r\n\r\nVex",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\n\r\n---\r\n\r\nVex",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "divider goes away with the spaces around it",
+    "button": "divider",
+    "text": "Zed\n\n  * * *  \n\nVex",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes away with the spaces around it, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n  * * *  \n\nVex",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider leaves a blank line between the words right beside it",
+    "button": "divider",
+    "text": "Zed\n***\nVex",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider leaves a blank line between the words right beside it, pressed twice",
+    "button": "divider",
+    "text": "Zed\n***\nVex",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider leaves one blank line when only the line above is blank",
+    "button": "divider",
+    "text": "Zed\n\n***\nVex",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider leaves one blank line when only the line above is blank, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n***\nVex",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider leaves one blank line when only the line below is blank",
+    "button": "divider",
+    "text": "Zed\n***\n\nVex",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider leaves one blank line when only the line below is blank, pressed twice",
+    "button": "divider",
+    "text": "Zed\n***\n\nVex",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes away at the start of a text",
+    "button": "divider",
+    "text": "---\nZed",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Zed",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "divider goes away at the start of a text, pressed twice",
+    "button": "divider",
+    "text": "---\nZed",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider keeps the blank line below it at the start of a text",
+    "button": "divider",
+    "text": "---\n\nZed",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "\nZed",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "divider keeps the blank line below it at the start of a text, pressed twice",
+    "button": "divider",
+    "text": "---\n\nZed",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "---\n\nZed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes away from between selected words",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "divider goes away from between selected words, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex\n\n---\n",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes away with the others on the selected lines",
+    "button": "divider",
+    "text": "Zed\n\n---\n\n***\n\nVex",
+    "start": 0,
+    "end": 18,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "divider goes away with the others on the selected lines, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\n***\n\nVex",
+    "start": 0,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex\n\n---\n",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes away when it is selected",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "divider goes away when it is selected, pressed twice",
+    "button": "divider",
+    "text": "Zed\n\n---\n\nVex",
+    "start": 5,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n---\n\nVex",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes below a divider from the second blank line",
+    "button": "divider",
+    "text": "---\n\n",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "---\n\n---\n",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider goes below a divider from the second blank line, pressed twice",
+    "button": "divider",
+    "text": "---\n\n",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "---\n\n",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "divider leaves its line in a quote",
+    "button": "divider",
+    "text": "> Zed\n>\n> ---\n>\n> Vex",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "> Zed\n>\n> \n>\n> Vex",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider leaves its line in a quote, pressed twice",
+    "button": "divider",
+    "text": "> Zed\n>\n> ---\n>\n> Vex",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>\n> \n>\n> Vex\n\n---\n",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "divider leaves its marker in a list",
+    "button": "divider",
+    "text": "- ***\n- Vex",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- \n- Vex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "divider leaves its marker in a list, pressed twice",
+    "button": "divider",
+    "text": "- ***\n- Vex",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- \n- Vex\n\n---\n",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "divider goes below a quote that ends in one from the line right below",
+    "button": "divider",
+    "text": "> ---\n",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "> ---\n\n---\n",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "divider goes below a quote that ends in one from the line right below, pressed twice",
+    "button": "divider",
+    "text": "> ---\n",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "> ---\n\n",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider stays where its list marker would underline a heading",
+    "button": "divider",
+    "text": "Zed\n- ***",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "Zed\n- ***",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider stays where its list marker would underline a heading, pressed twice",
+    "button": "divider",
+    "text": "Zed\n- ***",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n- ***",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "divider stays where the code below would join a list",
+    "button": "divider",
+    "text": "- Zed\n\n---\n\n    npm",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- Zed\n\n---\n\n    npm",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider stays where the code below would join a list, pressed twice",
+    "button": "divider",
+    "text": "- Zed\n\n---\n\n    npm",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n\n---\n\n    npm",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "divider joins two numbered lists when it goes away",
+    "button": "divider",
+    "text": "1. Zed\n\n---\n\n1. Vex",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "1. Zed\n\n1. Vex",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "divider joins two numbered lists when it goes away, pressed twice",
+    "button": "divider",
+    "text": "1. Zed\n\n---\n\n1. Vex",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "1. Zed\n\n1. Vex\n\n---\n",
+      "start": 20,
+      "end": 20
+    }
   }
 ]

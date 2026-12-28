@@ -1,6 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { startOfLine } from './lines.js';
+import { endOfLine, startOfLine } from './lines.js';
 import type { NamedRange, Range } from './markdownTree.js';
 import { widthOf } from './markedLine.js';
 import { contains } from './ranges.js';
@@ -756,9 +756,4 @@ function isAround(text: string, block: Range, lines: Range): boolean {
 
 function touches(block: Range, lines: Range): boolean {
   return block.start <= lines.end && lines.start <= block.end;
-}
-
-function endOfLine(text: string, position: number): number {
-  const end = text.indexOf('\n', position);
-  return end < 0 ? text.length : end;
 }

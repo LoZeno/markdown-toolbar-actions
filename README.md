@@ -1,8 +1,8 @@
 # markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
-Quote and Inline code. Give it a text, its selection and a button; it gives back the new text and the selection to show.
-It knows nothing about browsers, React or any other user interface, so any text box can use it.
+Quote, Inline code and Divider. Give it a text, its selection and a button; it gives back the new text and the selection
+to show. It knows nothing about browsers, React or any other user interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -24,9 +24,9 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 // { text: 'Owes **me** 200', start: 7, end: 9 }
 ```
 
-`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`,
-`numberedList`, `blockquote` and `inlineCode`. `heading` does the same as `heading2`. A selection may be given
-backwards or past the end of the text.
+`buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`, `numberedList`,
+`blockquote`, `inlineCode` and `divider`. `heading` does the same as `heading2`. A selection may be given backwards or
+past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -68,8 +68,15 @@ wiring.
   beside a backtick at an end of the words.
 - With only a caret, Inline code puts it between two backticks, before the closing `##` of a heading. At an end of code
   it goes past that end, or back inside; elsewhere in code it takes the backticks away.
-- For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
-  blocks are left alone.
+- `divider` puts `---` below the whole paragraph, heading, list, quote or code block that the selection ends in, or on
+  the blank line it ends on, always outside lists and quotes. It keeps a blank line above and below it, since `---`
+  right below words makes a heading of them. The caret goes to the blank line below. When there are dividers on the
+  selected lines, of any kind that Markdown knows, or right above a caret on a blank line, the press takes those away
+  instead. One in a list item or a quote leaves its line there. The text stays as it is where a divider would be code,
+  as below a code block without its closing fence, or where other blocks would change without it, as when only the `-`
+  of a `- ***` right below words would be left, which makes a heading of them.
+- For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
+  line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
   of a link's address. The same goes for Inline code right after a backslash, unless a caret there can move past the
   character after it, and at a caret where a letter would change what other words are, as between two loose backticks,
@@ -90,6 +97,8 @@ wiring.
 - Pressed twice, every button gives the original text back, except that:
   - marks of the same kind inside the selected words go: Italic twice on `Zed *pays*` gives `Zed pays`;
   - a list line can come back with fewer spaces before it;
+  - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was on,
+    and does not bring the selection back;
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
@@ -162,6 +171,8 @@ so a second press may not give the original text back.
   item gives the item words, so that indented text below a blank line joins it.
 - A divider quoted right after a bullet, as in `- > ---`, makes the whole line a divider when Quote takes the quote away, so
   the list goes. This only happens when the divider has the character of the bullet.
+- Without the divider between them, two lists of the same kind become one, and the later items of a numbered list get new
+  numbers. Words indented below the divider can then join a list above it.
 - Two numbered lists next to each other are one list to Markdown, also with a blank line between them. When Quote takes
   the quote away from one of them, the later items get new numbers, and a second press quotes both lists. The
   same goes for two lists quoted in one press, and for a list quoted together with only the start of a quote that has

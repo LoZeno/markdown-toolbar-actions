@@ -1,4 +1,4 @@
-import { startOfLine } from './lines.js';
+import { endOfLine, startOfLine } from './lines.js';
 import { marksOf, type MarkdownMarks, type Range } from './markdownTree.js';
 
 /** A line that ends the paragraph before it, also inside a quote. */
@@ -73,9 +73,4 @@ function marksWithin(marks: MarkdownMarks, part: Range): unknown {
     wrappers: within(marks.wrappers),
     others: within(marks.others.filter(({ start, end }) => start > part.start || end < part.end)),
   };
-}
-
-function endOfLine(text: string, position: number): number {
-  const end = text.indexOf('\n', position);
-  return end < 0 ? text.length : end;
 }

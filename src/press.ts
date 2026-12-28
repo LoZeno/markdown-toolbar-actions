@@ -1,3 +1,4 @@
+import { toggleDivider } from './divider.js';
 import { wrap } from './emphasis.js';
 import { toggleInlineCode } from './inlineCode.js';
 import { prefixLines } from './linePrefixes.js';
@@ -20,6 +21,7 @@ export const buttons = [
   'numberedList',
   'blockquote',
   'inlineCode',
+  'divider',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -38,6 +40,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   numberedList: (selection) => prefixLines(selection, (position) => `${position}. `),
   blockquote: toggleQuote,
   inlineCode: toggleInlineCode,
+  divider: toggleDivider,
 };
 
 /**

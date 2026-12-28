@@ -4544,6 +4544,157 @@ var MarkdownActions = (() => {
     return node.name === "HeaderMark" && node.parent?.name.startsWith("SetextHeading") === true;
   }
 
+  // src/lines.ts
+  var markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
+  function wordsFinder(text) {
+    const ends = new Map(
+      marksOf(text).others.filter(({ name: name2 }) => markerNames.test(name2)).map(({ start, end }) => [start, end])
+    );
+    return (lineStart) => {
+      let position = afterSpaces(text, lineStart);
+      for (let end = ends.get(position); end !== void 0; end = ends.get(position)) {
+        position = afterSpaces(text, end);
+      }
+      return position;
+    };
+  }
+  function afterSpaces(text, from) {
+    let position = from;
+    while (/[^\S\n]/.test(text.charAt(position))) {
+      position += 1;
+    }
+    return position;
+  }
+  function startOfLine(text, position) {
+    return position === 0 ? 0 : text.lastIndexOf("\n", position - 1) + 1;
+  }
+  function endOfLine(text, position) {
+    const end = text.indexOf("\n", position);
+    return end < 0 ? text.length : end;
+  }
+  function wordLines(text) {
+    const { untouchable } = marksOf(text);
+    const startOfWords = wordsFinder(text);
+    const lines = [];
+    let lineStart = 0;
+    for (const line of text.split("\n")) {
+      const wordsStart = startOfWords(lineStart);
+      if (!untouchable.some((block) => block.start <= wordsStart && wordsStart < block.end)) {
+        lines.push({ start: wordsStart, end: lineStart + line.length });
+      }
+      lineStart += line.length + 1;
+    }
+    return lines;
+  }
+
+  // src/divider.ts
+  var blank = /^[ \t\r]*$/;
+  var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
+  var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
+  function toggleDivider(selection) {
+    const { text } = selection;
+    const before = blocksOf(text);
+    const pressed = dividersAt(selection, before.dividers);
+    const result = pressed.length > 0 ? withoutDividers(selection, pressed) : withDivider(selection, before);
+    return JSON.stringify(blocksOf(result.text).others) === JSON.stringify(before.others) ? result : selection;
+  }
+  function blocksOf(text) {
+    const outermost2 = [];
+    const dividers = [];
+    const others = [];
+    contentTree(text).tree.iterate({
+      enter: ({ name: name2, from, to, node }) => {
+        if (isOutermost(node)) {
+          outermost2.push({ start: from, end: from + text.slice(from, to).trimEnd().length });
+        }
+        if (name2 === "HorizontalRule") {
+          dividers.push({ start: from, end: to, isHeld: !isOutermost(node) });
+        } else if (!containers.has(name2) && !markers.has(name2)) {
+          others.push(`${name2} ${text.slice(from, to).trim()}`);
+        }
+        return containers.has(name2);
+      }
+    });
+    return { outermost: outermost2, dividers, others };
+  }
+  function isOutermost(node) {
+    return node.parent?.name === "Document";
+  }
+  function dividersAt(selection, dividers) {
+    const { text, start } = selection;
+    const lines = { start: startOfLine(text, start), end: endOfLine(text, lastPosition(selection)) };
+    const onLines = dividers.filter((one) => one.start <= lines.end && lines.start <= one.end);
+    if (onLines.length > 0 || !blank.test(text.slice(lines.start, lines.end))) {
+      return onLines;
+    }
+    return dividers.filter((one) => !one.isHeld && endOfLine(text, one.start) === lines.start - 1);
+  }
+  function lastPosition({ text, start, end }) {
+    return end > start && text[end - 1] === "\n" ? end - 1 : end;
+  }
+  function withDivider(selection, { outermost: outermost2 }) {
+    const { text } = selection;
+    const lineBreak = text.includes("\r\n") ? "\r\n" : "\n";
+    const last = lastPosition(selection);
+    const line = { start: startOfLine(text, last), end: endOfWords(text, last) };
+    const block = outermost2.find(({ start, end }) => start <= line.end && line.start <= end);
+    const replaced = block === void 0 ? line : { start: endOfWords(text, block.end), end: endOfWords(text, block.end) };
+    const above = block === void 0 && isBlankAbove(text, line.start) ? "" : lineBreak;
+    const added = `${above}${block === void 0 ? "" : lineBreak}---`;
+    const below = isBlankBelow(text, replaced.end) ? "" : lineBreak;
+    const written2 = text.slice(0, replaced.start) + added + below + text.slice(replaced.end);
+    const caret = written2.indexOf("\n", replaced.start + added.length) + 1;
+    return { text: written2, start: caret, end: caret };
+  }
+  function withoutDividers(selection, pressed) {
+    const { text } = selection;
+    const removed = pressed.map((divider) => removedWith(text, divider));
+    let written2 = "";
+    let position = 0;
+    for (const { start: start2, end: end2 } of removed) {
+      written2 += text.slice(position, start2);
+      position = end2;
+    }
+    written2 += text.slice(position);
+    const moved = (from) => removed.reduce((to, { start: start2, end: end2 }) => to - Math.max(0, Math.min(from, end2) - start2), from);
+    const start = moved(selection.start);
+    const end = moved(selection.end);
+    if (start !== end) {
+      return { text: written2, start, end };
+    }
+    const caret = onBlankLine(written2, start);
+    return { text: written2, start: caret, end: caret };
+  }
+  function removedWith(text, { start, end, isHeld: isHeld2 }) {
+    const lineStart = startOfLine(text, start);
+    const lineEnd2 = endOfLine(text, end);
+    if (isHeld2) {
+      return { start, end: endOfWords(text, end) };
+    }
+    const isBetweenWords = !isBlankAbove(text, lineStart) && !isBlankBelow(text, lineEnd2);
+    if (isBetweenWords) {
+      return { start: lineStart, end: endOfWords(text, end) };
+    }
+    const isBlankTwice = lineStart > 0 && isBlankAbove(text, lineStart) && isBlankBelow(text, lineEnd2);
+    return { start: lineStart, end: (isBlankTwice ? endOfLine(text, lineEnd2 + 1) : lineEnd2) + 1 };
+  }
+  function onBlankLine(text, caret) {
+    const line = startOfLine(text, caret);
+    const isOnWords = !blank.test(text.slice(line, endOfLine(text, caret)));
+    return caret === line && isOnWords ? startOfLine(text, line - 1) : caret;
+  }
+  function isBlankAbove(text, lineStart) {
+    return lineStart === 0 || blank.test(text.slice(startOfLine(text, lineStart - 1), lineStart - 1));
+  }
+  function isBlankBelow(text, position) {
+    const lineEnd2 = endOfLine(text, position);
+    return lineEnd2 < text.length && blank.test(text.slice(lineEnd2 + 1, endOfLine(text, lineEnd2 + 1)));
+  }
+  function endOfWords(text, position) {
+    const end = endOfLine(text, position);
+    return text[end - 1] === "\r" ? end - 1 : end;
+  }
+
   // src/content.ts
   var punctuationOrSymbol = /[\p{P}\p{S}]/u;
   var symbol = /\p{S}/u;
@@ -4679,45 +4830,6 @@ var MarkdownActions = (() => {
       }
     }
     return { text: result + text.slice(copied), start, end };
-  }
-
-  // src/lines.ts
-  var markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
-  function wordsFinder(text) {
-    const ends = new Map(
-      marksOf(text).others.filter(({ name: name2 }) => markerNames.test(name2)).map(({ start, end }) => [start, end])
-    );
-    return (lineStart) => {
-      let position = afterSpaces(text, lineStart);
-      for (let end = ends.get(position); end !== void 0; end = ends.get(position)) {
-        position = afterSpaces(text, end);
-      }
-      return position;
-    };
-  }
-  function afterSpaces(text, from) {
-    let position = from;
-    while (/[^\S\n]/.test(text.charAt(position))) {
-      position += 1;
-    }
-    return position;
-  }
-  function startOfLine(text, position) {
-    return position === 0 ? 0 : text.lastIndexOf("\n", position - 1) + 1;
-  }
-  function wordLines(text) {
-    const { untouchable } = marksOf(text);
-    const startOfWords = wordsFinder(text);
-    const lines = [];
-    let lineStart = 0;
-    for (const line of text.split("\n")) {
-      const wordsStart = startOfWords(lineStart);
-      if (!untouchable.some((block) => block.start <= wordsStart && wordsStart < block.end)) {
-        lines.push({ start: wordsStart, end: lineStart + line.length });
-      }
-      lineStart += line.length + 1;
-    }
-    return lines;
   }
 
   // src/linesPressed.ts
@@ -5050,10 +5162,6 @@ var MarkdownActions = (() => {
       wrappers: within(marks.wrappers),
       others: within(marks.others.filter(({ start, end }) => start > part.start || end < part.end))
     };
-  }
-  function endOfLine(text, position) {
-    const end = text.indexOf("\n", position);
-    return end < 0 ? text.length : end;
   }
 
   // src/emphasis.ts
@@ -5672,12 +5780,12 @@ var MarkdownActions = (() => {
       start: start2 >= caret ? start2 + length : start2,
       end: end2 > caret ? end2 + length : end2
     }));
-    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf(outside([piece], read2.nodes)), blocksOf(movedNodes(typed, written2))) && isSame2(fixedOf(outside([piece], read2.nodes)), fixedOf(moved));
+    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf2(outside([piece], read2.nodes)), blocksOf2(movedNodes(typed, written2))) && isSame2(fixedOf(outside([piece], read2.nodes)), fixedOf(moved));
     const { start, end } = piece.words;
     const result = caretAt(start, written2.text.slice(0, start) + written2.text.slice(end));
     return isRight && emptyCodeAround(readingOf(result.text), start) !== null ? result : null;
   }
-  function blocksOf(nodes) {
+  function blocksOf2(nodes) {
     return nodes.filter(({ name: name2 }) => aroundWords.test(name2));
   }
   function fixedOf(nodes) {
@@ -5729,7 +5837,7 @@ var MarkdownActions = (() => {
   }
   function readingOf(text) {
     const codes = [];
-    const containers2 = [];
+    const containers3 = [];
     const atoms = [];
     const gaps = [];
     const blocks = [];
@@ -5743,7 +5851,7 @@ var MarkdownActions = (() => {
           codes.push(codeOf(text, node));
         } else if (containerNames.has(name2)) {
           const [open, close] = node.getChildren(name2 === "Link" ? "LinkMark" : "EmphasisMark");
-          containers2.push({ ...range, words: { start: open?.to ?? from, end: close?.from ?? to } });
+          containers3.push({ ...range, words: { start: open?.to ?? from, end: close?.from ?? to } });
         } else if (atomNames.has(name2)) {
           atoms.push(range);
         } else if (gapNames.has(name2)) {
@@ -5753,7 +5861,7 @@ var MarkdownActions = (() => {
         }
       }
     });
-    return { text, codes, containers: containers2, atoms, gaps, blocks, nodes, addresses };
+    return { text, codes, containers: containers3, atoms, gaps, blocks, nodes, addresses };
   }
   function codeOf(text, { from, to, firstChild }) {
     const fence = (firstChild?.to ?? from) - from;
@@ -5780,11 +5888,11 @@ var MarkdownActions = (() => {
   function pieceFinder({
     text,
     atoms,
-    containers: containers2,
+    containers: containers3,
     gaps
   }) {
     const atomsIn = finderOfThoseOver(atoms);
-    const containersIn = finderOfThoseOver(containers2);
+    const containersIn = finderOfThoseOver(containers3);
     const gapsIn = finderOfThoseOver(gaps);
     return (line) => {
       const whole = spanOf(line, atomsIn(line));
@@ -5806,10 +5914,10 @@ var MarkdownActions = (() => {
     const from = start + words.length - words.trimStart().length;
     return { start: from, end: Math.max(from, start + words.trimEnd().length) };
   }
-  function codedIn({ text, codes, containers: containers2 }) {
+  function codedIn({ text, codes, containers: containers3 }) {
     const codesAt = finderOfThoseOver(codes);
     const isWord = new Uint8Array(text.length).fill(1);
-    containers2.forEach(({ start, end, words }) => {
+    containers3.forEach(({ start, end, words }) => {
       isWord.fill(0, start, words.start).fill(0, words.end, end);
     });
     codes.forEach(({ start, end }) => isWord.fill(0, start, end));
@@ -6066,14 +6174,14 @@ var MarkdownActions = (() => {
     }
     const indent = spacesBefore.exec(rest)?.[0] ?? "";
     const marked = rest.slice(indent.length);
-    const markers2 = markersOfLine.exec(marked)?.[0] ?? "";
-    return { start, end, quotes, indent, markers: markers2, words: marked.slice(markers2.length) };
+    const markers3 = markersOfLine.exec(marked)?.[0] ?? "";
+    return { start, end, quotes, indent, markers: markers3, words: marked.slice(markers3.length) };
   }
-  function markerKind(markers2) {
-    return firstMarker(markers2).replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
+  function markerKind(markers3) {
+    return firstMarker(markers3).replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
   }
-  function firstMarker(markers2) {
-    return markers2.slice(0, markers2.indexOf(" ") + 1);
+  function firstMarker(markers3) {
+    return markers3.slice(0, markers3.indexOf(" ") + 1);
   }
   function markerWidth(marker, words) {
     const more = words.length - words.replace(/^ +/, "").length;
@@ -6132,10 +6240,10 @@ var MarkdownActions = (() => {
     const widest = change.prefix === null ? widestColumns(changed2) : /* @__PURE__ */ new Map();
     return selectionIn(widest.size === 0 ? changed2 : changedLines(text, change, widest), selection);
   }
-  function isUnderline(text, { start, markers: markers2, words }) {
+  function isUnderline(text, { start, markers: markers3, words }) {
     const lineAbove = text.slice(startOfLine(text, start - 1), Math.max(0, start - 1));
     const isDashes = /^-+\s*$/.test(words) && lineAbove.trim() !== "";
-    return markers2 === "" && (isDashes || /^=+\s*$/.test(words));
+    return markers3 === "" && (isDashes || /^=+\s*$/.test(words));
   }
   function isCodeOutsideItem(text, line, firstLine) {
     if (line.markers !== "" || columnIn(line, line.quotes.length) <= widestIndent2) {
@@ -6151,9 +6259,9 @@ var MarkdownActions = (() => {
     while (start > 0) {
       const end = start - 1;
       start = startOfLine(text, end);
-      const { markers: markers2, words } = markedLine(text, { start, end });
-      if (markers2 !== "" || words.trim() === "") {
-        return markers2 === "";
+      const { markers: markers3, words } = markedLine(text, { start, end });
+      if (markers3 !== "" || words.trim() === "") {
+        return markers3 === "";
       }
     }
     return false;
@@ -6229,8 +6337,8 @@ var MarkdownActions = (() => {
       line.markers === "" ? 0 : spaces.length
     );
   }
-  function writtenLine(line, markers2, spaces = 0) {
-    const head = line.quotes.join("") + line.indent + markers2;
+  function writtenLine(line, markers3, spaces = 0) {
+    const head = line.quotes.join("") + line.indent + markers3;
     return { written: head + line.words, afterWords: head.length + spaces };
   }
   function movedLine(line, holders) {
@@ -6263,10 +6371,10 @@ var MarkdownActions = (() => {
     return items.filter(({ start, end }) => start < position && position < end).map(({ start, end }) => {
       const lineStart = startOfLine(text, start);
       const { quotes } = markedLine(text, { start: lineStart, end: start });
-      const { indent, markers: markers2, words } = markedLine(text, { start, end: endOfLine2(text, start) });
+      const { indent, markers: markers3, words } = markedLine(text, { start, end: endOfLine2(text, start) });
       const before = widthOf(text.slice(lineStart, start + indent.length));
       const inQuotes = before - widthOf(quotes.join(""));
-      const column = inQuotes + markerWidth(firstMarker(markers2), words);
+      const column = inQuotes + markerWidth(firstMarker(markers3), words);
       return { depth: quotes.length, column, newColumn: column, end, items: 0 };
     });
   }
@@ -6313,11 +6421,11 @@ var MarkdownActions = (() => {
   // src/quotes.ts
   var beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
   var spacesBefore2 = /^[ \t]*/;
-  var blank = /^[ \t\r]*$/;
+  var blank2 = /^[ \t\r]*$/;
   var widestGap2 = 4;
-  var containers = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
+  var containers2 = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList", "ListItem", "Blockquote"]);
   var mostPasses2 = 10;
-  var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
+  var markers2 = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
   var listNodes = /* @__PURE__ */ new Set(["BulletList", "OrderedList", "ListItem"]);
   function toggleQuote(selection) {
     const { start, end } = selection;
@@ -6330,7 +6438,7 @@ var MarkdownActions = (() => {
     });
     const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
     const innermostAround = (lines) => blocks.quotes.filter(
-      (quote2) => leaves.length === 0 ? quote2.start <= endOfLine3(text, lines.start) && startOfLine(text, lines.end) <= quote2.end : leaves.every((leaf) => contains(quote2, leaf))
+      (quote2) => leaves.length === 0 ? quote2.start <= endOfLine(text, lines.start) && startOfLine(text, lines.end) <= quote2.end : leaves.every((leaf) => contains(quote2, leaf))
     ).at(-1);
     const quote = innermostAround(withoutBlankEnds(text, selected));
     if (quote !== void 0) {
@@ -6379,14 +6487,14 @@ var MarkdownActions = (() => {
     const originalLines = original.split("\n");
     const plainLines = originalLines.map((line) => spacedLine(line));
     const plain = textOf(plainLines);
-    const blocks = blocksOf2(plain);
+    const blocks = blocksOf3(plain);
     if (plain === original) {
       return { text: plain, blocks, lines: plainLines };
     }
     const columns = codeColumns(plain, blocks);
     const lines = originalLines.map((line, index) => spacedLine(line, columns.get(index)));
     const text = textOf(lines);
-    return { text, blocks: text === plain ? blocks : blocksOf2(text), lines };
+    return { text, blocks: text === plain ? blocks : blocksOf3(text), lines };
   }
   function textOf(lines) {
     return lines.map(({ written: written2 }) => written2).join("\n");
@@ -6435,25 +6543,25 @@ var MarkdownActions = (() => {
     return part.length - line.oldHead + line.head;
   }
   function isPartOfContainer(name2) {
-    return containers.has(name2) || markers.has(name2);
+    return containers2.has(name2) || markers2.has(name2);
   }
   function blocksIn(node) {
     const blocks = [];
     for (let child = node.firstChild; child !== null; child = child.nextSibling) {
-      if (!markers.has(child.name)) {
+      if (!markers2.has(child.name)) {
         blocks.push({ name: child.name, start: child.from, end: child.to });
       }
     }
     return blocks;
   }
-  function endOfWords(node) {
+  function endOfWords2(node) {
     let last = node.lastChild;
     while (last?.name === "QuoteMark") {
       last = last.prevSibling;
     }
-    return last !== null && listNodes.has(last.name) ? endOfWords(last) : last?.to ?? node.to;
+    return last !== null && listNodes.has(last.name) ? endOfWords2(last) : last?.to ?? node.to;
   }
-  function blocksOf2(text) {
+  function blocksOf3(text) {
     const quotes = [];
     const openItems = [];
     const items = [];
@@ -6465,7 +6573,7 @@ var MarkdownActions = (() => {
     const addresses = [];
     contentTree(text).tree.iterate({
       enter: ({ name: name2, from, to, node }) => {
-        const range = { start: from, end: listNodes.has(name2) ? endOfWords(node) : to };
+        const range = { start: from, end: listNodes.has(name2) ? endOfWords2(node) : to };
         if (name2 === "Blockquote") {
           quotes.push({ ...range, holder: openItems.at(-1), blocks: blocksIn(node) });
         } else if (name2 === "ListItem") {
@@ -6477,7 +6585,7 @@ var MarkdownActions = (() => {
         } else if (name2 === "QuoteMark") {
           const lineStart = startOfLine(text, from);
           quoteMarks.set(lineStart, [...quoteMarks.get(lineStart) ?? [], from]);
-        } else if (!isPartOfContainer(name2) && containers.has(node.parent?.name ?? "")) {
+        } else if (!isPartOfContainer(name2) && containers2.has(node.parent?.name ?? "")) {
           leaves.push(range);
           if (name2 === "FencedCode" || name2 === "CodeBlock") {
             codeBlocks.push(range);
@@ -6528,7 +6636,7 @@ var MarkdownActions = (() => {
     return range;
   }
   function quotedLine(text, blocks, range, isCaret) {
-    const isEmptyLine = isCaret && blank.test(text.slice(range.start, range.end));
+    const isEmptyLine = isCaret && blank2.test(text.slice(range.start, range.end));
     const holder = blocks.items.filter((item) => isAround(text, item, range)).at(-1);
     const column = holder === void 0 ? 0 : wordsColumn(text, blocks, holder);
     const siblings = blocks.quotes.filter(
@@ -6546,7 +6654,7 @@ var MarkdownActions = (() => {
       const indent = spacesIn2(words);
       const rest = words.slice(indent.length);
       const spaces = indent.slice(column);
-      const isBlank = blank.test(rest) && spaces === "" && !isCaret;
+      const isBlank = blank2.test(rest) && spaces === "" && !isCaret;
       const head = `${pad}>${isBlank ? "" : " "}${spaces}`;
       const read2 = isEmptyLine ? `${head}words` : head + rest;
       return { written: head + rest, read: read2, head: head.length, oldHead: indent.length };
@@ -6593,7 +6701,7 @@ var MarkdownActions = (() => {
       const indent = spacesIn2(after);
       const rest = after.slice(indent.length);
       const spaces = spacesAfter(mark, line).slice(extraSpaces.get(line.start) ?? 0);
-      const isEmpty = blank.test(rest);
+      const isEmpty = blank2.test(rest);
       const lacksSpace = outerMark !== void 0 && text[outerMark + 1] !== " " && !isEmpty;
       const before = text.slice(line.start, outerEnd) + (lacksSpace ? " " : "") + (between.trim() === "" ? " ".repeat(column) : between);
       const kept = isEmpty && (indent === "" || before.trim() === "") ? before.trimEnd() : before;
@@ -6606,20 +6714,20 @@ var MarkdownActions = (() => {
   function outermost(blocks) {
     let end = -1;
     return blocks.filter((block) => {
-      const isOutermost = block.start > end;
+      const isOutermost2 = block.start > end;
       end = Math.max(end, block.end);
-      return isOutermost;
+      return isOutermost2;
     });
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);
     const depth = blocks.quotes.filter((quote) => contains(quote, item)).length;
-    const line = { start: lineStart, end: endOfLine3(text, item.start) };
+    const line = { start: lineStart, end: endOfLine(text, item.start) };
     const outerEnd = afterMark(text, lineStart, marksIn(blocks, line)[depth - 1]);
     const markerColumn = item.markerEnd - lineStart;
     const words = text.slice(item.markerEnd, line.end);
     const gap = spacesIn2(words).length;
-    const isOneSpace = blank.test(words) || gap > widestGap2;
+    const isOneSpace = blank2.test(words) || gap > widestGap2;
     return markerColumn + (isOneSpace ? 1 : gap) - (outerEnd - lineStart);
   }
   function afterMark(text, lineStart, mark) {
@@ -6676,7 +6784,7 @@ var MarkdownActions = (() => {
     const apart = new Set(alreadyApart);
     for (let pass = 1; ; pass += 1) {
       const result = joinedText(lines, apart, lineChange, "read");
-      const newBlocks = blocksOf2(result.text);
+      const newBlocks = blocksOf3(result.text);
       const blocksAfter = blocksAcross(result.starts, newBlocks.paragraphs);
       const heldAfter = heldAcross(result.starts, newBlocks);
       const isMore = (after, before, index) => (after[index] ?? 0) > (before[index] ?? 0);
@@ -6782,7 +6890,7 @@ var MarkdownActions = (() => {
     return spacesBefore2.exec(line)?.[0] ?? "";
   }
   function wholeLines(text, { start, end }) {
-    return { start: startOfLine(text, start), end: endOfLine3(text, end) };
+    return { start: startOfLine(text, start), end: endOfLine(text, end) };
   }
   function withLineInItem(text, blocks, line) {
     const words = text.slice(line.start, line.end);
@@ -6790,7 +6898,7 @@ var MarkdownActions = (() => {
     const wordsEnd = endOfWordsAbove(text, line.start);
     const isRightBelow = text.slice(wordsEnd, line.start).split("\n").length === 2;
     const reaches = (item) => wordsEnd <= item.end && item.end < line.start && (isRightBelow || item.end > item.markerEnd) && !blocks.quotes.some((quote) => contains(quote, item)) && wordsColumn(text, blocks, item) <= indent;
-    const holder = blank.test(words) ? blocks.items.filter(reaches).at(-1) : void 0;
+    const holder = blank2.test(words) ? blocks.items.filter(reaches).at(-1) : void 0;
     if (holder === void 0) {
       return blocks;
     }
@@ -6814,14 +6922,10 @@ var MarkdownActions = (() => {
     return end;
   }
   function isAround(text, block, lines) {
-    return block.start < lines.start && lines.end <= endOfLine3(text, block.end);
+    return block.start < lines.start && lines.end <= endOfLine(text, block.end);
   }
   function touches(block, lines) {
     return block.start <= lines.end && lines.start <= block.end;
-  }
-  function endOfLine3(text, position) {
-    const end = text.indexOf("\n", position);
-    return end < 0 ? text.length : end;
   }
 
   // src/press.ts
@@ -6838,7 +6942,8 @@ var MarkdownActions = (() => {
     "bulletedList",
     "numberedList",
     "blockquote",
-    "inlineCode"
+    "inlineCode",
+    "divider"
   ];
   var actions = {
     bold: (selection) => wrap(selection, "**"),
@@ -6853,7 +6958,8 @@ var MarkdownActions = (() => {
     bulletedList: (selection) => prefixLines(selection, () => "- "),
     numberedList: (selection) => prefixLines(selection, (position) => `${position}. `),
     blockquote: toggleQuote,
-    inlineCode: toggleInlineCode
+    inlineCode: toggleInlineCode,
+    divider: toggleDivider
   };
   function press(button, { text, start, end }) {
     const action = actions[button];

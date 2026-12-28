@@ -31,6 +31,11 @@ export function startOfLine(text: string, position: number): number {
   return position === 0 ? 0 : text.lastIndexOf('\n', position - 1) + 1;
 }
 
+export function endOfLine(text: string, position: number): number {
+  const end = text.indexOf('\n', position);
+  return end < 0 ? text.length : end;
+}
+
 /** The lines without their markers, leaving out dividers, code blocks and the underlines of headings. */
 export function wordLines(text: string): readonly Range[] {
   const { untouchable } = marksOf(text);

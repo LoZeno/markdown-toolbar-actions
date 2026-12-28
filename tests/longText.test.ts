@@ -279,6 +279,16 @@ describe('quote on thousands of quoted lines', () => {
   });
 });
 
+describe('divider on a text with thousands of dividers', () => {
+  it('takes them all away', { timeout: 30_000 }, () => {
+    const text = 'Zed\n\n---\n\n'.repeat(10_000);
+
+    const result = press('divider', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('Zed\n\n'.repeat(10_000));
+  });
+});
+
 describe('quote on more blocks than a function takes arguments', () => {
   it('quotes them all', { timeout: 20_000 }, () => {
     const text = '- a\n'.repeat(65_000);
