@@ -6467,7 +6467,9 @@ var MarkdownActions = (() => {
   // src/markedLine.ts
   var quoteMarker = /^[^\S\r\n]*> ?/;
   var spacesBefore = /^[^\S\r\n]*/;
-  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
+  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
+  var endsInListMarker = /[-*+.)] $/;
+  var boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]|(?=\r?$))/;
   var taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
   var boxBeforeWords = /^\[[ xX]\](?:[ \t]|(?=\r?$))/;
   var widestGap = 4;
@@ -6480,7 +6482,9 @@ var MarkdownActions = (() => {
     }
     const indent = spacesBefore.exec(rest)?.[0] ?? "";
     const marked = rest.slice(indent.length);
-    const markers3 = markersOfLine.exec(marked)?.[0] ?? "";
+    const listed = markersOfLine.exec(marked)?.[0] ?? "";
+    const box2 = endsInListMarker.test(listed) ? boxAfterMarker.exec(marked.slice(listed.length)) : null;
+    const markers3 = listed + (box2?.[0] ?? "");
     return { start, end, quotes, indent, markers: markers3, words: marked.slice(markers3.length) };
   }
   function withBoxAsMarker(line) {

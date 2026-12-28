@@ -3,12 +3,13 @@ import type { Range } from './markdownTree.js';
 const quoteMarker = /^[^\S\r\n]*> ?/;
 const spacesBefore = /^[^\S\r\n]*/;
 
-/**
- * The list and heading markers at the start of a line, with the box of a task such as `- [ ] ` as a part of its marker. A
- * number after another marker is text.
- */
-const markersOfLine =
-  /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
+/** The list and heading markers at the start of a line; a number after another marker is text. */
+const markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
+
+const endsInListMarker = /[-*+.)] $/;
+
+/** The box of a task, which counts as a part of the list marker before it. */
+const boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]|(?=\r?$))/;
 
 /** A list marker with the box of a task after it. */
 const taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
@@ -35,7 +36,11 @@ export function markedLine(text: string, { start, end }: Range): MarkedLine {
   }
   const indent = spacesBefore.exec(rest)?.[0] ?? '';
   const marked = rest.slice(indent.length);
-  const markers = markersOfLine.exec(marked)?.[0] ?? '';
+  const listed = markersOfLine.exec(marked)?.[0] ?? '';
+  const box = endsInListMarker.test(listed)
+    ? boxAfterMarker.exec(marked.slice(listed.length))
+    : null;
+  const markers = listed + (box?.[0] ?? '');
   return { start, end, quotes, indent, markers, words: marked.slice(markers.length) };
 }
 
