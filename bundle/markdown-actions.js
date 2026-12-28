@@ -6578,8 +6578,8 @@ var MarkdownActions = (() => {
     const startOfWords = wordsFinder(text);
     const from = start + (/^[ \t\r\n]*/.exec(text.slice(start, end))?.[0].length ?? 0);
     const afterMarkers = Math.max(from, startOfWords(startOfLine(text, from)));
-    const notBlank = /[^\S \t\n]\s*$/.exec(text.slice(from, afterMarkers));
-    const wordsStart = notBlank === null ? afterMarkers : from + notBlank.index;
+    const notBlank = text.slice(from, afterMarkers).search(/[^\S \t\n]/);
+    const wordsStart = notBlank < 0 ? afterMarkers : from + notBlank;
     const closing = marksOf(text).others.find(
       (one) => one.name === "HeaderMark" && one.start < end && end <= one.end
     );

@@ -174,8 +174,8 @@ function wordsSelected({ text, start, end }: TextSelection): Range {
   const from = start + (/^[ \t\r\n]*/.exec(text.slice(start, end))?.[0].length ?? 0);
   const afterMarkers = Math.max(from, startOfWords(startOfLine(text, from)));
   // Spaces such as the no-break one are words, and a carriage return belongs to the end of its line.
-  const notBlank = /[^\S \t\n]\s*$/.exec(text.slice(from, afterMarkers));
-  const wordsStart = notBlank === null ? afterMarkers : from + notBlank.index;
+  const notBlank = text.slice(from, afterMarkers).search(/[^\S \t\n]/);
+  const wordsStart = notBlank < 0 ? afterMarkers : from + notBlank;
   const closing = marksOf(text).others.find(
     (one) => one.name === 'HeaderMark' && one.start < end && end <= one.end,
   );
