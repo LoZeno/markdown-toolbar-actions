@@ -21,17 +21,14 @@ const widestIndent = 3;
  * selected ones, dividers and code blocks get no prefix. What a list item holds stays in it when its marker becomes
  * wider or narrower. Selected lines stay selected; a caret stays where it was in its words, so typing goes on.
  */
-export function prefixLines(
-  selection: TextSelection,
-  prefix: (position: number) => string,
-): TextSelection {
+export function prefixLines(selection: TextSelection, prefix: Prefix): TextSelection {
   const { text, start, end } = selection;
   const firstLine = startOfLine(text, start);
   const endsAfterLine = end > start && text[end - 1] === '\n';
   const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
   const isOneLine = !text.slice(firstLine, lastLineEnd).includes('\n');
   // A heading always takes the place of the item, so it leaves nothing to put back for the lines the item held.
-  const isHeading = prefix(1).startsWith('#');
+  const isHeading = prefix(1, '').startsWith('#');
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
     .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
@@ -41,7 +38,7 @@ export function prefixLines(
   if (lines.length === 0) {
     return selection;
   }
-  const kind = markerKind(prefix(1));
+  const kind = markerKind(prefix(1, ''));
   const change: Change = {
     selected: { start: firstLine, end: lastLineEnd },
     lines: new Map(lines.map((line) => [line.start, line])),
@@ -89,6 +86,9 @@ function startsParagraph(text: string, line: MarkedLine): boolean {
   return false;
 }
 
+/** The marker for a line, from its position in its list and the markers it has. */
+type Prefix = (position: number, markers: string) => string;
+
 interface Change {
   /** From the start of the first selected line to the end of the last one. */
   readonly selected: Range;
@@ -96,7 +96,7 @@ interface Change {
   readonly lines: ReadonlyMap<number, MarkedLine>;
   readonly kind: string;
   /** Null when the press takes the markers away. */
-  readonly prefix: ((position: number) => string) | null;
+  readonly prefix: Prefix | null;
 }
 
 /** A line before and after the change, with how much of it stands before its words. */
@@ -192,10 +192,10 @@ function prefixedLine(
     return writtenLine(indentedTo(line, depth, Math.min(column, widest)), kept);
   }
   if (kind.startsWith('#')) {
-    return headingLine(moved, holder, prefix(1) + kept);
+    return headingLine(moved, holder, prefix(1, line.markers) + kept);
   }
   holder.items += 1;
-  const marker = prefix(holder.items);
+  const marker = prefix(holder.items, line.markers);
   const movedColumn = column + holder.newColumn - holder.column;
   const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent);
   const width = markerWidth(marker, line.words);

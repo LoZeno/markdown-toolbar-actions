@@ -3,8 +3,15 @@ import type { Range } from './markdownTree.js';
 const quoteMarker = /^[^\S\r\n]*> ?/;
 const spacesBefore = /^[^\S\r\n]*/;
 
-/** The list and heading markers at the start of a line; a number after another marker is text. */
-const markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
+/**
+ * The list and heading markers at the start of a line, with the box of a task such as `- [ ] ` as a part of its marker. A
+ * number after another marker is text.
+ */
+const markersOfLine =
+  /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
+
+/** A list marker with the box of a task after it. */
+const taskMarker = /^(\S+ {1,4})\[([ xX])\](?:[ \t]|$)/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
@@ -30,19 +37,37 @@ export function markedLine(text: string, { start, end }: Range): MarkedLine {
   return { start, end, quotes, indent, markers, words: marked.slice(markers.length) };
 }
 
-/** The same text for every bullet and for every number, so `* ` counts as the `- ` of the bulleted list button. */
+/** The marker of a task, with the box as it is in the markers of a line that is a task already. */
+export function taskMarkerOf(markers: string): string {
+  return `- [${taskMarker.exec(markers)?.[2] ?? ' '}] `;
+}
+
+/**
+ * The same text for every bullet and for every number, so `* ` counts as the `- ` of the bulleted list button, and for
+ * every task.
+ */
 export function markerKind(markers: string): string {
+  if (taskMarker.test(markers)) {
+    return taskMarkerOf('');
+  }
   return firstMarker(markers)
     .replace(/^\d+[.)]/, '1.')
     .replace(/^[*+]/, '-');
 }
 
 export function firstMarker(markers: string): string {
-  return markers.slice(0, markers.indexOf(' ') + 1);
+  return taskMarker.exec(markers)?.[0] ?? markers.slice(0, markers.indexOf(' ') + 1);
 }
 
-/** The width of a list marker with the spaces after it, which is how far the lines it holds are indented. */
+/**
+ * The width of a list marker with the spaces after it, which is how far the lines it holds are indented. The box of a
+ * task counts as words.
+ */
 export function markerWidth(marker: string, words: string): number {
+  const beforeBox = taskMarker.exec(marker)?.[1];
+  if (beforeBox !== undefined) {
+    return beforeBox.length;
+  }
   const more = words.length - words.replace(/^ +/, '').length;
   return marker.length + (more < widestGap ? more : 0);
 }

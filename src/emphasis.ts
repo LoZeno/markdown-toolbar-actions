@@ -196,9 +196,17 @@ function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
 function wrapCaretIn(selection: TextSelection, marker: Marker): TextSelection {
   const character = characterOf(marker);
   const text = withMarksAfterSpaces(selection.text, selection.end, character);
-  const { atoms, untouchable, addresses } = marksOf(text, character);
+  const { atoms, untouchable, addresses, others } = marksOf(text, character);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
-  const caret = atom?.end ?? selection.end;
+  const box = others.find(
+    ({ name, start, end }) =>
+      name === 'TaskMarker' && start <= selection.end && selection.end <= end,
+  );
+  // Without a space after it the box is no longer one when anything is typed there.
+  if (box !== undefined && !/[ \t]/.test(text.charAt(box.end))) {
+    return selection;
+  }
+  const caret = atom?.end ?? (box === undefined ? selection.end : box.end + 1);
   const isUntouchable = [...untouchable, ...addresses].some(
     (block) => block.start <= caret && caret <= block.end && !isEmptyPair(text, block, caret),
   );

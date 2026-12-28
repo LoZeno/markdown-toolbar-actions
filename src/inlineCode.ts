@@ -56,7 +56,7 @@ const mostCharacters = 1_000_000;
 
 const phraseMarks = /^(?:EmphasisMark|StrikethroughMark)$/;
 const atomNames = new Set(['Autolink', 'Entity', 'Escape']);
-const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark']);
+const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark', 'TaskMarker']);
 const blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
 /** Lists, quotes and the like, with their marks, but not the lines with addresses, which belong to links. */
 const aroundWords =

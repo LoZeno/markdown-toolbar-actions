@@ -2,6 +2,7 @@ import {
   parser as markdownParser,
   type DelimiterType,
   type InlineContext,
+  type LeafBlockParser,
   type Line,
   type MarkdownParser,
 } from '@lezer/markdown';
@@ -59,6 +60,10 @@ interface BlockContinuations {
 /** Markdown counts more spaces than these before a marker as code, or as words of the paragraph above. */
 const widestIndent = 3;
 
+const box = /^\[[ xX]\](?=[ \t\r]|$)/;
+
+const markerBeforeWords = /(?:^|[ \t>])(?:\d{1,9}[.)]|[-*+])$/;
+
 const emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
 
 function endsAt(text: string, endsParagraph: EndsParagraph): boolean {
@@ -105,6 +110,23 @@ function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
     skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem },
   });
 }
+
+/** Reads the paragraph of a task, whose box is no words and no link. */
+const taskParser: LeafBlockParser = {
+  nextLine: () => false,
+  finish(context, leaf) {
+    const { start, content } = leaf;
+    const wordsStart = '[ ]'.length;
+    context.addLeafElement(
+      leaf,
+      context.elt('Paragraph', start, start + content.length, [
+        context.elt('TaskMarker', start, start + wordsStart),
+        ...context.parser.parseInline(content.slice(wordsStart), start + wordsStart),
+      ]),
+    );
+    return true;
+  },
+};
 
 function isAfterEscapedBacktick(context: InlineContext, position: number): boolean {
   if (context.char(position - 1) !== backtick) {
@@ -168,7 +190,7 @@ export const contentParser = withBlockContinuations(
   withParagraphEnds(
     markdownParser.configure({
       remove: ['HTMLBlock'],
-      defineNodes: ['Strikethrough', 'StrikethroughMark'],
+      defineNodes: ['Strikethrough', 'StrikethroughMark', 'TaskMarker'],
       parseBlock: [
         {
           // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
@@ -176,6 +198,19 @@ export const contentParser = withBlockContinuations(
           name: 'ItemBelowContainer',
           endLeaf: (context, line) =>
             itemMarker.test(line.text.slice(line.pos)) && (line as HeldLine).depth < context.depth,
+        },
+        {
+          // The parser's own extension also finds a box in the later paragraphs of an item, which GitHub reads as text.
+          name: 'Task',
+          after: 'SetextHeading',
+          leaf(context, leaf) {
+            const { input, lineStart } = context as unknown as ReadingContext;
+            const isTask =
+              box.test(leaf.content) &&
+              context.parentType().name === 'ListItem' &&
+              markerBeforeWords.test(input.read(lineStart, leaf.start).trimEnd());
+            return isTask ? taskParser : null;
+          },
         },
       ],
       parseInline: [

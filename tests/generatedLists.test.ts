@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { press, type TextSelection } from '../src/index.js';
 import { marksOf } from '../src/markdownTree.js';
 
-type List = 'bulletedList' | 'numberedList';
+const listButtons = ['bulletedList', 'numberedList', 'taskList'] as const;
 
-const otherList = { bulletedList: 'numberedList', numberedList: 'bulletedList' } as const;
+type List = (typeof listButtons)[number];
 
 /** Every shape of a list of a few items: how deep each is, no more than one deeper than the one before it. */
 function shapes(length: number): readonly (readonly number[])[] {
@@ -30,18 +30,19 @@ function listOf(shape: readonly number[], { list, more, quote, lineEnd }: Style)
   const lines = shape.flatMap((depth, index) => {
     counts.length = Math.min(counts.length, depth + 1);
     counts[depth] = (counts[depth] ?? 0) + 1;
-    const marker = list === 'bulletedList' ? '- ' : `${counts[depth]}. `;
+    const marker = list === 'numberedList' ? `${counts[depth]}. ` : '- ';
     const indent = ' '.repeat(depth * marker.length);
     const held = ' '.repeat((depth + 1) * marker.length);
+    const box = list === 'taskList' ? '[ ] ' : '';
     return [
-      `${indent}${marker}item${index}`,
+      `${indent}${marker}${box}item${index}`,
       ...more.map((line) => (line === '' ? '' : held + line)),
     ];
   });
   return lines.map((line) => quote + line).join(lineEnd);
 }
 
-const styles: readonly Style[] = (['bulletedList', 'numberedList'] as const).flatMap((list) =>
+const styles: readonly Style[] = listButtons.flatMap((list) =>
   [[], ['wrapped'], ['```', 'x', '```'], ['', 'more', '']].flatMap((more) =>
     ['', '> '].flatMap((quote) =>
       ['\n', '\r\n'].map((lineEnd) => ({ list, more, quote, lineEnd })),
@@ -66,6 +67,8 @@ function depths(text: string): string {
   return found.join(', ');
 }
 
+const otherLists = (list: List) => listButtons.filter((button) => button !== list);
+
 const all = (text: string): TextSelection => ({ text, start: 0, end: text.length });
 
 describe('list buttons on every short nested list', () => {
@@ -79,25 +82,29 @@ describe('list buttons on every short nested list', () => {
     expect(lost).toEqual([]);
   });
 
-  it('keep every item and its code in place when the whole list becomes the other kind', () => {
+  it('keep every item and its code in place when the whole list becomes another kind', () => {
     // A selected second line of an item becomes an item too.
     const withoutWords = lists.filter(
       ({ style }) => !style.more.includes('wrapped') && !style.more.includes('more'),
     );
 
-    const moved = withoutWords.filter(
-      ({ style, text }) => depths(press(otherList[style.list], all(text)).text) !== depths(text),
+    const moved = withoutWords.flatMap(({ style, text }) =>
+      otherLists(style.list)
+        .filter((button) => depths(press(button, all(text)).text) !== depths(text))
+        .map((button) => ({ button, text })),
     );
 
     expect(moved).toEqual([]);
   });
 
-  it('keep every item and its code in place when one item becomes the other kind', () => {
+  it('keep every item and its code in place when one item becomes another kind', () => {
     const changes = lists.flatMap(({ style, text }) =>
-      [...text.matchAll(/item/g)].map(({ index }) => ({
-        text,
-        changed: press(otherList[style.list], { text, start: index, end: index }).text,
-      })),
+      [...text.matchAll(/item/g)].flatMap(({ index }) =>
+        otherLists(style.list).map((button) => ({
+          text,
+          changed: press(button, { text, start: index, end: index }).text,
+        })),
+      ),
     );
 
     const moved = changes.filter(({ text, changed }) => depths(changed) !== depths(text));
@@ -129,7 +136,7 @@ describe('list buttons on every short nested list', () => {
   );
 
   it('keep the caret before the same words', () => {
-    const buttons = ['bulletedList', 'numberedList', 'heading'] as const;
+    const buttons = [...listButtons, 'heading'] as const;
     const presses = lists.flatMap(({ text }) =>
       [...text.matchAll(/item\d/g)].flatMap(({ 0: word, index }) =>
         buttons.map((button) => ({ word, button, text, start: index, end: index })),

@@ -1,7 +1,7 @@
 # markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
-Quote, Inline code, Divider, Link, Image and Strikethrough. Give it a text, its selection and a button; it gives back
+Quote, Inline code, Divider, Link, Image, Strikethrough and Task list. Give it a text, its selection and a button; it gives back
 the new text and the selection to show. It knows nothing about browsers, React or any other user interface, so any text
 box can use it.
 
@@ -26,7 +26,7 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 ```
 
 `buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`, `numberedList`,
-`blockquote`, `inlineCode`, `divider`, `link`, `image` and `strikethrough`. `heading` does the same as `heading2`. A
+`blockquote`, `inlineCode`, `divider`, `link`, `image`, `strikethrough` and `taskList`. `heading` does the same as `heading2`. A
 selection may be given backwards or past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each, but not the phrases
@@ -114,6 +114,13 @@ wiring.
 - `strikethrough` puts `~~` on both sides of the words, by the same rules as Bold. Only two tildes are a mark: one, or
   three and more, are text. GitHub also takes one tilde on each side, as in `~words~`, which the library leaves alone.
   The host's own Markdown renderer has to know strikethrough, which is no part of CommonMark.
+- `taskList` makes a task with an empty box, `- [ ] `, of each selected line, also of one with another list marker or a
+  heading marker. The box counts as a part of the list marker: when every selected line is a task, the press takes the
+  marker away with its box, done or not, and Bulleted list, Numbered list and Heading replace both. When only some of the
+  lines are tasks, those keep their boxes, done ones too. A box is `[ ]`, `[x]` or `[X]` right after a list marker, with a
+  space or the end of the line behind it. The other buttons mark the words after the box, and at a caret in the box they
+  go after it; one without a space behind it they leave alone. The host's own Markdown renderer has to know task lists,
+  which are no part of CommonMark.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the
@@ -139,6 +146,7 @@ wiring.
 - Pressed twice, every button gives the original text back, except that:
   - marks of the same kind inside the selected words go: Italic twice on `Zed *pays*` gives `Zed pays`;
   - a list line can come back with fewer spaces before it;
+  - Task list twice on tasks brings every box back empty, so it no longer tells which ones were done;
   - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was
     on, and does not bring the selection back. When the first press takes dividers away, the second writes one `---` on
     the blank line of the caret, or below the block that the selection then ends in. So another style, more than one
@@ -257,6 +265,10 @@ so a second press may not give the original text back.
   Italic do nothing at that caret, as Markdown reads no closing tildes between an asterisk and a letter. Strikethrough
   does nothing at a caret on an empty line, or right before a line's first word, when its tildes would pair with others
   further up or down, as above a code block between lines of `~~~~`.
+- Words that start with `[ ] ` or `[x] ` become a task when Bulleted list or Numbered list puts a marker before them, and
+  a second press on the first of those leaves `- ` and takes the box away.
+- A box without words, as in `- [ ]`, is a task for the library, but GitHub shows it as text until something is typed
+  behind it. A box alone on the line below its list marker is text for the library, though GitHub shows a task.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The
   same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a

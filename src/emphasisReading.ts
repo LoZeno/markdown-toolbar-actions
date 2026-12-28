@@ -23,6 +23,7 @@ const hiddenNodes = new Set([
   'LinkLabel',
   'HTMLBlock',
   'ListMark',
+  'TaskMarker',
 ]);
 const letterOrDigit = /[\p{L}\p{N}]/u;
 const stylesByName: Readonly<Record<string, Style>> = {
@@ -85,7 +86,7 @@ export function readEmphasis(text: string): readonly EmphasisReading[] {
   });
 }
 
-/** The letters and digits a reader sees, outside code blocks, addresses and list numbers, with their styles. */
+/** The letters and digits a reader sees, outside code blocks, addresses, list numbers and boxes of tasks, with their styles. */
 export function lettersIn(text: string): readonly (StyledLetter & { readonly position: number })[] {
   const reading = read(text);
   const letters: (StyledLetter & { readonly position: number })[] = [];

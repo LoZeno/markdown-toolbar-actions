@@ -4227,6 +4227,8 @@ var MarkdownActions = (() => {
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
   var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
   var widestIndent = 3;
+  var box = /^\[[ xX]\](?=[ \t\r]|$)/;
+  var markerBeforeWords = /(?:^|[ \t>])(?:\d{1,9}[.)]|[-*+])$/;
   var emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
   function endsAt(text, endsParagraph) {
     const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from) => from };
@@ -4256,6 +4258,21 @@ var MarkdownActions = (() => {
       skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem }
     });
   }
+  var taskParser = {
+    nextLine: () => false,
+    finish(context, leaf) {
+      const { start, content: content2 } = leaf;
+      const wordsStart = "[ ]".length;
+      context.addLeafElement(
+        leaf,
+        context.elt("Paragraph", start, start + content2.length, [
+          context.elt("TaskMarker", start, start + wordsStart),
+          ...context.parser.parseInline(content2.slice(wordsStart), start + wordsStart)
+        ])
+      );
+      return true;
+    }
+  };
   function isAfterEscapedBacktick(context, position) {
     if (context.char(position - 1) !== backtick) {
       return false;
@@ -4305,13 +4322,23 @@ var MarkdownActions = (() => {
     withParagraphEnds(
       parser.configure({
         remove: ["HTMLBlock"],
-        defineNodes: ["Strikethrough", "StrikethroughMark"],
+        defineNodes: ["Strikethrough", "StrikethroughMark", "TaskMarker"],
         parseBlock: [
           {
             // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
             // the paragraph of a quote or of a list item that the line is not in, which the parser misses.
             name: "ItemBelowContainer",
             endLeaf: (context, line) => itemMarker.test(line.text.slice(line.pos)) && line.depth < context.depth
+          },
+          {
+            // The parser's own extension also finds a box in the later paragraphs of an item, which GitHub reads as text.
+            name: "Task",
+            after: "SetextHeading",
+            leaf(context, leaf) {
+              const { input, lineStart } = context;
+              const isTask = box.test(leaf.content) && context.parentType().name === "ListItem" && markerBeforeWords.test(input.read(lineStart, leaf.start).trimEnd());
+              return isTask ? taskParser : null;
+            }
           }
         ],
         parseInline: [
@@ -4679,7 +4706,7 @@ var MarkdownActions = (() => {
   }
 
   // src/lines.ts
-  var markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
+  var markerNames = /^(?:ListMark|QuoteMark|HeaderMark|TaskMarker)$/;
   function wordsFinder(text) {
     const ends = new Map(
       marksOf(text).others.filter(({ name: name2 }) => markerNames.test(name2)).map(({ start, end }) => [start, end])
@@ -5452,9 +5479,15 @@ var MarkdownActions = (() => {
   function wrapCaretIn(selection, marker) {
     const character = characterOf(marker);
     const text = withMarksAfterSpaces(selection.text, selection.end, character);
-    const { atoms, untouchable, addresses } = marksOf(text, character);
+    const { atoms, untouchable, addresses, others } = marksOf(text, character);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
-    const caret = atom?.end ?? selection.end;
+    const box2 = others.find(
+      ({ name: name2, start, end }) => name2 === "TaskMarker" && start <= selection.end && selection.end <= end
+    );
+    if (box2 !== void 0 && !/[ \t]/.test(text.charAt(box2.end))) {
+      return selection;
+    }
+    const caret = atom?.end ?? (box2 === void 0 ? selection.end : box2.end + 1);
     const isUntouchable = [...untouchable, ...addresses].some(
       (block) => block.start <= caret && caret <= block.end && !isEmptyPair(text, block, caret)
     );
@@ -5929,7 +5962,7 @@ var MarkdownActions = (() => {
   var mostCharacters3 = 1e6;
   var phraseMarks = /^(?:EmphasisMark|StrikethroughMark)$/;
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
-  var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark"]);
+  var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark", "TaskMarker"]);
   var blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
   var aroundWords = /^(?:Document|Paragraph|\w+Heading\d|\w+List|ListItem|ListMark|Blockquote|QuoteMark|HeaderMark)$/;
   var wordless = /^(?:FencedCode|CodeBlock|HorizontalRule)$/;
@@ -6404,7 +6437,8 @@ var MarkdownActions = (() => {
   // src/markedLine.ts
   var quoteMarker = /^[^\S\r\n]*> ?/;
   var spacesBefore = /^[^\S\r\n]*/;
-  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
+  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
+  var taskMarker = /^(\S+ {1,4})\[([ xX])\](?:[ \t]|$)/;
   var widestGap = 4;
   function markedLine(text, { start, end }) {
     const quotes = [];
@@ -6418,13 +6452,23 @@ var MarkdownActions = (() => {
     const markers3 = markersOfLine.exec(marked)?.[0] ?? "";
     return { start, end, quotes, indent, markers: markers3, words: marked.slice(markers3.length) };
   }
+  function taskMarkerOf(markers3) {
+    return `- [${taskMarker.exec(markers3)?.[2] ?? " "}] `;
+  }
   function markerKind(markers3) {
+    if (taskMarker.test(markers3)) {
+      return taskMarkerOf("");
+    }
     return firstMarker(markers3).replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
   }
   function firstMarker(markers3) {
-    return markers3.slice(0, markers3.indexOf(" ") + 1);
+    return taskMarker.exec(markers3)?.[0] ?? markers3.slice(0, markers3.indexOf(" ") + 1);
   }
   function markerWidth(marker, words) {
+    const beforeBox = taskMarker.exec(marker)?.[1];
+    if (beforeBox !== void 0) {
+      return beforeBox.length;
+    }
     const more = words.length - words.replace(/^ +/, "").length;
     return marker.length + (more < widestGap ? more : 0);
   }
@@ -6465,12 +6509,12 @@ var MarkdownActions = (() => {
     const endsAfterLine = end > start && text[end - 1] === "\n";
     const lastLineEnd = endOfLine2(text, endsAfterLine ? end - 1 : end);
     const isOneLine = !text.slice(firstLine, lastLineEnd).includes("\n");
-    const isHeading = prefix(1).startsWith("#");
+    const isHeading = prefix(1, "").startsWith("#");
     const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
     if (lines.length === 0) {
       return selection;
     }
-    const kind = markerKind(prefix(1));
+    const kind = markerKind(prefix(1, ""));
     const change = {
       selected: { start: firstLine, end: lastLineEnd },
       lines: new Map(lines.map((line) => [line.start, line])),
@@ -6550,10 +6594,10 @@ var MarkdownActions = (() => {
       return writtenLine(indentedTo(line, depth, Math.min(column, widest)), kept);
     }
     if (kind.startsWith("#")) {
-      return headingLine(moved, holder, prefix(1) + kept);
+      return headingLine(moved, holder, prefix(1, line.markers) + kept);
     }
     holder.items += 1;
-    const marker = prefix(holder.items);
+    const marker = prefix(holder.items, line.markers);
     const movedColumn = column + holder.newColumn - holder.column;
     const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent2);
     const width = markerWidth(marker, line.words);
@@ -7552,7 +7596,8 @@ var MarkdownActions = (() => {
     "divider",
     "link",
     "image",
-    "strikethrough"
+    "strikethrough",
+    "taskList"
   ];
   var actions = {
     bold: (selection) => wrap(selection, "**"),
@@ -7571,7 +7616,8 @@ var MarkdownActions = (() => {
     divider: toggleDivider,
     link: toggleLink,
     image: toggleImage,
-    strikethrough: (selection) => wrap(selection, "~~")
+    strikethrough: (selection) => wrap(selection, "~~"),
+    taskList: (selection) => prefixLines(selection, (_, markers3) => taskMarkerOf(markers3))
   };
   function press(button, { text, start, end }) {
     const action = actions[button];
@@ -7602,7 +7648,8 @@ var MarkdownActions = (() => {
     "CodeBlock",
     "LinkLabel",
     "HTMLBlock",
-    "ListMark"
+    "ListMark",
+    "TaskMarker"
   ]);
   var letterOrDigit = /[\p{L}\p{N}]/u;
   var stylesByName = {
