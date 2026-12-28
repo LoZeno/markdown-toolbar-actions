@@ -11325,5 +11325,155 @@
       "start": 4,
       "end": 4
     }
+  },
+  {
+    "name": "inline code puts a caret before the line break of an empty item with Windows line endings",
+    "button": "inlineCode",
+    "text": "- \r\n- b",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "- ``\r\n- b",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret before the line break of an empty item with Windows line endings, pressed twice",
+    "button": "inlineCode",
+    "text": "- \r\n- b",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "- \r\n- b",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code puts a caret before the line break of an empty line with Windows line endings",
+    "button": "inlineCode",
+    "text": "a\r\n\r\nb",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "a\r\n``\r\nb",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code puts a caret before the line break of an empty line with Windows line endings, pressed twice",
+    "button": "inlineCode",
+    "text": "a\r\n\r\nb",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "a\r\n\r\nb",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code leaves a heading marker with a space alone",
+    "button": "inlineCode",
+    "text": "`# `",
+    "start": 0,
+    "end": 4,
+    "expected": {
+      "text": "`# `",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves a heading marker with a space alone, pressed twice",
+    "button": "inlineCode",
+    "text": "`# `",
+    "start": 0,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "`# `",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves a list marker with a space alone",
+    "button": "inlineCode",
+    "text": "`- `",
+    "start": 0,
+    "end": 4,
+    "expected": {
+      "text": "`- `",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves a list marker with a space alone, pressed twice",
+    "button": "inlineCode",
+    "text": "`- `",
+    "start": 0,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "`- `",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves two markers alone",
+    "button": "inlineCode",
+    "text": "`- #`",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "`- #`",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves two markers alone, pressed twice",
+    "button": "inlineCode",
+    "text": "`- #`",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "`- #`",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves a quote marker with a space alone in a list",
+    "button": "inlineCode",
+    "text": "- `> `",
+    "start": 2,
+    "end": 6,
+    "expected": {
+      "text": "- `> `",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code leaves a quote marker with a space alone in a list, pressed twice",
+    "button": "inlineCode",
+    "text": "- `> `",
+    "start": 2,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- `> `",
+      "start": 2,
+      "end": 6
+    }
   }
 ]

@@ -138,6 +138,17 @@ describe('inline code on generated texts', { timeout: 60_000 }, () => {
     );
   });
 
+  it('never puts anything inside a Windows line break', () => {
+    const carets = Array.from({ length: 2000 }, () =>
+      caretIn(generatedText([...words, '\r\n', '\r\n- \r\n'])),
+    );
+    const breaks = (text: string) => text.split('\r\n').length;
+
+    expect(
+      carets.filter((one) => breaks(press('inlineCode', one).text) !== breaks(one.text)).map(shown),
+    ).toEqual([]);
+  });
+
   it('changes nothing but backticks and the spaces beside them', () => {
     const selections = Array.from({ length: 2000 }, () =>
       selectionIn(generatedText(wordsWithBackticks)),

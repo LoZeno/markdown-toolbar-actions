@@ -12,11 +12,10 @@ type PressAll<T> = (lines: readonly T[]) => TextSelection | null;
 /** How many lines are few enough to be tried apart from each other. */
 const few = 8;
 
-/** After this many rounds each one leaves out twice as many lines, since blaming them one by one takes a read for each. */
-const patientRounds = 8;
-
-/** How often the text is read at most to find lines that nothing tells apart from the others. */
-const mostTries = 64;
+/** Once a press has read this many characters, it leaves lines out untried after the reads that each search has free. */
+const freeCharacters = 300_000;
+const freeRounds = 8;
+const freeTries = 64;
 
 /**
  * Presses as many of the lines as give right marks together. Each try reads the whole text, so with many lines all that
@@ -27,8 +26,10 @@ export function pressedWherePossible<T extends Range>(
   pressAll: PressAll<T>,
   failingIn: (lines: readonly T[]) => readonly T[],
 ): PressedLines<T> | null {
+  const isSpent = spending(freeRounds);
   let kept = lines;
-  for (let round = 0; kept.length > few; round += 1) {
+  let least = 0;
+  while (kept.length > few) {
     const selection = pressAll(kept);
     if (selection !== null) {
       const pressed = { lines: kept, selection };
@@ -40,7 +41,8 @@ export function pressedWherePossible<T extends Range>(
     if (worst === undefined) {
       break;
     }
-    const least = round < patientRounds ? 0 : 2 ** (round - patientRounds);
+    // Blaming the lines one by one takes a read for each, so in a long text each round leaves out twice as many.
+    least = isSpent(kept) ? Math.max(1, least * 2) : 0;
     const from = Math.max(0, Math.min(kept.indexOf(worst), kept.length - least));
     const beside = kept.slice(from, from + least);
     kept = without(kept, [...failing, ...beside]);
@@ -53,13 +55,21 @@ function without<T>(lines: readonly T[], others: readonly T[]): readonly T[] {
   return lines.filter((line) => !left.has(line));
 }
 
-/** The same press, which gives up on everything after its last try. */
-function limited<T>(pressAll: PressAll<T>): PressAll<T> {
-  let tries = 0;
+/** Counts the reads of a text up to its last line, and tells whether they are more than a press should take. */
+function spending(freeReads: number): (lines: readonly Range[]) => boolean {
+  let reads = 0;
+  let characters = 0;
   return (lines) => {
-    tries += 1;
-    return tries > mostTries ? null : pressAll(lines);
+    reads += 1;
+    characters += lines.at(-1)?.end ?? 0;
+    return reads > freeReads && characters > freeCharacters;
   };
+}
+
+/** The same press, which gives up on everything once it has read too much. */
+function limited<T extends Range>(pressAll: PressAll<T>): PressAll<T> {
+  const isSpent = spending(freeTries);
+  return (lines) => (isSpent(lines) ? null : pressAll(lines));
 }
 
 /** Adds the lines to those pressed before, halving them to find the ones that do not give right marks. */

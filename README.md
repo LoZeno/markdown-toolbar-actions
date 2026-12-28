@@ -62,7 +62,8 @@ wiring.
   the selection crosses an end of a link or of a bold or italic phrase, the words inside and outside it become code
   apart. Code that the selected words hold or touch joins them. When all the words are code, the press takes away the
   whole of that code, also when only a part of it is selected, and selects its words. The backticks stay where the text
-  outside the code would change without them, or where the words would become a divider, a code block or a list marker.
+  outside the code would change without them, or where the words would become a divider, a code block or only markers of
+  a line.
 - Code gets as many backticks as it needs: two around ``a`b``, or after a single backtick that is text, with a space
   beside a backtick at an end of the words.
 - With only a caret, Inline code puts it between two backticks. At an end of code it goes past that end, or back inside;
@@ -72,8 +73,8 @@ wiring.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
   a link's address. The same goes for Inline code right after a backslash, and at a caret where a letter would change
   what other words are, as between two loose backticks, or before backticks that an empty pair would join. With several
-  lines selected, only the lines where that happens stay as they are; where many lines affect each other, some beside them
-  can stay too, so that a long text takes no more than a few seconds.
+  lines selected, only the lines where that happens stay as they are; in a long text where many lines affect each other,
+  some beside them can stay too, so that a press takes no more than a few seconds.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word

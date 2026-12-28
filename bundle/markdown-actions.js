@@ -4705,11 +4705,14 @@ var MarkdownActions = (() => {
 
   // src/linesPressed.ts
   var few = 8;
-  var patientRounds = 8;
-  var mostTries = 64;
+  var freeCharacters = 3e5;
+  var freeRounds = 8;
+  var freeTries = 64;
   function pressedWherePossible(lines, pressAll, failingIn2) {
+    const isSpent = spending(freeRounds);
     let kept = lines;
-    for (let round = 0; kept.length > few; round += 1) {
+    let least = 0;
+    while (kept.length > few) {
       const selection = pressAll(kept);
       if (selection !== null) {
         const pressed = { lines: kept, selection };
@@ -4721,7 +4724,7 @@ var MarkdownActions = (() => {
       if (worst === void 0) {
         break;
       }
-      const least = round < patientRounds ? 0 : 2 ** (round - patientRounds);
+      least = isSpent(kept) ? Math.max(1, least * 2) : 0;
       const from = Math.max(0, Math.min(kept.indexOf(worst), kept.length - least));
       const beside = kept.slice(from, from + least);
       kept = without(kept, [...failing, ...beside]);
@@ -4732,12 +4735,18 @@ var MarkdownActions = (() => {
     const left = new Set(others);
     return lines.filter((line) => !left.has(line));
   }
-  function limited(pressAll) {
-    let tries = 0;
+  function spending(freeReads) {
+    let reads = 0;
+    let characters = 0;
     return (lines) => {
-      tries += 1;
-      return tries > mostTries ? null : pressAll(lines);
+      reads += 1;
+      characters += lines.at(-1)?.end ?? 0;
+      return reads > freeReads && characters > freeCharacters;
     };
+  }
+  function limited(pressAll) {
+    const isSpent = spending(freeTries);
+    return (lines) => isSpent(lines) ? null : pressAll(lines);
   }
   function pressedInHalves(lines, pressAll, before) {
     if (lines.length === 0) {
@@ -5635,7 +5644,7 @@ var MarkdownActions = (() => {
       start: start2 >= caret ? start2 + length : start2,
       end: end2 > caret ? end2 + length : end2
     }));
-    const isRight = codeChecker(read2.codes)(piece) && isSame2(blocksOf(outside([piece], read2.nodes)), blocksOf(movedNodes(typed, written2))) && isSame2(inlineOf(outside([piece], read2.nodes)), inlineOf(moved));
+    const isRight = pieceChecker(read2)(piece) && isSame2(blocksOf(outside([piece], read2.nodes)), blocksOf(movedNodes(typed, written2))) && isSame2(inlineOf(outside([piece], read2.nodes)), inlineOf(moved));
     const { start, end } = piece.words;
     const result = caretAt(start, written2.text.slice(0, start) + written2.text.slice(end));
     return isRight && emptyCodeAround(readingOf(result.text), start) !== null ? result : null;
@@ -5658,8 +5667,11 @@ var MarkdownActions = (() => {
     }
     const atom = marksOf(text).atoms.find(({ start, end }) => start < position && position < end);
     const lineStart = startOfLine(text, position);
-    const markers2 = lengthOfLineMarkers(text.slice(lineStart).split("\n", 1)[0] ?? "");
+    const markers2 = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? "");
     const caret = Math.max(atom?.end ?? position, lineStart + markers2);
+    if (text.startsWith("\r\n", caret - 1)) {
+      return caret - 1;
+    }
     return isInsideCharacter(text, caret) ? caret + 1 : caret;
   }
   function isInsideCharacter(text, position) {
@@ -5796,16 +5808,16 @@ var MarkdownActions = (() => {
   }
   function selectionWhenRight(reading, written2) {
     const { text, pieces } = written2;
-    const { nodes, codes } = readingOf(text);
+    const read2 = readingOf(text);
     const [first] = pieces;
     const last = pieces.at(-1);
-    const isRight = first !== void 0 && last !== void 0 && pieces.every(codeChecker(codes)) && isSame2(outside(pieces, nodes), movedNodes(reading, written2));
+    const isRight = first !== void 0 && last !== void 0 && pieces.every(pieceChecker(read2)) && isSame2(outside(pieces, read2.nodes), movedNodes(reading, written2));
     return isRight ? { text, start: first.words.start, end: last.words.end } : null;
   }
   function failingIn(reading, written2, selected) {
     const { text, pieces, sources } = written2;
     const read2 = readingOf(text);
-    const isRead = codeChecker(read2.codes);
+    const isRead = pieceChecker(read2);
     const nodesBefore = movedNodes(reading, written2);
     const nodesAfter = outside(pieces, read2.nodes);
     const before = byLine(text, nodesBefore);
@@ -5863,17 +5875,24 @@ var MarkdownActions = (() => {
   function shown({ name: name2, start, end }) {
     return [name2, start, end].join(" ");
   }
-  function codeChecker(codes) {
+  function pieceChecker({ text, codes, nodes }) {
     const read2 = new Set(codes.map(({ start, end, fence }) => [start, end, fence].join()));
-    return ({ start, end, fence }) => fence === 0 || read2.has([start, end, fence].join());
+    const marksAt = finderOfThoseOver(nodes.filter(({ name: name2 }) => lineMark.test(name2)));
+    return (piece) => {
+      const { start, end, fence } = piece;
+      if (fence > 0) {
+        return read2.has([start, end, fence].join());
+      }
+      const marks = marksAt(piece).map((mark) => overlapOf(mark, piece));
+      const marked = marks.reduce((length, mark) => length + mark.end - mark.start, 0);
+      return text.slice(start, end).replace(/\s/g, "").length > marked;
+    };
   }
   function outside(pieces, nodes) {
     const piecesAt = finderOfThoseOver(pieces);
-    return nodes.filter((node) => {
-      const piece = piecesAt(node).find((one) => contains(one, node));
-      const isAllOfPiece = piece !== void 0 && contains(node, piece);
-      return piece === void 0 || wordless.test(node.name) || isAllOfPiece && lineMark.test(node.name);
-    });
+    return nodes.filter(
+      (node) => wordless.test(node.name) || !piecesAt(node).some((piece) => contains(piece, node))
+    );
   }
   function movedNodes({ nodes }, { pieces, sources }) {
     const ends = sources.map(({ end }) => end);

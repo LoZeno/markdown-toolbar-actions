@@ -164,7 +164,7 @@ function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection |
     end: end > caret ? end + length : end,
   }));
   const isRight =
-    codeChecker(read.codes)(piece) &&
+    pieceChecker(read)(piece) &&
     isSame(blocksOf(outside([piece], read.nodes)), blocksOf(movedNodes(typed, written))) &&
     isSame(inlineOf(outside([piece], read.nodes)), inlineOf(moved));
   const { start, end } = piece.words;
@@ -196,8 +196,11 @@ function caretInWords({ text, codes }: Reading, position: number): number {
   }
   const atom = marksOf(text).atoms.find(({ start, end }) => start < position && position < end);
   const lineStart = startOfLine(text, position);
-  const markers = lengthOfLineMarkers(text.slice(lineStart).split('\n', 1)[0] ?? '');
+  const markers = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? '');
   const caret = Math.max(atom?.end ?? position, lineStart + markers);
+  if (text.startsWith('\r\n', caret - 1)) {
+    return caret - 1;
+  }
   return isInsideCharacter(text, caret) ? caret + 1 : caret;
 }
 
@@ -360,14 +363,14 @@ function unwrapped({ text }: Reading, sources: readonly Code[]): Written {
 /** The changed text with the changed words selected, or null when Markdown reads anything else in it differently. */
 function selectionWhenRight(reading: Reading, written: Written): TextSelection | null {
   const { text, pieces } = written;
-  const { nodes, codes } = readingOf(text);
+  const read = readingOf(text);
   const [first] = pieces;
   const last = pieces.at(-1);
   const isRight =
     first !== undefined &&
     last !== undefined &&
-    pieces.every(codeChecker(codes)) &&
-    isSame(outside(pieces, nodes), movedNodes(reading, written));
+    pieces.every(pieceChecker(read)) &&
+    isSame(outside(pieces, read.nodes), movedNodes(reading, written));
   return isRight ? { text, start: first.words.start, end: last.words.end } : null;
 }
 
@@ -379,7 +382,7 @@ function failingIn<T extends Range>(
 ): readonly T[] {
   const { text, pieces, sources } = written;
   const read = readingOf(text);
-  const isRead = codeChecker(read.codes);
+  const isRead = pieceChecker(read);
   const nodesBefore = movedNodes(reading, written);
   const nodesAfter = outside(pieces, read.nodes);
   const before = byLine(text, nodesBefore);
@@ -459,22 +462,27 @@ function shown({ name, start, end }: NamedRange): string {
   return [name, start, end].join(' ');
 }
 
-/** Tells whether a piece is code as planned; one without backticks can be anything. */
-function codeChecker(codes: readonly Code[]): (piece: Code) => boolean {
+/** Tells whether a piece is code as planned, or for one without backticks whether it still has words. */
+function pieceChecker({ text, codes, nodes }: Reading): (piece: Code) => boolean {
   const read = new Set(codes.map(({ start, end, fence }) => [start, end, fence].join()));
-  return ({ start, end, fence }) => fence === 0 || read.has([start, end, fence].join());
+  const marksAt = finderOfThoseOver(nodes.filter(({ name }) => lineMark.test(name)));
+  return (piece) => {
+    const { start, end, fence } = piece;
+    if (fence > 0) {
+      return read.has([start, end, fence].join());
+    }
+    const marks = marksAt(piece).map((mark) => overlapOf(mark, piece));
+    const marked = marks.reduce((length, mark) => length + mark.end - mark.start, 0);
+    return text.slice(start, end).replace(/\s/g, '').length > marked;
+  };
 }
 
-/** What Markdown reads outside some pieces, and what in them could not become code again. */
+/** What Markdown reads outside some pieces, and the blocks in them that could not become code again. */
 function outside(pieces: readonly Range[], nodes: readonly NamedRange[]): readonly NamedRange[] {
   const piecesAt = finderOfThoseOver(pieces);
-  return nodes.filter((node) => {
-    const piece = piecesAt(node).find((one) => contains(one, node));
-    const isAllOfPiece = piece !== undefined && contains(node, piece);
-    return (
-      piece === undefined || wordless.test(node.name) || (isAllOfPiece && lineMark.test(node.name))
-    );
-  });
+  return nodes.filter(
+    (node) => wordless.test(node.name) || !piecesAt(node).some((piece) => contains(piece, node)),
+  );
 }
 
 /** What Markdown read outside the pieces before the press, at the places where that stands after it. */

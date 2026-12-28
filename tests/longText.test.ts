@@ -82,7 +82,6 @@ describe('inline code on hundreds of lines that change together', () => {
     ['code that would become one list', lines(() => '`- a`'), ''],
     ['code that would become one quote', lines(() => '`> a`'), ''],
     ['code that would become code blocks', lines(() => '`` ```x ``'), ''],
-    ['code that would pair with an end of a link', lines(() => '`[x`'), '](https://x.invalid)'],
     ['links that each have an address', links, `\n\n${addresses}`],
   ])('reads the text only a few times: %s', (_, selected, rest) => {
     const parse = vi.spyOn(contentParser, 'parse');
@@ -90,7 +89,21 @@ describe('inline code on hundreds of lines that change together', () => {
 
     press('inlineCode', { text: selected + rest, start: 0, end: selected.length });
 
-    expect(parse.mock.calls.length).toBeLessThan(80);
+    expect(parse.mock.calls.length).toBeLessThan(200);
+  });
+
+  it('reads the text only a few times when thousands of lines fail one after the other', () => {
+    const selected = Array.from({ length: 1500 }, () => '`[x`').join('\n');
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', {
+      text: `${selected}](https://x.invalid)`,
+      start: 0,
+      end: selected.length,
+    });
+
+    expect(parse.mock.calls.length).toBeLessThan(400);
   });
 
   it('takes the backticks from the lines beside those that would become a list', () => {
@@ -98,6 +111,16 @@ describe('inline code on hundreds of lines that change together', () => {
 
     expect(press('inlineCode', { text, start: 0, end: text.length }).text).toBe(
       `${lines(() => 'npm')}\n${lines(() => '`- a`')}`,
+    );
+  });
+});
+
+describe('bold on a short text where many lines cannot be marked', () => {
+  it('still marks the last line', () => {
+    const text = `${'2*3\n**c ``\n'.repeat(22)}Read this`;
+
+    expect(press('bold', { text, start: 0, end: text.length }).text).toMatch(
+      /\n\*\*Read this\*\*$/,
     );
   });
 });
