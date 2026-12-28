@@ -70,13 +70,17 @@ wiring.
   it goes past that end, or back inside; elsewhere in code it takes the backticks away.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
-- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
-  a link's address. The same goes for Inline code right after a backslash, unless a caret there can move past the
-  character after it, and at a caret where a letter would change what other words are, as between two loose backticks, or
-  before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay as
-  they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a press has read ten million characters for Bold and Italic, or one
-  million for Inline code, counting each time it reads the text. A press on 100,000 characters of ordinary text takes no
-  more than a few seconds; one on very many loose or crossing marks can take over ten.
+- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part
+  of a link's address. The same goes for Inline code right after a backslash, unless a caret there can move past the
+  character after it, and at a caret where a letter would change what other words are, as between two loose backticks,
+  or before backticks that an empty pair would join. With several lines selected, only the lines where that happens stay
+  as they are; in a long text where many lines affect each other, some beside them can stay too. That starts once a
+  press has read ten million characters for Bold and Italic, or one million for Inline code, counting each time it reads
+  the text. A press on 100,000 characters of ordinary text takes no more than a few seconds; one on very many loose or
+  crossing marks can take over ten.
+- Inline code also leaves words alone that stand right beside a loose backtick, as `npm` does in ``run `npm now``, since
+  new backticks would join that one. Select the backtick with the words to make code of both. A backtick after a
+  backslash does not count.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word

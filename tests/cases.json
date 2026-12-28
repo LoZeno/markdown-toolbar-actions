@@ -12535,6 +12535,131 @@
     }
   },
   {
+    "name": "inline code leaves words right after a loose backtick alone",
+    "button": "inlineCode",
+    "text": "run `npm now",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "run `npm now",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code leaves words right after a loose backtick alone, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm now",
+    "start": 5,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm now",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code leaves words right before a loose backtick alone",
+    "button": "inlineCode",
+    "text": "run npm` now",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "run npm` now",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code leaves words right before a loose backtick alone, pressed twice",
+    "button": "inlineCode",
+    "text": "run npm` now",
+    "start": 4,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "run npm` now",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code leaves a caret right after a loose backtick alone",
+    "button": "inlineCode",
+    "text": "run `npm now",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "run `npm now",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves a caret right after a loose backtick alone, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm now",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm now",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code marks words together with the loose backtick before them",
+    "button": "inlineCode",
+    "text": "run `npm now",
+    "start": 4,
+    "end": 8,
+    "expected": {
+      "text": "run `` `npm `` now",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code marks words together with the loose backtick before them, pressed twice",
+    "button": "inlineCode",
+    "text": "run `npm now",
+    "start": 4,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm now",
+      "start": 4,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code marks words together with the loose backtick after them",
+    "button": "inlineCode",
+    "text": "run npm` now",
+    "start": 4,
+    "end": 8,
+    "expected": {
+      "text": "run `` npm` `` now",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
+    "name": "inline code marks words together with the loose backtick after them, pressed twice",
+    "button": "inlineCode",
+    "text": "run npm` now",
+    "start": 4,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "run npm` now",
+      "start": 4,
+      "end": 8
+    }
+  },
+  {
     "name": "inline code reads no code after an escaped backslash and two backticks",
     "button": "inlineCode",
     "text": "\\\\``npm` now",
