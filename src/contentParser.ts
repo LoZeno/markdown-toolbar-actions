@@ -55,7 +55,7 @@ interface BlockContinuations {
 /** Markdown counts more spaces than these before a marker as code, or as words of the paragraph above. */
 const widestIndent = 3;
 
-const emptyItem = /^(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
+const emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
 
 function endsAt(text: string, endsParagraph: EndsParagraph): boolean {
   const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from: number) => from };

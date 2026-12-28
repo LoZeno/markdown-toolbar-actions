@@ -31,6 +31,20 @@ export function startOfLine(text: string, position: number): number {
   return position === 0 ? 0 : text.lastIndexOf('\n', position - 1) + 1;
 }
 
+export function endOfLine(text: string, position: number): number {
+  const end = text.indexOf('\n', position);
+  return end < 0 ? text.length : end;
+}
+
+/** Where the words before a position end; other spaces, such as the full-width one, are words to Markdown. */
+export function endOfWordsAbove(text: string, position: number): number {
+  let end = position;
+  while (end > 0 && ' \t\r\n'.includes(text.charAt(end - 1))) {
+    end -= 1;
+  }
+  return end;
+}
+
 /** The lines without their markers, leaving out dividers, code blocks and the underlines of headings. */
 export function wordLines(text: string): readonly Range[] {
   const { untouchable } = marksOf(text);
