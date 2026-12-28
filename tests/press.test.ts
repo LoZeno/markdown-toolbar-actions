@@ -50,6 +50,7 @@ describe('press', () => {
       'blockquote',
       'inlineCode',
       'divider',
+      'link',
     ]);
   });
 });

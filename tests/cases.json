@@ -14483,5 +14483,2005 @@
       "start": 20,
       "end": 20
     }
+  },
+  {
+    "name": "link takes the selected address and selects the words to type",
+    "button": "link",
+    "text": "See https://x.invalid now",
+    "start": 4,
+    "end": 21,
+    "expected": {
+      "text": "See [text](https://x.invalid) now",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link takes the selected address and selects the words to type, pressed twice",
+    "button": "link",
+    "text": "See https://x.invalid now",
+    "start": 4,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "See https://x.invalid now",
+      "start": 4,
+      "end": 21
+    }
+  },
+  {
+    "name": "link takes an address with marks in it",
+    "button": "link",
+    "text": "https://x.invalid/a_b_c*d*",
+    "start": 0,
+    "end": 26,
+    "expected": {
+      "text": "[text](https://x.invalid/a_b_c*d*)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes an address with marks in it, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/a_b_c*d*",
+    "start": 0,
+    "end": 26,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/a_b_c*d*",
+      "start": 0,
+      "end": 26
+    }
+  },
+  {
+    "name": "link leaves the spaces beside the address out",
+    "button": "link",
+    "text": "See https://x.invalid now",
+    "start": 4,
+    "end": 22,
+    "expected": {
+      "text": "See [text](https://x.invalid) now",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link leaves the spaces beside the address out, pressed twice",
+    "button": "link",
+    "text": "See https://x.invalid now",
+    "start": 4,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "See https://x.invalid now",
+      "start": 4,
+      "end": 21
+    }
+  },
+  {
+    "name": "link keeps pairs of brackets in an address",
+    "button": "link",
+    "text": "https://x.invalid/a(b)",
+    "start": 0,
+    "end": 22,
+    "expected": {
+      "text": "[text](https://x.invalid/a(b))",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link keeps pairs of brackets in an address, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/a(b)",
+    "start": 0,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/a(b)",
+      "start": 0,
+      "end": 22
+    }
+  },
+  {
+    "name": "link puts an address with a loose closing bracket between angle brackets",
+    "button": "link",
+    "text": "https://x.invalid/a)",
+    "start": 0,
+    "end": 20,
+    "expected": {
+      "text": "[text](<https://x.invalid/a)>)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link puts an address with a loose closing bracket between angle brackets, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/a)",
+    "start": 0,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/a)",
+      "start": 0,
+      "end": 20
+    }
+  },
+  {
+    "name": "link puts an address with a loose opening bracket between angle brackets",
+    "button": "link",
+    "text": "https://x.invalid/(a",
+    "start": 0,
+    "end": 20,
+    "expected": {
+      "text": "[text](<https://x.invalid/(a>)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link puts an address with a loose opening bracket between angle brackets, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/(a",
+    "start": 0,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/(a",
+      "start": 0,
+      "end": 20
+    }
+  },
+  {
+    "name": "link leaves an address alone that no brackets can hold",
+    "button": "link",
+    "text": "https://x.invalid/<a)",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "https://x.invalid/<a)",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link leaves an address alone that no brackets can hold, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/<a)",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/<a)",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link takes an address without a protocol",
+    "button": "link",
+    "text": "www.x.invalid",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "[text](www.x.invalid)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes an address without a protocol, pressed twice",
+    "button": "link",
+    "text": "www.x.invalid",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "www.x.invalid",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "link takes a mail address",
+    "button": "link",
+    "text": "kira@x.invalid",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "[text](kira@x.invalid)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes a mail address, pressed twice",
+    "button": "link",
+    "text": "kira@x.invalid",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "kira@x.invalid",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "link takes an address that starts with mailto",
+    "button": "link",
+    "text": "mailto:kira@x.invalid",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "[text](mailto:kira@x.invalid)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes an address that starts with mailto, pressed twice",
+    "button": "link",
+    "text": "mailto:kira@x.invalid",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "mailto:kira@x.invalid",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link takes the name of a file",
+    "button": "link",
+    "text": "notes.md",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "[text](notes.md)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes the name of a file, pressed twice",
+    "button": "link",
+    "text": "notes.md",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "notes.md",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "link takes the name of a site with a path",
+    "button": "link",
+    "text": "x.invalid:80/a?b#c",
+    "start": 0,
+    "end": 18,
+    "expected": {
+      "text": "[text](x.invalid:80/a?b#c)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes the name of a site with a path, pressed twice",
+    "button": "link",
+    "text": "x.invalid:80/a?b#c",
+    "start": 0,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "x.invalid:80/a?b#c",
+      "start": 0,
+      "end": 18
+    }
+  },
+  {
+    "name": "link takes a part of the page",
+    "button": "link",
+    "text": "#setup",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "[text](#setup)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes a part of the page, pressed twice",
+    "button": "link",
+    "text": "#setup",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "#setup",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "link takes a page of the same site",
+    "button": "link",
+    "text": "../setup",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "[text](../setup)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes a page of the same site, pressed twice",
+    "button": "link",
+    "text": "../setup",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "../setup",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "link takes the address between angle brackets",
+    "button": "link",
+    "text": "See <https://x.invalid> now",
+    "start": 4,
+    "end": 23,
+    "expected": {
+      "text": "See [text](https://x.invalid) now",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link takes the address between angle brackets, pressed twice",
+    "button": "link",
+    "text": "See <https://x.invalid> now",
+    "start": 4,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "See https://x.invalid now",
+      "start": 4,
+      "end": 21
+    }
+  },
+  {
+    "name": "link takes an address selected inside its angle brackets",
+    "button": "link",
+    "text": "See <https://x.invalid> now",
+    "start": 5,
+    "end": 22,
+    "expected": {
+      "text": "See [text](https://x.invalid) now",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link takes an address selected inside its angle brackets, pressed twice",
+    "button": "link",
+    "text": "See <https://x.invalid> now",
+    "start": 5,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "See https://x.invalid now",
+      "start": 4,
+      "end": 21
+    }
+  },
+  {
+    "name": "link leaves words with an address between angle brackets alone",
+    "button": "link",
+    "text": "See <https://x.invalid> now",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "See <https://x.invalid> now",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "link leaves words with an address between angle brackets alone, pressed twice",
+    "button": "link",
+    "text": "See <https://x.invalid> now",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "See <https://x.invalid> now",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "link takes the selected words and selects the address to type",
+    "button": "link",
+    "text": "See the docs now",
+    "start": 4,
+    "end": 12,
+    "expected": {
+      "text": "See [the docs](url) now",
+      "start": 15,
+      "end": 18
+    }
+  },
+  {
+    "name": "link takes the selected words and selects the address to type, pressed twice",
+    "button": "link",
+    "text": "See the docs now",
+    "start": 4,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "See the docs now",
+      "start": 4,
+      "end": 12
+    }
+  },
+  {
+    "name": "link takes words that start with an address",
+    "button": "link",
+    "text": "https://x.invalid now",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "[https://x.invalid now](url)",
+      "start": 24,
+      "end": 27
+    }
+  },
+  {
+    "name": "link takes words that start with an address, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid now",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid now",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link takes the word that stands for words",
+    "button": "link",
+    "text": "See text now",
+    "start": 4,
+    "end": 8,
+    "expected": {
+      "text": "See [text](url) now",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "link takes the word that stands for words, pressed twice",
+    "button": "link",
+    "text": "See text now",
+    "start": 4,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "See text now",
+      "start": 4,
+      "end": 8
+    }
+  },
+  {
+    "name": "link takes a number with a dot as words",
+    "button": "link",
+    "text": "3.5",
+    "start": 0,
+    "end": 3,
+    "expected": {
+      "text": "[3.5](url)",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "link takes a number with a dot as words, pressed twice",
+    "button": "link",
+    "text": "3.5",
+    "start": 0,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "3.5",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "link takes a bold phrase with its marks",
+    "button": "link",
+    "text": "**Vex** pays",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "[**Vex** pays](url)",
+      "start": 15,
+      "end": 18
+    }
+  },
+  {
+    "name": "link takes a bold phrase with its marks, pressed twice",
+    "button": "link",
+    "text": "**Vex** pays",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "**Vex** pays",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "link goes inside a bold phrase",
+    "button": "link",
+    "text": "**Vex**",
+    "start": 2,
+    "end": 5,
+    "expected": {
+      "text": "**[Vex](url)**",
+      "start": 8,
+      "end": 11
+    }
+  },
+  {
+    "name": "link goes inside a bold phrase, pressed twice",
+    "button": "link",
+    "text": "**Vex**",
+    "start": 2,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "**Vex**",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves words alone that cross an end of a bold phrase",
+    "button": "link",
+    "text": "Vex **pays now**",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "Vex **pays now**",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "link leaves words alone that cross an end of a bold phrase, pressed twice",
+    "button": "link",
+    "text": "Vex **pays now**",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Vex **pays now**",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "link takes inline code",
+    "button": "link",
+    "text": "`npm`",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "[`npm`](url)",
+      "start": 8,
+      "end": 11
+    }
+  },
+  {
+    "name": "link takes inline code, pressed twice",
+    "button": "link",
+    "text": "`npm`",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "`npm`",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves the words of inline code alone",
+    "button": "link",
+    "text": "`npm`",
+    "start": 1,
+    "end": 4,
+    "expected": {
+      "text": "`npm`",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves the words of inline code alone, pressed twice",
+    "button": "link",
+    "text": "`npm`",
+    "start": 1,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "`npm`",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves a code block alone",
+    "button": "link",
+    "text": "```\nnpm\n```",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "```\nnpm\n```",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "link leaves a code block alone, pressed twice",
+    "button": "link",
+    "text": "```\nnpm\n```",
+    "start": 4,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm\n```",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "link takes a picture",
+    "button": "link",
+    "text": "![Kira](kira.png)",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "[![Kira](kira.png)](url)",
+      "start": 20,
+      "end": 23
+    }
+  },
+  {
+    "name": "link takes a picture, pressed twice",
+    "button": "link",
+    "text": "![Kira](kira.png)",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "link leaves the description of a picture alone",
+    "button": "link",
+    "text": "![Kira](kira.png)",
+    "start": 2,
+    "end": 6,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link leaves the description of a picture alone, pressed twice",
+    "button": "link",
+    "text": "![Kira](kira.png)",
+    "start": 2,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link leaves a picture alone with a link in its description",
+    "button": "link",
+    "text": "![a [Kira](a.md)](kira.png)",
+    "start": 0,
+    "end": 27,
+    "expected": {
+      "text": "![a [Kira](a.md)](kira.png)",
+      "start": 0,
+      "end": 27
+    }
+  },
+  {
+    "name": "link leaves a picture alone with a link in its description, pressed twice",
+    "button": "link",
+    "text": "![a [Kira](a.md)](kira.png)",
+    "start": 0,
+    "end": 27,
+    "presses": 2,
+    "expected": {
+      "text": "![a [Kira](a.md)](kira.png)",
+      "start": 0,
+      "end": 27
+    }
+  },
+  {
+    "name": "link leaves a picture alone with the caret before its address",
+    "button": "link",
+    "text": "![Kira](kira.png)",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link leaves a picture alone with the caret before its address, pressed twice",
+    "button": "link",
+    "text": "![Kira](kira.png)",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "link leaves the line with an address alone",
+    "button": "link",
+    "text": "[a][r]\n\n[r]: b.md",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "[a][r]\n\n[r]: b.md",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "link leaves the line with an address alone, pressed twice",
+    "button": "link",
+    "text": "[a][r]\n\n[r]: b.md",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "[a][r]\n\n[r]: b.md",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "link leaves the underline of a heading alone",
+    "button": "link",
+    "text": "Kira\n--",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Kira\n--",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "link leaves the underline of a heading alone, pressed twice",
+    "button": "link",
+    "text": "Kira\n--",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Kira\n--",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "link leaves the marker of an empty line out of the words",
+    "button": "link",
+    "text": "> Kira Lind\n> ",
+    "start": 7,
+    "end": 14,
+    "expected": {
+      "text": "> Kira [Lind](url)\n> ",
+      "start": 14,
+      "end": 17
+    }
+  },
+  {
+    "name": "link leaves the marker of an empty line out of the words, pressed twice",
+    "button": "link",
+    "text": "> Kira Lind\n> ",
+    "start": 7,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "> Kira Lind\n> ",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
+    "name": "link keeps a no-break space in the words",
+    "button": "link",
+    "text": " Kira ",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "[ Kira ](url)",
+      "start": 9,
+      "end": 12
+    }
+  },
+  {
+    "name": "link keeps a no-break space in the words, pressed twice",
+    "button": "link",
+    "text": " Kira ",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": " Kira ",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "link leaves a divider alone",
+    "button": "link",
+    "text": "***",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "***",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link leaves a divider alone, pressed twice",
+    "button": "link",
+    "text": "***",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "***",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "link leaves the start of a code block alone",
+    "button": "link",
+    "text": "```\nnpm\n```",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "```\nnpm\n```",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link leaves the start of a code block alone, pressed twice",
+    "button": "link",
+    "text": "```\nnpm\n```",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm\n```",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link goes on a blank line that ends with a carriage return",
+    "button": "link",
+    "text": "Kira\r\n\r\n\r\nLind",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Kira\r\n\r\n[text](url)\r\nLind",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes on a blank line that ends with a carriage return, pressed twice",
+    "button": "link",
+    "text": "Kira\r\n\r\n\r\nLind",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Kira\r\n\r\n\r\nLind",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "link leaves a list marker without a space alone",
+    "button": "link",
+    "text": "-",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "-",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link leaves a list marker without a space alone, pressed twice",
+    "button": "link",
+    "text": "-",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "-",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link leaves a heading marker without a space alone",
+    "button": "link",
+    "text": "#",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "#",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link leaves a heading marker without a space alone, pressed twice",
+    "button": "link",
+    "text": "#",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "#",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link does not take inline code into an address",
+    "button": "link",
+    "text": "https://x.invalid/`a`",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "[https://x.invalid/`a`](url)",
+      "start": 24,
+      "end": 27
+    }
+  },
+  {
+    "name": "link does not take inline code into an address, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/`a`",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/`a`",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link keeps the no-break space that was the words",
+    "button": "link",
+    "text": "[ ](b.md)",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": " ",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link keeps the no-break space that was the words, pressed twice",
+    "button": "link",
+    "text": "[ ](b.md)",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": " [text](url)",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link leaves the start of a line with an address alone",
+    "button": "link",
+    "text": "[a][r]\n\n[r]: b.md",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "[a][r]\n\n[r]: b.md",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "link leaves the start of a line with an address alone, pressed twice",
+    "button": "link",
+    "text": "[a][r]\n\n[r]: b.md",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "[a][r]\n\n[r]: b.md",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "link leaves an address alone that no link can hold",
+    "button": "link",
+    "text": "https://x.invalid/(<",
+    "start": 0,
+    "end": 20,
+    "expected": {
+      "text": "https://x.invalid/(<",
+      "start": 0,
+      "end": 20
+    }
+  },
+  {
+    "name": "link leaves an address alone that no link can hold, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/(<",
+    "start": 0,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/(<",
+      "start": 0,
+      "end": 20
+    }
+  },
+  {
+    "name": "link puts an address with brackets the wrong way round in angle brackets",
+    "button": "link",
+    "text": "https://x.invalid/)(",
+    "start": 0,
+    "end": 20,
+    "expected": {
+      "text": "[text](<https://x.invalid/)(>)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link puts an address with brackets the wrong way round in angle brackets, pressed twice",
+    "button": "link",
+    "text": "https://x.invalid/)(",
+    "start": 0,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/)(",
+      "start": 0,
+      "end": 20
+    }
+  },
+  {
+    "name": "link leaves a part of an address in angle brackets alone",
+    "button": "link",
+    "text": "<https://x.invalid>",
+    "start": 9,
+    "end": 18,
+    "expected": {
+      "text": "<https://x.invalid>",
+      "start": 9,
+      "end": 18
+    }
+  },
+  {
+    "name": "link leaves a part of an address in angle brackets alone, pressed twice",
+    "button": "link",
+    "text": "<https://x.invalid>",
+    "start": 9,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "<https://x.invalid>",
+      "start": 9,
+      "end": 18
+    }
+  },
+  {
+    "name": "link takes words between brackets",
+    "button": "link",
+    "text": "[OOC]",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "[[OOC]](url)",
+      "start": 8,
+      "end": 11
+    }
+  },
+  {
+    "name": "link takes words between brackets, pressed twice",
+    "button": "link",
+    "text": "[OOC]",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "[OOC]",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves words with a loose bracket alone",
+    "button": "link",
+    "text": "a]",
+    "start": 0,
+    "end": 2,
+    "expected": {
+      "text": "a]",
+      "start": 0,
+      "end": 2
+    }
+  },
+  {
+    "name": "link leaves words with a loose bracket alone, pressed twice",
+    "button": "link",
+    "text": "a]",
+    "start": 0,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "a]",
+      "start": 0,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes after the marker of a list item",
+    "button": "link",
+    "text": "- https://x.invalid",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "- [text](https://x.invalid)",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes after the marker of a list item, pressed twice",
+    "button": "link",
+    "text": "- https://x.invalid",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "- https://x.invalid",
+      "start": 2,
+      "end": 19
+    }
+  },
+  {
+    "name": "link goes after the marker of a quote",
+    "button": "link",
+    "text": "> Zed",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "> [Zed](url)",
+      "start": 8,
+      "end": 11
+    }
+  },
+  {
+    "name": "link goes after the marker of a quote, pressed twice",
+    "button": "link",
+    "text": "> Zed",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes before the closing marks of a heading",
+    "button": "link",
+    "text": "## Setup ##",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## [Setup](url) ##",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "link goes before the closing marks of a heading, pressed twice",
+    "button": "link",
+    "text": "## Setup ##",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup ##",
+      "start": 3,
+      "end": 8
+    }
+  },
+  {
+    "name": "link goes after the marks of a heading without closing ones",
+    "button": "link",
+    "text": "## Setup",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "## [Setup](url)",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "link goes after the marks of a heading without closing ones, pressed twice",
+    "button": "link",
+    "text": "## Setup",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "## Setup",
+      "start": 3,
+      "end": 8
+    }
+  },
+  {
+    "name": "link takes words on two lines of a paragraph",
+    "button": "link",
+    "text": "Zed\npays",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "[Zed\npays](url)",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "link takes words on two lines of a paragraph, pressed twice",
+    "button": "link",
+    "text": "Zed\npays",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\npays",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "link leaves two paragraphs alone",
+    "button": "link",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "link leaves two paragraphs alone, pressed twice",
+    "button": "link",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "link starts an empty text",
+    "button": "link",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "[text](url)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link starts an empty text, pressed twice",
+    "button": "link",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link goes to a caret after a space",
+    "button": "link",
+    "text": "See ",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "See [text](url)",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link goes to a caret after a space, pressed twice",
+    "button": "link",
+    "text": "See ",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "See ",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link goes to a caret on a blank line",
+    "button": "link",
+    "text": "Zed\n\n\n\nVex",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Zed\n\n[text](url)\n\nVex",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes to a caret on a blank line, pressed twice",
+    "button": "link",
+    "text": "Zed\n\n\n\nVex",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n\n\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes to a caret on a blank line right between words",
+    "button": "link",
+    "text": "Zed\n\nVex",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed\n[text](url)\nVex",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link goes to a caret on a blank line right between words, pressed twice",
+    "button": "link",
+    "text": "Zed\n\nVex",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link goes to a caret in an empty list item",
+    "button": "link",
+    "text": "- ",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "- [text](url)",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes to a caret in an empty list item, pressed twice",
+    "button": "link",
+    "text": "- ",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "- ",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes after the marker from a caret before it",
+    "button": "link",
+    "text": "- Zed",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "- [text](url)Zed",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes after the marker from a caret before it, pressed twice",
+    "button": "link",
+    "text": "- Zed",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes to the caret when only a space is selected",
+    "button": "link",
+    "text": "Zed pays",
+    "start": 3,
+    "end": 4,
+    "expected": {
+      "text": "Zed [text](url)pays",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "link goes to the caret when only a space is selected, pressed twice",
+    "button": "link",
+    "text": "Zed pays",
+    "start": 3,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link leaves a caret right after an exclamation mark alone",
+    "button": "link",
+    "text": "Look!",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Look!",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves a caret right after an exclamation mark alone, pressed twice",
+    "button": "link",
+    "text": "Look!",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Look!",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves a caret right after a backslash alone",
+    "button": "link",
+    "text": "a\\",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "a\\",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link leaves a caret right after a backslash alone, pressed twice",
+    "button": "link",
+    "text": "a\\",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "a\\",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes to a caret right after another link",
+    "button": "link",
+    "text": "[Zed](zed.md)",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "[Zed](zed.md)[text](url)",
+      "start": 14,
+      "end": 18
+    }
+  },
+  {
+    "name": "link goes to a caret right after another link, pressed twice",
+    "button": "link",
+    "text": "[Zed](zed.md)",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed](zed.md)",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes to a caret right before another link",
+    "button": "link",
+    "text": "[Zed](zed.md)",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "[text](url)[Zed](zed.md)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes to a caret right before another link, pressed twice",
+    "button": "link",
+    "text": "[Zed](zed.md)",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed](zed.md)",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link goes away and leaves its words with the caret in them",
+    "button": "link",
+    "text": "See [the docs](docs.md) now",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "See the docs now",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "link goes away and leaves its words with the caret in them, pressed twice",
+    "button": "link",
+    "text": "See [the docs](docs.md) now",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See the [text](url)docs now",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes away with the caret in its address",
+    "button": "link",
+    "text": "See [the docs](docs.md) now",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "See the docs now",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "link goes away with the caret in its address, pressed twice",
+    "button": "link",
+    "text": "See [the docs](docs.md) now",
+    "start": 17,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "See the docs[text](url) now",
+      "start": 13,
+      "end": 17
+    }
+  },
+  {
+    "name": "link goes away with its title",
+    "button": "link",
+    "text": "[Zed](<a b.md> \"Title\") pays",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "Zed pays",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link goes away with its title, pressed twice",
+    "button": "link",
+    "text": "[Zed](<a b.md> \"Title\") pays",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "Z[text](url)ed pays",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes away without an address",
+    "button": "link",
+    "text": "[Zed]()",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "Zed",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link goes away without an address, pressed twice",
+    "button": "link",
+    "text": "[Zed]()",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "Z[text](url)ed",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes away when it is selected",
+    "button": "link",
+    "text": "See [the docs](docs.md) now",
+    "start": 4,
+    "end": 23,
+    "expected": {
+      "text": "See the docs now",
+      "start": 4,
+      "end": 12
+    }
+  },
+  {
+    "name": "link goes away when it is selected, pressed twice",
+    "button": "link",
+    "text": "See [the docs](docs.md) now",
+    "start": 4,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "See [the docs](url) now",
+      "start": 15,
+      "end": 18
+    }
+  },
+  {
+    "name": "link goes away and selects all its words when some are selected",
+    "button": "link",
+    "text": "[the docs](docs.md) now",
+    "start": 5,
+    "end": 9,
+    "expected": {
+      "text": "the docs now",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "link goes away and selects all its words when some are selected, pressed twice",
+    "button": "link",
+    "text": "[the docs](docs.md) now",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "[the docs](url) now",
+      "start": 11,
+      "end": 14
+    }
+  },
+  {
+    "name": "link goes away with the others that are selected",
+    "button": "link",
+    "text": "See [a](a.md) or [b](b.md) now",
+    "start": 0,
+    "end": 26,
+    "expected": {
+      "text": "See a or b now",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes away with the others that are selected, pressed twice",
+    "button": "link",
+    "text": "See [a](a.md) or [b](b.md) now",
+    "start": 0,
+    "end": 26,
+    "presses": 2,
+    "expected": {
+      "text": "[See a or b](url) now",
+      "start": 13,
+      "end": 16
+    }
+  },
+  {
+    "name": "link leaves its address without words",
+    "button": "link",
+    "text": "[](docs.md)",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "docs.md",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link leaves its address without words, pressed twice",
+    "button": "link",
+    "text": "[](docs.md)",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "[text](url)docs.md",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves its address where the words are still to be typed",
+    "button": "link",
+    "text": "See [text](<a(b.md>) now",
+    "start": 5,
+    "end": 9,
+    "expected": {
+      "text": "See a(b.md now",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "link leaves its address where the words are still to be typed, pressed twice",
+    "button": "link",
+    "text": "See [text](<a(b.md>) now",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See [a(b.md](url) now",
+      "start": 13,
+      "end": 16
+    }
+  },
+  {
+    "name": "link stays where its words would start a list",
+    "button": "link",
+    "text": "[- Zed](zed.md)",
+    "start": 1,
+    "end": 6,
+    "expected": {
+      "text": "[- Zed](zed.md)",
+      "start": 1,
+      "end": 6
+    }
+  },
+  {
+    "name": "link stays where its words would start a list, pressed twice",
+    "button": "link",
+    "text": "[- Zed](zed.md)",
+    "start": 1,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "[- Zed](zed.md)",
+      "start": 1,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes away where it can when another selected one has to stay",
+    "button": "link",
+    "text": "[- Zed](zed.md) [Vex](vex.md)",
+    "start": 0,
+    "end": 29,
+    "expected": {
+      "text": "[- Zed](zed.md) Vex",
+      "start": 0,
+      "end": 19
+    }
+  },
+  {
+    "name": "link goes away where it can when another selected one has to stay, pressed twice",
+    "button": "link",
+    "text": "[- Zed](zed.md) [Vex](vex.md)",
+    "start": 0,
+    "end": 29,
+    "presses": 2,
+    "expected": {
+      "text": "[- Zed](zed.md) Vex",
+      "start": 0,
+      "end": 19
+    }
+  },
+  {
+    "name": "link stays when it is the last one with an address elsewhere",
+    "button": "link",
+    "text": "[Zed][r]\n\n[r]: zed.md",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "[Zed][r]\n\n[r]: zed.md",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link stays when it is the last one with an address elsewhere, pressed twice",
+    "button": "link",
+    "text": "[Zed][r]\n\n[r]: zed.md",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed][r]\n\n[r]: zed.md",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link goes away when another one uses the same address elsewhere",
+    "button": "link",
+    "text": "[Zed][r] [Vex][r]\n\n[r]: zed.md",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "Zed [Vex][r]\n\n[r]: zed.md",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "link goes away when another one uses the same address elsewhere, pressed twice",
+    "button": "link",
+    "text": "[Zed][r] [Vex][r]\n\n[r]: zed.md",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "Z[text](url)ed [Vex][r]\n\n[r]: zed.md",
+      "start": 2,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes away from around a picture",
+    "button": "link",
+    "text": "[![Kira](kira.png)](kira.md)",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link goes away from around a picture, pressed twice",
+    "button": "link",
+    "text": "[![Kira](kira.png)](kira.md)",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "![Kira](kira.png)",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "link keeps Windows line breaks",
+    "button": "link",
+    "text": "Zed\r\nhttps://x.invalid\r\nVex",
+    "start": 5,
+    "end": 22,
+    "expected": {
+      "text": "Zed\r\n[text](https://x.invalid)\r\nVex",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link keeps Windows line breaks, pressed twice",
+    "button": "link",
+    "text": "Zed\r\nhttps://x.invalid\r\nVex",
+    "start": 5,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\nhttps://x.invalid\r\nVex",
+      "start": 5,
+      "end": 22
+    }
   }
 ]

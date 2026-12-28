@@ -23,6 +23,9 @@ export interface Address extends Part {
 /** Keeps a text made to need a pass for every line from costing the square of its length. */
 const mostPasses = 10;
 
+/** The last two texts read: a press often compares a text with the one it makes of it. */
+let recent: readonly { readonly text: string; readonly read: ContentTree }[] = [];
+
 /**
  * Reads a text. The parser takes any `[words]` for a link, and a line such as `[Kira]: Yes.` for a hidden address. Here
  * brackets are a link or a picture only when they have an address, and such a line is words unless a picture or a
@@ -30,6 +33,21 @@ const mostPasses = 10;
  * make a link or an address of what is around or below them, so this repeats until only real ones are left.
  */
 export function contentTree(text: string): ContentTree {
+  const known = recent.find((one) => one.text === text);
+  if (known !== undefined) {
+    return known.read;
+  }
+  const read = readTree(text);
+  recent = [{ text, read }, ...recent.slice(0, 1)];
+  return read;
+}
+
+/** Forgets the trees read during a press, which would otherwise stay in memory. */
+export function forgetTrees(): void {
+  recent = [];
+}
+
+function readTree(text: string): ContentTree {
   let shown = text;
   let tree = contentParser.parse(shown);
   const addresses = new Map<string, Part>();

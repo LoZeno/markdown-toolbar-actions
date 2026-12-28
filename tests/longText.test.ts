@@ -319,3 +319,32 @@ describe('quote on more blocks than a function takes arguments', () => {
     expect(result.text).toBe('> - a\n'.repeat(65_000));
   });
 });
+
+describe('link on a text with thousands of links', () => {
+  it('takes them all away', { timeout: 30_000 }, () => {
+    const text = '[Zed](a.md)\n\n'.repeat(10_000);
+
+    const result = press('link', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('Zed\n\n'.repeat(10_000));
+  });
+
+  it('takes the others away when one has to stay', { timeout: 30_000 }, () => {
+    const others = '[Zed](a.md)\n\n'.repeat(2000);
+    const text = `${others}[- Vex](b.md)\n\n${others}`;
+
+    const result = press('link', { text, start: 0, end: text.length });
+
+    expect(result.text.match(/\]\(/g)).toHaveLength(1);
+  });
+});
+
+describe('link in thousands of quotes or list items inside each other', () => {
+  it.each(['>', '- '])('goes after their markers: %s', { timeout: 30_000 }, (marker) => {
+    const text = marker.repeat(15_000);
+
+    const result = press('link', { text: `${text}Zed`, start: text.length, end: text.length + 3 });
+
+    expect(result.text).toBe(`${text}[Zed](url)`);
+  });
+});

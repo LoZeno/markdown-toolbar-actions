@@ -1,5 +1,5 @@
 import type { SyntaxNode } from '@lezer/common';
-import { contentTree } from './contentTree.js';
+import { contentTree, forgetTrees } from './contentTree.js';
 
 export interface Range {
   readonly start: number;
@@ -68,6 +68,7 @@ export function marksOf(text: string): MarkdownMarks {
 /** Forgets the texts read during a press, which would otherwise stay in memory. */
 export function forgetMarks(): void {
   marksByText.clear();
+  forgetTrees();
 }
 
 function readMarks(text: string): MarkdownMarks {
