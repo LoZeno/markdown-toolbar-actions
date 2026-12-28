@@ -4682,19 +4682,38 @@ var MarkdownActions = (() => {
   }
 
   // src/lines.ts
-  var lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)])[ \t])\s*)*/;
-  function lengthOfLineMarkers(line) {
-    return lineMarkers.exec(line)?.[0].length ?? 0;
+  var markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
+  function wordsFinder(text) {
+    const ends = new Map(
+      marksOf(text).others.filter(
+        ({ name: name2, end }) => name2 === "QuoteMark" || markerNames.test(name2) && /[ \t]/.test(text.charAt(end))
+      ).map(({ start, end }) => [start, end])
+    );
+    return (lineStart) => {
+      let position = afterSpaces(text, lineStart);
+      for (let end = ends.get(position); end !== void 0; end = ends.get(position)) {
+        position = afterSpaces(text, end);
+      }
+      return position;
+    };
+  }
+  function afterSpaces(text, from) {
+    let position = from;
+    while (/[^\S\n]/.test(text.charAt(position))) {
+      position += 1;
+    }
+    return position;
   }
   function startOfLine(text, position) {
     return position === 0 ? 0 : text.lastIndexOf("\n", position - 1) + 1;
   }
   function wordLines(text) {
     const { untouchable } = marksOf(text);
+    const startOfWords = wordsFinder(text);
     const lines = [];
     let lineStart = 0;
     for (const line of text.split("\n")) {
-      const wordsStart = lineStart + lengthOfLineMarkers(line);
+      const wordsStart = startOfWords(lineStart);
       if (!untouchable.some((block) => block.start <= wordsStart && wordsStart < block.end)) {
         lines.push({ start: wordsStart, end: lineStart + line.length });
       }
@@ -4705,11 +4724,10 @@ var MarkdownActions = (() => {
 
   // src/linesPressed.ts
   var few = 8;
-  var freeCharacters = 3e5;
   var freeRounds = 8;
   var freeTries = 32;
-  function pressedWherePossible(textLength, lines, pressAll, failingIn2) {
-    const isSpent = spending(textLength, freeRounds);
+  function pressedWherePossible(limit, lines, pressAll, failingIn2) {
+    const isSpent = spending(limit, freeRounds);
     let kept = lines;
     let least = 0;
     while (kept.length > few) {
@@ -4717,7 +4735,7 @@ var MarkdownActions = (() => {
       if (selection !== null) {
         const pressed = { lines: kept, selection };
         const left = without(lines, kept);
-        return left.length > few ? pressed : pressedInHalves(left, limited(textLength, pressAll), pressed);
+        return left.length > few ? pressed : pressedInHalves(left, limited(limit, pressAll), pressed);
       }
       const failing = failingIn2(kept);
       const [worst] = failing;
@@ -4729,21 +4747,21 @@ var MarkdownActions = (() => {
       const beside = kept.slice(from, from + least);
       kept = without(kept, [...failing, ...beside]);
     }
-    return pressedInHalves(kept, limited(textLength, pressAll), null);
+    return pressedInHalves(kept, limited(limit, pressAll), null);
   }
   function without(lines, others) {
     const left = new Set(others);
     return lines.filter((line) => !left.has(line));
   }
-  function spending(textLength, freeReads) {
+  function spending({ textLength, mostCharacters: mostCharacters3 }, freeReads) {
     let reads = 0;
     return () => {
       reads += 1;
-      return reads > freeReads && reads * textLength > freeCharacters;
+      return reads > freeReads && reads * textLength > mostCharacters3;
     };
   }
-  function limited(textLength, pressAll) {
-    const isSpent = spending(textLength, freeTries);
+  function limited(limit, pressAll) {
+    const isSpent = spending(limit, freeTries);
     return (lines) => isSpent() ? null : pressAll(lines);
   }
   function pressedInHalves(lines, pressAll, before) {
@@ -5044,13 +5062,14 @@ var MarkdownActions = (() => {
   function wrap(selection, marker) {
     return selection.text.slice(selection.start, selection.end).trim() === "" ? wrapCaret(selection, marker) : wrapWords(selection, marker);
   }
+  var mostCharacters = 1e7;
   function wrapWords(selection, marker) {
     const content2 = contentOf(selection.text);
     const before = coverage(content2.units, content2.spans[marker]);
     const lines = selectedLines(selection, content2, before);
     const isMarked = (some) => isWhollyCovered(content2.units, some, before);
     const pressed = (removes) => pressedWherePossible(
-      selection.text.length,
+      { textLength: selection.text.length, mostCharacters },
       lines,
       (some) => pressedLines(content2, some, marker, removes),
       (some) => failingLines(content2, some, marker, removes)
@@ -5567,6 +5586,7 @@ var MarkdownActions = (() => {
   }
 
   // src/inlineCode.ts
+  var mostCharacters2 = 1e6;
   var containerNames = /* @__PURE__ */ new Set(["Emphasis", "StrongEmphasis", "Link"]);
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
   var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark", "QuoteMark"]);
@@ -5585,7 +5605,7 @@ var MarkdownActions = (() => {
     }
     const isCoded = codedIn(reading);
     const added = pieces.every(isCoded) ? null : pressedWherePossible(
-      reading.text.length,
+      { textLength: reading.text.length, mostCharacters: mostCharacters2 },
       pieces,
       (some) => selectionWhenRight(reading, writtenWith(reading, some)),
       (some) => failingIn(reading, writtenWith(reading, some), some)
@@ -5597,7 +5617,7 @@ var MarkdownActions = (() => {
   }
   function withoutCode(reading, codes) {
     const pressed = pressedWherePossible(
-      reading.text.length,
+      { textLength: reading.text.length, mostCharacters: mostCharacters2 },
       codes,
       (some) => selectionWhenRight(reading, unwrapped(reading, some)),
       (some) => failingIn(reading, unwrapped(reading, some), some)
@@ -5680,7 +5700,7 @@ var MarkdownActions = (() => {
       ({ start, end }) => start < position && position < end
     );
     const lineStart = startOfLine(text, position);
-    const markers2 = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? "");
+    const wordsStart = wordsFinder(text)(lineStart);
     const block = blocks.find((one) => isAt(one, position));
     const closing = gaps.find(
       ({ name: name2, start, end }) => name2 === "HeaderMark" && block !== void 0 && start > block.start && text.slice(end, block.end).trim() === "" && start <= position
@@ -5689,10 +5709,7 @@ var MarkdownActions = (() => {
     const lineBreak = gaps.find(
       ({ name: name2, start, end }) => name2 === "HardBreak" && start < position && position < end
     );
-    const caret = Math.max(
-      beforeClosing ?? lineBreak?.start ?? atom?.end ?? position,
-      lineStart + markers2
-    );
+    const caret = Math.max(beforeClosing ?? lineBreak?.start ?? atom?.end ?? position, wordsStart);
     if (caret > 0 && text.startsWith("\r\n", caret - 1)) {
       return caret - 1;
     }

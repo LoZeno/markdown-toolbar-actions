@@ -12,8 +12,13 @@ type PressAll<T> = (lines: readonly T[]) => TextSelection | null;
 /** How many lines are few enough to be tried apart from each other. */
 const few = 8;
 
-/** Once a press has read this many characters, it leaves lines out untried after the reads that each search has free. */
-const freeCharacters = 300_000;
+/** How many characters a press may read, all reads of the text together, before it leaves lines out untried. */
+interface Limit {
+  readonly textLength: number;
+  readonly mostCharacters: number;
+}
+
+/** The reads that each search has free, however long the text is. */
 const freeRounds = 8;
 const freeTries = 32;
 
@@ -22,12 +27,12 @@ const freeTries = 32;
  * read wrong are left out at once; a few are tried again, as a line can read wrong only because of the one beside it.
  */
 export function pressedWherePossible<T extends Range>(
-  textLength: number,
+  limit: Limit,
   lines: readonly T[],
   pressAll: PressAll<T>,
   failingIn: (lines: readonly T[]) => readonly T[],
 ): PressedLines<T> | null {
-  const isSpent = spending(textLength, freeRounds);
+  const isSpent = spending(limit, freeRounds);
   let kept = lines;
   let least = 0;
   while (kept.length > few) {
@@ -35,9 +40,7 @@ export function pressedWherePossible<T extends Range>(
     if (selection !== null) {
       const pressed = { lines: kept, selection };
       const left = without(lines, kept);
-      return left.length > few
-        ? pressed
-        : pressedInHalves(left, limited(textLength, pressAll), pressed);
+      return left.length > few ? pressed : pressedInHalves(left, limited(limit, pressAll), pressed);
     }
     const failing = failingIn(kept);
     const [worst] = failing;
@@ -50,7 +53,7 @@ export function pressedWherePossible<T extends Range>(
     const beside = kept.slice(from, from + least);
     kept = without(kept, [...failing, ...beside]);
   }
-  return pressedInHalves(kept, limited(textLength, pressAll), null);
+  return pressedInHalves(kept, limited(limit, pressAll), null);
 }
 
 function without<T>(lines: readonly T[], others: readonly T[]): readonly T[] {
@@ -59,17 +62,17 @@ function without<T>(lines: readonly T[], others: readonly T[]): readonly T[] {
 }
 
 /** Counts the reads of the whole text, and tells whether they are more than a press should take. */
-function spending(textLength: number, freeReads: number): () => boolean {
+function spending({ textLength, mostCharacters }: Limit, freeReads: number): () => boolean {
   let reads = 0;
   return () => {
     reads += 1;
-    return reads > freeReads && reads * textLength > freeCharacters;
+    return reads > freeReads && reads * textLength > mostCharacters;
   };
 }
 
 /** The same press, which gives up on everything once it has read too much. */
-function limited<T>(textLength: number, pressAll: PressAll<T>): PressAll<T> {
-  const isSpent = spending(textLength, freeTries);
+function limited<T>(limit: Limit, pressAll: PressAll<T>): PressAll<T> {
+  const isSpent = spending(limit, freeTries);
   return (lines) => (isSpent() ? null : pressAll(lines));
 }
 

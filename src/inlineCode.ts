@@ -1,6 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree, type Address } from './contentTree.js';
-import { lengthOfLineMarkers, startOfLine, wordLines } from './lines.js';
+import { startOfLine, wordLines, wordsFinder } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import { marksOf, type NamedRange, type Range } from './markdownTree.js';
 import {
@@ -50,6 +50,9 @@ interface Written {
   readonly sources: readonly Range[];
 }
 
+/** How much text a press may read before it leaves lines out untried. */
+const mostCharacters = 1_000_000;
+
 const containerNames = new Set(['Emphasis', 'StrongEmphasis', 'Link']);
 const atomNames = new Set(['Autolink', 'Entity', 'Escape']);
 const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark', 'QuoteMark']);
@@ -84,7 +87,7 @@ function toggleWords(selection: TextSelection): TextSelection {
   const added = pieces.every(isCoded)
     ? null
     : pressedWherePossible(
-        reading.text.length,
+        { textLength: reading.text.length, mostCharacters },
         pieces,
         (some) => selectionWhenRight(reading, writtenWith(reading, some)),
         (some) => failingIn(reading, writtenWith(reading, some), some),
@@ -99,7 +102,7 @@ function toggleWords(selection: TextSelection): TextSelection {
 /** The text without the backticks of as much of the code as possible, or null when they all have to stay. */
 function withoutCode(reading: Reading, codes: readonly Code[]): TextSelection | null {
   const pressed = pressedWherePossible(
-    reading.text.length,
+    { textLength: reading.text.length, mostCharacters },
     codes,
     (some) => selectionWhenRight(reading, unwrapped(reading, some)),
     (some) => failingIn(reading, unwrapped(reading, some), some),
@@ -193,7 +196,10 @@ function isAt({ start, end }: Range, position: number): boolean {
   return start <= position && position <= end;
 }
 
-/** The caret moved out of an address, a picture, a mark or the spaces that break a line, and past the markers of its line, which backticks would break. */
+/**
+ * The caret moved out of an address, a picture, a mark or the spaces that break a line, and past the markers of its
+ * line, which backticks would break.
+ */
 function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: number): number {
   if (codes.some((code) => isAt(code, position))) {
     return position;
@@ -203,7 +209,7 @@ function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: n
     ({ start, end }) => start < position && position < end,
   );
   const lineStart = startOfLine(text, position);
-  const markers = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? '');
+  const wordsStart = wordsFinder(text)(lineStart);
   const block = blocks.find((one) => isAt(one, position));
   const closing = gaps.find(
     ({ name, start, end }) =>
@@ -217,10 +223,7 @@ function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: n
   const lineBreak = gaps.find(
     ({ name, start, end }) => name === 'HardBreak' && start < position && position < end,
   );
-  const caret = Math.max(
-    beforeClosing ?? lineBreak?.start ?? atom?.end ?? position,
-    lineStart + markers,
-  );
+  const caret = Math.max(beforeClosing ?? lineBreak?.start ?? atom?.end ?? position, wordsStart);
   if (caret > 0 && text.startsWith('\r\n', caret - 1)) {
     return caret - 1;
   }

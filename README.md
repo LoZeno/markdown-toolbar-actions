@@ -75,8 +75,9 @@ wiring.
   character after it, and at a caret where a letter would change
   what other words are, as between two loose backticks, or before backticks that an empty pair would join. With several
   lines selected, only the lines where that happens stay as they are; in a long text where many lines affect each other,
-  some beside them can stay too, so that a press on 100,000 characters of ordinary text takes no more than a few seconds. Bold or Italic
-  on very many loose or crossing marks can take longer.
+  some beside them can stay too. That starts once a press has read ten million characters for Bold and Italic, or one
+  million for Inline code, counting each time it reads the text. A press on 100,000 characters of ordinary text takes no
+  more than a few seconds; one on very many loose or crossing marks can take over ten.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
@@ -117,8 +118,8 @@ With only a caret, empty asterisks count as marks only once something is typed b
 letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there would move a
 style from one word to another, nobody can tell which reading is meant, and the text stays as it is.
 
-Regular expressions still read what the parser gives no node for: the heading, list and quote markers at the start of a
-line, and the asterisks and spaces right beside a caret. A case where they disagree with the parser is a bug, fixed with
+Regular expressions still read what the parser does not tell in full: the heading, list and quote markers when a button
+changes them, and the asterisks and spaces right beside a caret. A case where they disagree with the parser is a bug, fixed with
 a new case.
 
 ## Known limits

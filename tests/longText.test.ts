@@ -89,7 +89,7 @@ describe('inline code on hundreds of lines that change together', () => {
 
     press('inlineCode', { text: selected + rest, start: 0, end: selected.length });
 
-    expect(parse.mock.calls.length).toBeLessThan(200);
+    expect(parse.mock.calls.length).toBeLessThan(600);
   });
 
   it('reads the text only a few times when thousands of lines fail one after the other', () => {
@@ -112,6 +112,19 @@ describe('inline code on hundreds of lines that change together', () => {
     expect(press('inlineCode', { text, start: 0, end: text.length }).text).toBe(
       `${lines(() => 'npm')}\n${lines(() => '`- a`')}`,
     );
+  });
+});
+
+describe('bold on 500 lines with some loose marks', () => {
+  it('marks more than 200 of the 450 ordinary lines', () => {
+    const loose = (index: number) => (index % 20 === 0 ? '**c ``' : '2*3 [x');
+    const text = Array.from({ length: 500 }, (_, index) =>
+      index % 10 === 0 ? loose(index) : 'Some ordinary words',
+    ).join('\n');
+
+    const { text: marked } = press('bold', { text, start: 0, end: text.length });
+
+    expect(marked.split('**Some ordinary words').length - 1).toBeGreaterThan(200);
   });
 });
 

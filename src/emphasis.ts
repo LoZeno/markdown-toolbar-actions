@@ -40,6 +40,9 @@ export function wrap(selection: TextSelection, marker: Marker): TextSelection {
     : wrapWords(selection, marker);
 }
 
+/** How much text a press may read before it leaves lines out untried; without a limit it can take minutes. */
+const mostCharacters = 10_000_000;
+
 function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const content = contentOf(selection.text);
   const before = coverage(content.units, content.spans[marker]);
@@ -47,7 +50,7 @@ function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const isMarked = (some: Spans) => isWhollyCovered(content.units, some, before);
   const pressed = (removes: boolean) =>
     pressedWherePossible(
-      selection.text.length,
+      { textLength: selection.text.length, mostCharacters },
       lines,
       (some) => pressedLines(content, some, marker, removes),
       (some) => failingLines(content, some, marker, removes),
