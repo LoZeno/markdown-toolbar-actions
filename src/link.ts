@@ -16,7 +16,7 @@ const mostCharacters = 10_000_000;
 
 /** A mail address or a site without its protocol, which a link would take for a page of the site it is on. */
 const unfinishedAddresses = [
-  { address: /^[^\s@/?#:]+@[^\s@/?#]+\.[a-z]{2,}$/i, before: 'mailto:' },
+  { address: /^[^\s@/?#:]+@[^\s@/?#]+\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu, before: 'mailto:' },
   { address: /^www\.\S+$/i, before: 'https://' },
 ];
 
@@ -27,7 +27,7 @@ const addresses = [
   // A page or a part of one on the same site.
   /^(?:\.{0,2}\/|#)\S+$/,
   // A site or a file without the rest of its address, as in `example.com/a` or `readme.md`.
-  /^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/iu,
+  /^[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)*\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)(?::\d+)?(?:[/?#]\S*)?$/iu,
 ];
 
 /** What an address can hold as text, such as the marks in `https://x.invalid/*a*`, unlike a block it would start. */
@@ -250,7 +250,9 @@ function wordsSelected({ text, start, end }: TextSelection): Range {
 /** The address with the protocol it needs; one between angle brackets without any is a mail address. */
 function finished(address: string, isAutolink: boolean): string {
   if (isAutolink) {
-    return /^[a-z][a-z\d+.-]+:/i.test(address) ? address : `mailto:${address}`;
+    // Between angle brackets a backslash and an entity such as `&amp;` are only characters, but not in a link.
+    const literal = address.replace(/\\|&(?=#?\w+;)/g, '\\$&');
+    return /^[a-z][a-z\d+.-]+:/i.test(literal) ? literal : `mailto:${literal}`;
   }
   const before = unfinishedAddresses.find((one) => one.address.test(address))?.before ?? '';
   return `${before}${address}`;

@@ -6515,7 +6515,7 @@ var MarkdownActions = (() => {
   var addressToType = "url";
   var mostCharacters4 = 1e7;
   var unfinishedAddresses = [
-    { address: /^[^\s@/?#:]+@[^\s@/?#]+\.[a-z]{2,}$/i, before: "mailto:" },
+    { address: /^[^\s@/?#:]+@[^\s@/?#]+\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)$/iu, before: "mailto:" },
     { address: /^www\.\S+$/i, before: "https://" }
   ];
   var addresses = [
@@ -6525,7 +6525,7 @@ var MarkdownActions = (() => {
     // A page or a part of one on the same site.
     /^(?:\.{0,2}\/|#)\S+$/,
     // A site or a file without the rest of its address, as in `example.com/a` or `readme.md`.
-    /^[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*\.[a-z]{2,}(?::\d+)?(?:[/?#]\S*)?$/iu
+    /^[\p{L}\p{M}\p{N}_-]+(?:\.[\p{L}\p{M}\p{N}_-]+)*\.(?:[\p{L}\p{M}]{2,}|xn--[a-z\d-]+)(?::\d+)?(?:[/?#]\S*)?$/iu
   ];
   var inline = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
   var canChange = /^(?:Paragraph|HardBreak)$/;
@@ -6669,7 +6669,8 @@ var MarkdownActions = (() => {
   }
   function finished(address, isAutolink) {
     if (isAutolink) {
-      return /^[a-z][a-z\d+.-]+:/i.test(address) ? address : `mailto:${address}`;
+      const literal2 = address.replace(/\\|&(?=#?\w+;)/g, "\\$&");
+      return /^[a-z][a-z\d+.-]+:/i.test(literal2) ? literal2 : `mailto:${literal2}`;
     }
     const before = unfinishedAddresses.find((one) => one.address.test(address))?.before ?? "";
     return `${before}${address}`;

@@ -16085,6 +16085,181 @@
     }
   },
   {
+    "name": "link takes the name of a site with an ending in other letters",
+    "button": "link",
+    "text": "пример.рф",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "[text](пример.рф)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes the name of a site with an ending in other letters, pressed twice",
+    "button": "link",
+    "text": "пример.рф",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "пример.рф",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "link takes the name of a site with an ending that has marks on its letters",
+    "button": "link",
+    "text": "उदाहरण.भारत/a",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "[text](उदाहरण.भारत/a)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes the name of a site with an ending that has marks on its letters, pressed twice",
+    "button": "link",
+    "text": "उदाहरण.भारत/a",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "उदाहरण.भारत/a",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "link takes the name of a site with an ending written in ASCII",
+    "button": "link",
+    "text": "xn--e1afmkfd.xn--p1ai",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "[text](xn--e1afmkfd.xn--p1ai)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes the name of a site with an ending written in ASCII, pressed twice",
+    "button": "link",
+    "text": "xn--e1afmkfd.xn--p1ai",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "xn--e1afmkfd.xn--p1ai",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link takes a mail address with an ending in other letters",
+    "button": "link",
+    "text": "kira@пример.рф",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "[text](mailto:kira@пример.рф)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes a mail address with an ending in other letters, pressed twice",
+    "button": "link",
+    "text": "kira@пример.рф",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "mailto:kira@пример.рф",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link keeps a backslash of an address between angle brackets",
+    "button": "link",
+    "text": "<file:///C:\\_docs\\a.md>",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "[text](file:///C:\\\\_docs\\\\a.md)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link keeps a backslash of an address between angle brackets, pressed twice",
+    "button": "link",
+    "text": "<file:///C:\\_docs\\a.md>",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "file:///C:\\\\_docs\\\\a.md",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "link keeps an entity of an address between angle brackets",
+    "button": "link",
+    "text": "<https://x.invalid/?a&lt;b&c=1>",
+    "start": 0,
+    "end": 31,
+    "expected": {
+      "text": "[text](https://x.invalid/?a\\&lt;b&c=1)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link keeps an entity of an address between angle brackets, pressed twice",
+    "button": "link",
+    "text": "<https://x.invalid/?a&lt;b&c=1>",
+    "start": 0,
+    "end": 31,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/?a\\&lt;b&c=1",
+      "start": 0,
+      "end": 30
+    }
+  },
+  {
+    "name": "link keeps a loose parenthesis after a backslash of an address between angle brackets",
+    "button": "link",
+    "text": "<https://x.invalid/a\\(b>",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "[text](<https://x.invalid/a\\\\(b>)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link keeps a loose parenthesis after a backslash of an address between angle brackets, pressed twice",
+    "button": "link",
+    "text": "<https://x.invalid/a\\(b>",
+    "start": 0,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "https://x.invalid/a\\\\(b",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
     "name": "link takes words in brackets that are no links",
     "button": "link",
     "text": "[1][2][3]",
