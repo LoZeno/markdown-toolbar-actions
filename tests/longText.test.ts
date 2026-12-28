@@ -46,6 +46,17 @@ describe('bold on a long paragraph with thousands of escaped backticks', () => {
   );
 });
 
+describe('bold in empty tildes above a hundred thousand empty lines', () => {
+  it('does not search the lines after each of them for the end of a code block', () => {
+    const text = `~~~~${'\n'.repeat(100_000)}Zed`;
+    const started = Date.now();
+
+    press('bold', { text, start: 2, end: 2 });
+
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+});
+
 describe('inline code on hundreds of lines', () => {
   const text = hundredTimes(['npm ci', 'npm **test**', 'Read [docs][d].']);
   const all = { text: `${text}\n\n[d]: https://x.invalid`, start: 0, end: text.length };

@@ -529,7 +529,9 @@ function isEmptyPair(text: string, { start, end }: Range, caret: number): boolea
   if (text[caret - 1] === '*' && text[caret] === '*') {
     return /^[*\s]+$/.test(block);
   }
-  return start === caret - 2 && /^~{4}(?!~)/.test(block) && !/\n[\s>]*~{4,}\s*$/.test(block);
+  const [, ...later] = block.trimEnd().split('\n');
+  const isClosed = /^[\s>]*~{4,}$/.test(later.at(-1) ?? '');
+  return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
 }
 
 /**
