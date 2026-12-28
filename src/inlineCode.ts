@@ -11,6 +11,7 @@ import {
   isFilled,
   overlapOf,
   overlaps,
+  spanOf,
 } from './ranges.js';
 import type { TextSelection } from './textSelection.js';
 
@@ -83,6 +84,7 @@ function toggleWords(selection: TextSelection): TextSelection {
   const added = pieces.every(isCoded)
     ? null
     : pressedWherePossible(
+        reading.text.length,
         pieces,
         (some) => selectionWhenRight(reading, writtenWith(reading, some)),
         (some) => failingIn(reading, writtenWith(reading, some), some),
@@ -97,6 +99,7 @@ function toggleWords(selection: TextSelection): TextSelection {
 /** The text without the backticks of as much of the code as possible, or null when they all have to stay. */
 function withoutCode(reading: Reading, codes: readonly Code[]): TextSelection | null {
   const pressed = pressedWherePossible(
+    reading.text.length,
     codes,
     (some) => selectionWhenRight(reading, unwrapped(reading, some)),
     (some) => failingIn(reading, unwrapped(reading, some), some),
@@ -289,11 +292,7 @@ function pieceFinder({
   const containersIn = finderOfThoseOver(containers);
   const gapsIn = finderOfThoseOver(gaps);
   return (line) => {
-    const touched = [line, ...atomsIn(line)];
-    const whole = {
-      start: Math.min(...touched.map(({ start }) => start)),
-      end: Math.max(...touched.map(({ end }) => end)),
-    };
+    const whole = spanOf(line, atomsIn(line));
     const crossed = containersIn(whole).filter((one) => !contains(whole, one));
     let pieces: readonly Range[] = [whole];
     for (const one of crossed) {
@@ -599,12 +598,8 @@ function sourcesOf(reading: Reading, pieces: readonly Range[]): readonly Source[
   const added = pieces
     .filter((piece) => !isCoded(piece))
     .map(({ start, end }) => {
-      const touched = [{ start, end }, ...codesAt({ start: start - 1, end: end + 1 })];
-      return {
-        start: Math.min(...touched.map((one) => one.start)),
-        end: Math.max(...touched.map((one) => one.end)),
-        isCode: false,
-      };
+      const touched = codesAt({ start: start - 1, end: end + 1 });
+      return { ...spanOf({ start, end }, touched), isCode: false };
     });
   const kept = codesIn(reading, pieces.filter(isCoded)).map(({ start, end }) => ({
     start,

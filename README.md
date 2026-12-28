@@ -71,10 +71,11 @@ wiring.
 - For the other buttons, each line or paragraph is marked by itself. Pictures alone on their line, dividers and code
   blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of
-  a link's address. The same goes for Inline code right after a backslash, and at a caret where a letter would change
+  a link's address. The same goes for Inline code right after a backslash, unless a caret there can move past the
+  character after it, and at a caret where a letter would change
   what other words are, as between two loose backticks, or before backticks that an empty pair would join. With several
   lines selected, only the lines where that happens stay as they are; in a long text where many lines affect each other,
-  some beside them can stay too, so that a press takes no more than a few seconds.
+  some beside them can stay too, so that a press on 100,000 characters takes no more than a few seconds.
 - An asterisk that is text at an end of the selection stays outside the new marks, with the punctuation outside it: Bold
   on `200 credits*.` gives `**200 credits***.`.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word
@@ -194,7 +195,8 @@ Dependabot's included, also needs `npm run bundle` and the rebuilt file committe
 
 `tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same as the
 `wellFormed` cases. The texts are the same in every run. `tests/generatedCode.test.ts` does the
-same for Inline code. `tests/longText.test.ts` presses Italic on hundreds of lines, some of which cannot be marked.
+same for Inline code. `tests/longText.test.ts` presses Bold, Italic, Quote and Inline code on long texts, and checks
+how long that takes or how often the text is read.
 
 ## Release
 

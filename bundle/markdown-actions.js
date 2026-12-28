@@ -4590,18 +4590,18 @@ var MarkdownActions = (() => {
       }
     }
     addTyped();
-    const spanOf = ({ start, end }) => {
+    const spanOf2 = ({ start, end }) => {
       const last = firstUnitFrom(units, end);
       const more = typed !== null && end === typed.caret ? typed.characters.length : 0;
       return { start: firstUnitFrom(units, start), end: last + more };
     };
-    const spansOf = (marker) => phrases.filter((phrase) => phrase.marker === marker).map(({ open, close }) => spanOf({ start: open.end, end: close.start }));
+    const spansOf = (marker) => phrases.filter((phrase) => phrase.marker === marker).map(({ open, close }) => spanOf2({ start: open.end, end: close.start }));
     return {
       text,
       units,
       spans: { "*": spansOf("*"), "**": spansOf("**") },
-      wrappers: wrappers.map(spanOf),
-      structure: others.map(({ name: name2, ...range }) => ({ name: name2, ...spanOf(range) })).filter(({ start, end }) => start < end)
+      wrappers: wrappers.map(spanOf2),
+      structure: others.map(({ name: name2, ...range }) => ({ name: name2, ...spanOf2(range) })).filter(({ start, end }) => start < end)
     };
   }
   function pairedAround(phrases, caret) {
@@ -4707,9 +4707,9 @@ var MarkdownActions = (() => {
   var few = 8;
   var freeCharacters = 3e5;
   var freeRounds = 8;
-  var freeTries = 64;
-  function pressedWherePossible(lines, pressAll, failingIn2) {
-    const isSpent = spending(freeRounds);
+  var freeTries = 32;
+  function pressedWherePossible(textLength, lines, pressAll, failingIn2) {
+    const isSpent = spending(textLength, freeRounds);
     let kept = lines;
     let least = 0;
     while (kept.length > few) {
@@ -4717,36 +4717,34 @@ var MarkdownActions = (() => {
       if (selection !== null) {
         const pressed = { lines: kept, selection };
         const left = without(lines, kept);
-        return left.length > few ? pressed : pressedInHalves(left, limited(pressAll), pressed);
+        return left.length > few ? pressed : pressedInHalves(left, limited(textLength, pressAll), pressed);
       }
       const failing = failingIn2(kept);
       const [worst] = failing;
       if (worst === void 0) {
         break;
       }
-      least = isSpent(kept) ? Math.max(1, least * 2) : 0;
+      least = isSpent() ? Math.max(1, least * 2) : 0;
       const from = Math.max(0, Math.min(kept.indexOf(worst), kept.length - least));
       const beside = kept.slice(from, from + least);
       kept = without(kept, [...failing, ...beside]);
     }
-    return pressedInHalves(kept, limited(pressAll), null);
+    return pressedInHalves(kept, limited(textLength, pressAll), null);
   }
   function without(lines, others) {
     const left = new Set(others);
     return lines.filter((line) => !left.has(line));
   }
-  function spending(freeReads) {
+  function spending(textLength, freeReads) {
     let reads = 0;
-    let characters = 0;
-    return (lines) => {
+    return () => {
       reads += 1;
-      characters += lines.at(-1)?.end ?? 0;
-      return reads > freeReads && characters > freeCharacters;
+      return reads > freeReads && reads * textLength > freeCharacters;
     };
   }
-  function limited(pressAll) {
-    const isSpent = spending(freeTries);
-    return (lines) => isSpent(lines) ? null : pressAll(lines);
+  function limited(textLength, pressAll) {
+    const isSpent = spending(textLength, freeTries);
+    return (lines) => isSpent() ? null : pressAll(lines);
   }
   function pressedInHalves(lines, pressAll, before) {
     if (lines.length === 0) {
@@ -4777,6 +4775,15 @@ var MarkdownActions = (() => {
   }
   function overlapOf(one, other) {
     return { start: Math.max(one.start, other.start), end: Math.min(one.end, other.end) };
+  }
+  function spanOf(range, others) {
+    return others.reduce(
+      (span, { start, end }) => ({
+        start: Math.min(span.start, start),
+        end: Math.max(span.end, end)
+      }),
+      range
+    );
   }
   function cut(range, { start, end }) {
     return [
@@ -5043,6 +5050,7 @@ var MarkdownActions = (() => {
     const lines = selectedLines(selection, content2, before);
     const isMarked = (some) => isWhollyCovered(content2.units, some, before);
     const pressed = (removes) => pressedWherePossible(
+      selection.text.length,
       lines,
       (some) => pressedLines(content2, some, marker, removes),
       (some) => failingLines(content2, some, marker, removes)
@@ -5577,6 +5585,7 @@ var MarkdownActions = (() => {
     }
     const isCoded = codedIn(reading);
     const added = pieces.every(isCoded) ? null : pressedWherePossible(
+      reading.text.length,
       pieces,
       (some) => selectionWhenRight(reading, writtenWith(reading, some)),
       (some) => failingIn(reading, writtenWith(reading, some), some)
@@ -5588,6 +5597,7 @@ var MarkdownActions = (() => {
   }
   function withoutCode(reading, codes) {
     const pressed = pressedWherePossible(
+      reading.text.length,
       codes,
       (some) => selectionWhenRight(reading, unwrapped(reading, some)),
       (some) => failingIn(reading, unwrapped(reading, some), some)
@@ -5748,11 +5758,7 @@ var MarkdownActions = (() => {
     const containersIn = finderOfThoseOver(containers2);
     const gapsIn = finderOfThoseOver(gaps);
     return (line) => {
-      const touched = [line, ...atomsIn(line)];
-      const whole = {
-        start: Math.min(...touched.map(({ start }) => start)),
-        end: Math.max(...touched.map(({ end }) => end))
-      };
+      const whole = spanOf(line, atomsIn(line));
       const crossed = containersIn(whole).filter((one) => !contains(whole, one));
       let pieces = [whole];
       for (const one of crossed) {
@@ -5983,12 +5989,8 @@ var MarkdownActions = (() => {
     const isCoded = codedIn(reading);
     const codesAt = finderOfThoseOver(reading.codes);
     const added = pieces.filter((piece) => !isCoded(piece)).map(({ start, end }) => {
-      const touched = [{ start, end }, ...codesAt({ start: start - 1, end: end + 1 })];
-      return {
-        start: Math.min(...touched.map((one) => one.start)),
-        end: Math.max(...touched.map((one) => one.end)),
-        isCode: false
-      };
+      const touched = codesAt({ start: start - 1, end: end + 1 });
+      return { ...spanOf({ start, end }, touched), isCode: false };
     });
     const kept = codesIn(reading, pieces.filter(isCoded)).map(({ start, end }) => ({
       start,

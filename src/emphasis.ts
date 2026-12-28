@@ -47,6 +47,7 @@ function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const isMarked = (some: Spans) => isWhollyCovered(content.units, some, before);
   const pressed = (removes: boolean) =>
     pressedWherePossible(
+      selection.text.length,
       lines,
       (some) => pressedLines(content, some, marker, removes),
       (some) => failingLines(content, some, marker, removes),

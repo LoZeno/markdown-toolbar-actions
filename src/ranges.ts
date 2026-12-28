@@ -16,6 +16,17 @@ export function overlapOf(one: Range, other: Range): Range {
   return { start: Math.max(one.start, other.start), end: Math.min(one.end, other.end) };
 }
 
+/** From the first start to the last end of a range and some others, which can be more than a function takes arguments. */
+export function spanOf(range: Range, others: readonly Range[]): Range {
+  return others.reduce(
+    (span, { start, end }) => ({
+      start: Math.min(span.start, start),
+      end: Math.max(span.end, end),
+    }),
+    range,
+  );
+}
+
 /** What is left of a range on both sides of another one. */
 export function cut(range: Range, { start, end }: Range): readonly Range[] {
   return [

@@ -10827,7 +10827,7 @@
     }
   },
   {
-    "name": "inline code leaves a caret between a backslash and a backtick alone",
+    "name": "inline code moves a caret between a backslash and a backtick past that backtick",
     "button": "inlineCode",
     "text": "\\`npm`",
     "start": 1,
@@ -10839,7 +10839,7 @@
     }
   },
   {
-    "name": "inline code leaves a caret between a backslash and a backtick alone, pressed twice",
+    "name": "inline code moves a caret between a backslash and a backtick past that backtick, pressed twice",
     "button": "inlineCode",
     "text": "\\`npm`",
     "start": 1,

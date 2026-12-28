@@ -115,6 +115,34 @@ describe('inline code on hundreds of lines that change together', () => {
   });
 });
 
+describe('a few failing lines above a long text', () => {
+  const below = `\n\n${'Words of a paragraph that is not selected.\n\n'.repeat(2500)}`;
+
+  it.each([
+    ['inlineCode', '`[x`\n'.repeat(150), '](https://x.invalid)'],
+    ['bold', '2*3\n**c ``\n'.repeat(75), ''],
+  ] as const)(
+    'reads the text only a few times: %s',
+    { timeout: 30_000 },
+    (button, selected, end) => {
+      const parse = vi.spyOn(contentParser, 'parse');
+      parse.mockClear();
+
+      press(button, { text: selected.trimEnd() + end + below, start: 0, end: selected.length - 1 });
+
+      expect(parse.mock.calls.length).toBeLessThan(250);
+    },
+  );
+});
+
+describe('inline code on a line with more escaped characters than a function takes arguments', () => {
+  it('makes the line code', { timeout: 20_000 }, () => {
+    const text = '\\*'.repeat(130_000);
+
+    expect(press('inlineCode', { text, start: 0, end: text.length }).text).toBe(`\`${text}\``);
+  });
+});
+
 describe('bold on a short text where many lines cannot be marked', () => {
   it('still marks the last line', () => {
     const text = `${'2*3\n**c ``\n'.repeat(22)}Read this`;
