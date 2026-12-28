@@ -67,6 +67,19 @@ function blocksOf(text: string): string {
   return names.join(' ');
 }
 
+/** The links and phrases of a text, in order. */
+function linksAndPhrasesOf(text: string): string {
+  const names: string[] = [];
+  contentTree(text).tree.iterate({
+    enter: ({ name }) => {
+      if (/^(?:Link|Autolink|Emphasis|StrongEmphasis)$/.test(name)) {
+        names.push(name);
+      }
+    },
+  });
+  return names.join(' ');
+}
+
 const shown = (selection: TextSelection) => ({
   ...selection,
   result: press('inlineCode', selection).text,
@@ -83,6 +96,25 @@ describe('inline code on generated texts', { timeout: 60_000 }, () => {
     const carets = Array.from({ length: 2000 }, () => caretIn(generatedText(words)));
 
     expect(carets.filter((one) => twice(one) !== one.text).map(shown)).toEqual([]);
+  });
+
+  it('keeps each link and phrase when a letter is typed at the caret it gives', () => {
+    const withLabel = [...words, '[docs][]'];
+    const carets = Array.from({ length: 2000 }, () => {
+      const lines = generatedText(withLabel);
+      return { ...caretIn(lines), text: `${lines}\n\n[docs]: https://x.invalid` };
+    });
+    const typed = ({ text, end }: TextSelection) => `${text.slice(0, end)}x${text.slice(end)}`;
+
+    expect(
+      carets
+        .map((before) => ({ before, after: press('inlineCode', before) }))
+        .filter(({ before, after }) => after.text !== before.text)
+        .filter(
+          ({ before, after }) => linksAndPhrasesOf(typed(after)) !== linksAndPhrasesOf(before.text),
+        )
+        .map(({ before }) => shown(before)),
+    ).toEqual([]);
   });
 
   it('changes nothing but backticks and the spaces beside them', () => {
