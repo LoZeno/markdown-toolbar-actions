@@ -14,7 +14,7 @@ const boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]|(?=\r?$))/;
 /** A list marker with the box of a task after it. */
 const taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
 
-const boxBeforeWords = /^\[[ xX]\](?:[ \t]|(?=\r?$))/;
+const markersAfterMarker = /^(?:(?:[-*+]|\d{1,9}[.)]) )*(?:#{1,6} )?/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
@@ -44,10 +44,21 @@ export function markedLine(text: string, { start, end }: Range): MarkedLine {
   return { start, end, quotes, indent, markers, words: marked.slice(markers.length) };
 }
 
-/** The line with a box that starts its words, as in `[x] Zed`, as one of its markers, so that a new marker takes it in. */
-export function withBoxAsMarker(line: MarkedLine): MarkedLine {
-  const [box = ''] = boxBeforeWords.exec(line.words) ?? [];
-  return { ...line, markers: line.markers + box, words: line.words.slice(box.length) };
+/**
+ * The line with everything among its markers that a box before its words would turn into text: a number after another
+ * marker, as in `- 1. Zed`, and a box that starts the words, as in `[x] Zed`.
+ */
+export function withAllMarkers(line: MarkedLine): MarkedLine {
+  const isInItem = endsInListMarker.test(line.markers);
+  const more = isInItem ? (markersAfterMarker.exec(line.words)?.[0] ?? '') : '';
+  const box = boxAfterMarker.exec(line.words.slice(more.length))?.[0] ?? '';
+  const added = more + box;
+  return { ...line, markers: line.markers + added, words: line.words.slice(added.length) };
+}
+
+/** Whether a list item starts with a quote, as in `- > Zed`, which a box before it would turn into text. */
+export function startsWithQuote({ markers, words }: MarkedLine): boolean {
+  return endsInListMarker.test(markers) && quoteMarker.test(words);
 }
 
 /** The marker of a task, with the box as it is in the markers of a line that is a task already. */

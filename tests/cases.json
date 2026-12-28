@@ -23358,5 +23358,155 @@
       "start": 7,
       "end": 8
     }
+  },
+  {
+    "name": "task list keeps a done task done behind a bullet and a number",
+    "button": "taskList",
+    "text": "- 1. [x] a",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "- [x] a",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a bullet and a number, pressed twice",
+    "button": "taskList",
+    "text": "- 1. [x] a",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 1
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind two numbers",
+    "button": "taskList",
+    "text": "1. 1. [x] a",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- [x] a",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind two numbers, pressed twice",
+    "button": "taskList",
+    "text": "1. 1. [x] a",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list takes the place of a bullet and a number",
+    "button": "taskList",
+    "text": "- 1. a",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- [ ] a",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list takes the place of a bullet and a number, pressed twice",
+    "button": "taskList",
+    "text": "- 1. a",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list leaves an item that starts with a quote alone",
+    "button": "taskList",
+    "text": "- > a",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- > a",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "task list leaves an item that starts with a quote alone, pressed twice",
+    "button": "taskList",
+    "text": "- > a",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- > a",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "task list leaves an item that starts with a quote alone beside another item",
+    "button": "taskList",
+    "text": "- > a\n- b",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "- > a\n- [ ] b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "task list leaves an item that starts with a quote alone beside another item, pressed twice",
+    "button": "taskList",
+    "text": "- > a\n- b",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "- > a\nb",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "task list goes inside the quote on the second line of an item that starts with one",
+    "button": "taskList",
+    "text": "- > a\n  > b",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "- > a\n  > - [ ] b",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "task list goes inside the quote on the second line of an item that starts with one, pressed twice",
+    "button": "taskList",
+    "text": "- > a\n  > b",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- > a\n  > b",
+      "start": 0,
+      "end": 11
+    }
   }
 ]

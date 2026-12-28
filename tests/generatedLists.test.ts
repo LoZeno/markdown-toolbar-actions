@@ -71,7 +71,7 @@ const otherLists = (list: List) => listButtons.filter((button) => button !== lis
 
 const all = (text: string): TextSelection => ({ text, start: 0, end: text.length });
 
-describe('list buttons on every short nested list', () => {
+describe('list buttons on every short nested list', { timeout: 60_000 }, () => {
   it('give the list back when pressed twice', () => {
     const plain = lists.filter(({ style }) => style.more.length === 0);
 

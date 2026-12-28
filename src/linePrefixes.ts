@@ -9,7 +9,8 @@ import {
   markerWidth,
   taskMarkerOf,
   widthOf,
-  withBoxAsMarker,
+  startsWithQuote,
+  withAllMarkers,
   type MarkedLine,
 } from './markedLine.js';
 import type { TextSelection } from './textSelection.js';
@@ -39,9 +40,8 @@ export function prefixLines(selection: TextSelection, prefix: Prefix): TextSelec
     .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '')
     .filter((line) => !isUnderline(text, line))
     .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine))
-    .map((line) =>
-      isTaskList && markerKind(line.markers) !== kind ? withBoxAsMarker(line) : line,
-    );
+    .map((line) => (isTaskList && markerKind(line.markers) !== kind ? withAllMarkers(line) : line))
+    .filter((line) => !isTaskList || !startsWithQuote(line));
   if (lines.length === 0) {
     return selection;
   }

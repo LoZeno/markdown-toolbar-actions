@@ -116,12 +116,13 @@ wiring.
   The host's own Markdown renderer has to know strikethrough, which is no part of CommonMark.
 - `taskList` makes a task with an empty box, `- [ ] `, of each selected line, also of one with another list marker or a
   heading marker. The box counts as a part of the list marker: when every selected line is a task, the press takes the
-  marker away with its box, done or not, and Bulleted list, Numbered list and Heading replace both. When only some of the
-  lines are tasks, those keep their boxes, done ones too. A box is `[ ]`, `[x]` or `[X]` right after a list marker, with a
-  space or the end of the line behind it. One that starts the words of a line becomes the box of the new task, so
-  `[x] Zed` gives `- [x] Zed`. The other buttons mark the words after the box, and at a caret in the box they
-  go after it; one without a space behind it they leave alone. The host's own Markdown renderer has to know task lists,
-  which are no part of CommonMark.
+  marker away with its box, done or not, and Bulleted list, Numbered list and Heading replace both. When only some of
+  the lines are tasks, those keep their boxes, done ones too. A box is `[ ]`, `[x]` or `[X]` right after a list marker,
+  with a space or the end of the line behind it. One that starts the words of a line becomes the box of the new task, so
+  `[x] Zed` gives `- [x] Zed`. An item that starts with a quote, as in `- > Zed`, stays as it is, since a box would make
+  text of the `>`. All list markers of a line go, so `- 1. Zed` gives `- [ ] Zed`. The other buttons mark the words
+  after the box, and at a caret in the box they go after it; one without a space behind it they leave alone. The host's
+  own Markdown renderer has to know task lists, which are no part of CommonMark.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the

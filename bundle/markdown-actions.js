@@ -6476,7 +6476,7 @@ var MarkdownActions = (() => {
   var endsInListMarker = /[-*+.)] $/;
   var boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]|(?=\r?$))/;
   var taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
-  var boxBeforeWords = /^\[[ xX]\](?:[ \t]|(?=\r?$))/;
+  var markersAfterMarker = /^(?:(?:[-*+]|\d{1,9}[.)]) )*(?:#{1,6} )?/;
   var widestGap = 4;
   function markedLine(text, { start, end }) {
     const quotes = [];
@@ -6492,9 +6492,15 @@ var MarkdownActions = (() => {
     const markers3 = listed + (box2?.[0] ?? "");
     return { start, end, quotes, indent, markers: markers3, words: marked.slice(markers3.length) };
   }
-  function withBoxAsMarker(line) {
-    const [box2 = ""] = boxBeforeWords.exec(line.words) ?? [];
-    return { ...line, markers: line.markers + box2, words: line.words.slice(box2.length) };
+  function withAllMarkers(line) {
+    const isInItem = endsInListMarker.test(line.markers);
+    const more = isInItem ? markersAfterMarker.exec(line.words)?.[0] ?? "" : "";
+    const box2 = boxAfterMarker.exec(line.words.slice(more.length))?.[0] ?? "";
+    const added = more + box2;
+    return { ...line, markers: line.markers + added, words: line.words.slice(added.length) };
+  }
+  function startsWithQuote({ markers: markers3, words }) {
+    return endsInListMarker.test(markers3) && quoteMarker.test(words);
   }
   function taskMarkerOf(markers3) {
     return `- [${/\[([xX])\]/.exec(markers3)?.[1] ?? " "}] `;
@@ -6556,9 +6562,7 @@ var MarkdownActions = (() => {
     const isHeading = prefix(1, "").startsWith("#");
     const kind = markerKind(prefix(1, ""));
     const isTaskList = kind === taskMarkerOf("");
-    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine)).map(
-      (line) => isTaskList && markerKind(line.markers) !== kind ? withBoxAsMarker(line) : line
-    );
+    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine)).map((line) => isTaskList && markerKind(line.markers) !== kind ? withAllMarkers(line) : line).filter((line) => !isTaskList || !startsWithQuote(line));
     if (lines.length === 0) {
       return selection;
     }
