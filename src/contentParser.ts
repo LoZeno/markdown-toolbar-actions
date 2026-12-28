@@ -1,5 +1,6 @@
 import {
   parser as markdownParser,
+  type DelimiterType,
   type InlineContext,
   type Line,
   type MarkdownParser,
@@ -11,6 +12,9 @@ import {
 const lessThan = '<'.charCodeAt(0);
 const backtick = '`'.charCodeAt(0);
 const backslash = '\\'.charCodeAt(0);
+const tilde = '~'.charCodeAt(0);
+
+const strikethrough: DelimiterType = { resolve: 'Strikethrough', mark: 'StrikethroughMark' };
 
 const noLists = { stack: [] };
 
@@ -113,9 +117,9 @@ function isAfterEscapedBacktick(context: InlineContext, position: number): boole
   return (position - 1 - start) % 2 === 1;
 }
 
-function countBackticks(context: InlineContext, position: number): number {
+function countOf(character: number, context: InlineContext, position: number): number {
   let end = position;
-  while (context.char(end) === backtick) {
+  while (context.char(end) === character) {
     end += 1;
   }
   return end - position;
@@ -133,7 +137,7 @@ function closingBackticks(context: InlineContext, from: number, fence: number): 
   }
   let position = from;
   while (position < context.end) {
-    const count = countBackticks(context, position);
+    const count = countOf(backtick, context, position);
     if (count === fence) {
       return position;
     }
@@ -141,6 +145,19 @@ function closingBackticks(context: InlineContext, from: number, fence: number): 
   }
   unclosed.add(fence);
   return -1;
+}
+
+/** Whether marks can open and close a phrase, by the rule that Markdown has for asterisks. */
+function sidesOf(context: InlineContext, start: number, end: number) {
+  const before = context.slice(start - 1, start);
+  const after = context.slice(end, end + 1);
+  const isSpace = (character: string) => /^\s?$/.test(character);
+  const isPunctuation = (character: string) => /[\p{P}\p{S}]/u.test(character);
+  return {
+    canOpen: !isSpace(after) && (!isPunctuation(after) || isSpace(before) || isPunctuation(before)),
+    canClose:
+      !isSpace(before) && (!isPunctuation(before) || isSpace(after) || isPunctuation(after)),
+  };
 }
 
 /**
@@ -151,6 +168,7 @@ export const contentParser = withBlockContinuations(
   withParagraphEnds(
     markdownParser.configure({
       remove: ['HTMLBlock'],
+      defineNodes: ['Strikethrough', 'StrikethroughMark'],
       parseBlock: [
         {
           // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
@@ -162,6 +180,22 @@ export const contentParser = withBlockContinuations(
       ],
       parseInline: [
         {
+          // The parser's own extension also finds marks in a row of three tildes, which GitHub reads as text.
+          name: 'Strikethrough',
+          after: 'Emphasis',
+          parse(context, next, position) {
+            if (next !== tilde) {
+              return -1;
+            }
+            const end = position + countOf(tilde, context, position);
+            if (end - position !== 2) {
+              return end;
+            }
+            const { canOpen, canClose } = sidesOf(context, position, end);
+            return context.addDelimiter(strikethrough, position, end, canOpen, canClose);
+          },
+        },
+        {
           // The parser takes no backticks right after another one as the start of code, also when a backslash makes that
           // one text.
           name: 'CodeAfterEscapedBacktick',
@@ -170,7 +204,7 @@ export const contentParser = withBlockContinuations(
             if (next !== backtick || !isAfterEscapedBacktick(context, position)) {
               return -1;
             }
-            const fence = countBackticks(context, position);
+            const fence = countOf(backtick, context, position);
             const closeStart = closingBackticks(context, position + fence, fence);
             if (closeStart < 0) {
               return -1;

@@ -35,6 +35,18 @@ describe('press', () => {
     ]);
   });
 
+  it('adds bold and strikethrough on an empty line and removes them, the inner one first', () => {
+    const empty = { text: '', start: 0, end: 0 };
+    const bold = press('bold', empty);
+    const both = press('strikethrough', bold);
+
+    expect([both, press('strikethrough', both), press('bold', bold)]).toEqual([
+      { text: '**~~~~**', start: 4, end: 4 },
+      bold,
+      empty,
+    ]);
+  });
+
   it('lists the toolbar buttons', () => {
     expect(buttons).toEqual([
       'bold',
@@ -53,6 +65,7 @@ describe('press', () => {
       'divider',
       'link',
       'image',
+      'strikethrough',
     ]);
   });
 });
@@ -64,6 +77,12 @@ describe('readEmphasis', () => {
       { bold: true, letters: 'me' },
       { bold: false, letters: 'Zed' },
     ]);
+  });
+});
+
+describe('readEmphasis on struck words', () => {
+  it('reads the bold in them and leaves the strikethrough out', () => {
+    expect(readEmphasis('~~Zed **pays**~~')).toEqual([{ bold: true, letters: 'pays' }]);
   });
 });
 

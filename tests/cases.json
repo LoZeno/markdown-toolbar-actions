@@ -19558,5 +19558,921 @@
       "start": 5,
       "end": 13
     }
+  },
+  {
+    "name": "strikethrough puts the marks around the selection",
+    "button": "strikethrough",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "wellFormed": true,
+    "expected": {
+      "text": "Owes ~~me~~ 200",
+      "start": 7,
+      "end": 9
+    }
+  },
+  {
+    "name": "strikethrough puts the marks around the selection, pressed twice",
+    "button": "strikethrough",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Owes me 200",
+      "start": 5,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough leaves the spaces beside the words out",
+    "button": "strikethrough",
+    "text": "Owes me 200",
+    "start": 4,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "Owes ~~me~~ 200",
+      "start": 7,
+      "end": 9
+    }
+  },
+  {
+    "name": "strikethrough leaves the spaces beside the words out, pressed twice",
+    "button": "strikethrough",
+    "text": "Owes me 200",
+    "start": 4,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Owes me 200",
+      "start": 5,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough in an empty text puts the caret between the marks",
+    "button": "strikethrough",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough in an empty text puts the caret between the marks, pressed twice",
+    "button": "strikethrough",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "strikethrough marks each list item",
+    "button": "strikethrough",
+    "text": "- Zed\n- Vex",
+    "start": 0,
+    "end": 11,
+    "wellFormed": true,
+    "expected": {
+      "text": "- ~~Zed~~\n- ~~Vex~~",
+      "start": 4,
+      "end": 17
+    }
+  },
+  {
+    "name": "strikethrough marks each list item, pressed twice",
+    "button": "strikethrough",
+    "text": "- Zed\n- Vex",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- Zed\n- Vex",
+      "start": 2,
+      "end": 11
+    }
+  },
+  {
+    "name": "strikethrough marks each paragraph",
+    "button": "strikethrough",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "~~Zed~~\n\n~~Vex~~",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough marks each paragraph, pressed twice",
+    "button": "strikethrough",
+    "text": "Zed\n\nVex",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\nVex",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "strikethrough marks lines ending in CRLF",
+    "button": "strikethrough",
+    "text": "Zed\r\nVex",
+    "start": 0,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "~~Zed~~\r\n~~Vex~~",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough marks lines ending in CRLF, pressed twice",
+    "button": "strikethrough",
+    "text": "Zed\r\nVex",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\r\nVex",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "strikethrough goes before the closing marker of a heading",
+    "button": "strikethrough",
+    "text": "## Kira ##",
+    "start": 0,
+    "end": 10,
+    "wellFormed": true,
+    "expected": {
+      "text": "## ~~Kira~~ ##",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "strikethrough goes before the closing marker of a heading, pressed twice",
+    "button": "strikethrough",
+    "text": "## Kira ##",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "## Kira ##",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough marks a part of a word",
+    "button": "strikethrough",
+    "text": "Zed",
+    "start": 1,
+    "end": 2,
+    "wellFormed": true,
+    "expected": {
+      "text": "Z~~e~~d",
+      "start": 3,
+      "end": 4
+    }
+  },
+  {
+    "name": "strikethrough marks a part of a word, pressed twice",
+    "button": "strikethrough",
+    "text": "Zed",
+    "start": 1,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "Zed",
+      "start": 1,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough goes away from the words selected in a longer phrase",
+    "button": "strikethrough",
+    "text": "~~Zed pays now~~",
+    "start": 6,
+    "end": 10,
+    "expected": {
+      "text": "~~Zed~~ pays ~~now~~",
+      "start": 8,
+      "end": 12
+    }
+  },
+  {
+    "name": "strikethrough goes away from the words selected in a longer phrase, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed pays now~~",
+    "start": 6,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed pays now~~",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "strikethrough joins the struck phrase beside the words",
+    "button": "strikethrough",
+    "text": "~~Zed~~ pays",
+    "start": 8,
+    "end": 12,
+    "wellFormed": true,
+    "expected": {
+      "text": "~~Zed pays~~",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "strikethrough joins the struck phrase beside the words, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed~~ pays",
+    "start": 8,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed~~ pays",
+      "start": 8,
+      "end": 12
+    }
+  },
+  {
+    "name": "strikethrough goes around a bold phrase",
+    "button": "strikethrough",
+    "text": "**Zed** pays",
+    "start": 0,
+    "end": 12,
+    "wellFormed": true,
+    "expected": {
+      "text": "~~**Zed** pays~~",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough goes around a bold phrase, pressed twice",
+    "button": "strikethrough",
+    "text": "**Zed** pays",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed** pays",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "strikethrough goes inside a bold phrase",
+    "button": "strikethrough",
+    "text": "**Zed**",
+    "start": 2,
+    "end": 5,
+    "wellFormed": true,
+    "expected": {
+      "text": "**~~Zed~~**",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough goes inside a bold phrase, pressed twice",
+    "button": "strikethrough",
+    "text": "**Zed**",
+    "start": 2,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed**",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "strikethrough across an end of a bold phrase marks the words apart",
+    "button": "strikethrough",
+    "text": "Zed pays **Vex now**",
+    "start": 4,
+    "end": 14,
+    "wellFormed": true,
+    "expected": {
+      "text": "Zed ~~pays~~ **~~Vex~~ now**",
+      "start": 6,
+      "end": 20
+    }
+  },
+  {
+    "name": "strikethrough across an end of a bold phrase marks the words apart, pressed twice",
+    "button": "strikethrough",
+    "text": "Zed pays **Vex now**",
+    "start": 4,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays **Vex now**",
+      "start": 4,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough across an end of an italic phrase with underscores marks the words apart",
+    "button": "strikethrough",
+    "text": "_Zed pays_ Vex",
+    "start": 5,
+    "end": 14,
+    "wellFormed": true,
+    "expected": {
+      "text": "_Zed ~~pays~~_ ~~Vex~~",
+      "start": 7,
+      "end": 20
+    }
+  },
+  {
+    "name": "strikethrough across an end of an italic phrase with underscores marks the words apart, pressed twice",
+    "button": "strikethrough",
+    "text": "_Zed pays_ Vex",
+    "start": 5,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "_Zed pays_ Vex",
+      "start": 5,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough across an end of a link marks the words apart",
+    "button": "strikethrough",
+    "text": "[Zed pays](a.md) now",
+    "start": 5,
+    "end": 20,
+    "wellFormed": true,
+    "expected": {
+      "text": "[Zed ~~pays~~](a.md) ~~now~~",
+      "start": 7,
+      "end": 26
+    }
+  },
+  {
+    "name": "strikethrough across an end of a link marks the words apart, pressed twice",
+    "button": "strikethrough",
+    "text": "[Zed pays](a.md) now",
+    "start": 5,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "[Zed pays](a.md) now",
+      "start": 5,
+      "end": 20
+    }
+  },
+  {
+    "name": "strikethrough marks the whole of a piece of code",
+    "button": "strikethrough",
+    "text": "run `npm`",
+    "start": 6,
+    "end": 7,
+    "expected": {
+      "text": "run ~~`npm`~~",
+      "start": 6,
+      "end": 11
+    }
+  },
+  {
+    "name": "strikethrough marks the whole of a piece of code, pressed twice",
+    "button": "strikethrough",
+    "text": "run `npm`",
+    "start": 6,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "run `npm`",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "strikethrough leaves a picture alone",
+    "button": "strikethrough",
+    "text": "![Kira](k.png)",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "![Kira](k.png)",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough leaves a picture alone, pressed twice",
+    "button": "strikethrough",
+    "text": "![Kira](k.png)",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "![Kira](k.png)",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough leaves a code block alone",
+    "button": "strikethrough",
+    "text": "~~~\nZed\n~~~",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "~~~\nZed\n~~~",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough leaves a code block alone, pressed twice",
+    "button": "strikethrough",
+    "text": "~~~\nZed\n~~~",
+    "start": 4,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "~~~\nZed\n~~~",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough leaves a word right after a loose tilde alone",
+    "button": "strikethrough",
+    "text": "~5 credits",
+    "start": 1,
+    "end": 2,
+    "expected": {
+      "text": "~5 credits",
+      "start": 1,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough leaves a word right after a loose tilde alone, pressed twice",
+    "button": "strikethrough",
+    "text": "~5 credits",
+    "start": 1,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~5 credits",
+      "start": 1,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough leaves a loose tilde outside its marks",
+    "button": "strikethrough",
+    "text": "~5 credits~.",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "~5 credits~.",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "strikethrough leaves a loose tilde outside its marks, pressed twice",
+    "button": "strikethrough",
+    "text": "~5 credits~.",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "~5 credits~.",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "strikethrough reads three tildes as text",
+    "button": "strikethrough",
+    "text": "~~~ Zed",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "~~~ Zed",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough reads three tildes as text, pressed twice",
+    "button": "strikethrough",
+    "text": "~~~ Zed",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "~~~ Zed",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough reads a tilde after a backslash as text",
+    "button": "strikethrough",
+    "text": "\\~~Zed~~",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "\\~~Zed~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough reads a tilde after a backslash as text, pressed twice",
+    "button": "strikethrough",
+    "text": "\\~~Zed~~",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "\\~~Zed~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough at the end of its words ends the phrase",
+    "button": "strikethrough",
+    "text": "~~Zed~~",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "~~Zed~~",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "strikethrough at the end of its words ends the phrase, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed~~",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed~~",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "strikethrough after a space typed in its phrase ends the phrase",
+    "button": "strikethrough",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "~~Zed~~ ",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "strikethrough after a space typed in its phrase ends the phrase, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed ~~",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed ~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough at a caret inside a phrase ends it there",
+    "button": "strikethrough",
+    "text": "~~Zed pays~~",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "~~Zed~~ ~~pays~~",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "strikethrough at a caret inside a phrase ends it there, pressed twice",
+    "button": "strikethrough",
+    "text": "~~Zed pays~~",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed pays~~",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "strikethrough at a caret in empty bold marks goes between them",
+    "button": "strikethrough",
+    "text": "****",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "**~~~~**",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "strikethrough at a caret in empty bold marks goes between them, pressed twice",
+    "button": "strikethrough",
+    "text": "****",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "****",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "strikethrough at a caret in empty italic marks inside a word does nothing",
+    "button": "strikethrough",
+    "text": "Ze**d",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "Ze**d",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "strikethrough at a caret in empty italic marks inside a word does nothing, pressed twice",
+    "button": "strikethrough",
+    "text": "Ze**d",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "Ze**d",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold goes inside empty tildes",
+    "button": "bold",
+    "text": "~~~~",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~****~~",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "bold goes inside empty tildes, pressed twice",
+    "button": "bold",
+    "text": "~~~~",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "italic goes inside empty tildes",
+    "button": "italic",
+    "text": "~~~~",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~**~~",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "italic goes inside empty tildes, pressed twice",
+    "button": "italic",
+    "text": "~~~~",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bold goes around a struck phrase",
+    "button": "bold",
+    "text": "~~Zed~~ pays",
+    "start": 0,
+    "end": 12,
+    "wellFormed": true,
+    "expected": {
+      "text": "**~~Zed~~ pays**",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "bold goes around a struck phrase, pressed twice",
+    "button": "bold",
+    "text": "~~Zed~~ pays",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed~~ pays",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "bold across an end of a struck phrase marks the words apart",
+    "button": "bold",
+    "text": "~~Zed pays~~ now",
+    "start": 6,
+    "end": 16,
+    "wellFormed": true,
+    "expected": {
+      "text": "~~Zed **pays**~~ **now**",
+      "start": 8,
+      "end": 22
+    }
+  },
+  {
+    "name": "bold across an end of a struck phrase marks the words apart, pressed twice",
+    "button": "bold",
+    "text": "~~Zed pays~~ now",
+    "start": 6,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed pays~~ now",
+      "start": 6,
+      "end": 16
+    }
+  },
+  {
+    "name": "italic across an end of a struck phrase marks the words apart",
+    "button": "italic",
+    "text": "Zed ~~pays now~~",
+    "start": 0,
+    "end": 10,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed* ~~*pays* now~~",
+      "start": 1,
+      "end": 13
+    }
+  },
+  {
+    "name": "italic across an end of a struck phrase marks the words apart, pressed twice",
+    "button": "italic",
+    "text": "Zed ~~pays now~~",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Zed ~~pays now~~",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code across an end of a struck phrase marks the words apart",
+    "button": "inlineCode",
+    "text": "~~Zed pays~~ now",
+    "start": 6,
+    "end": 16,
+    "expected": {
+      "text": "~~Zed `pays`~~ `now`",
+      "start": 7,
+      "end": 19
+    }
+  },
+  {
+    "name": "inline code across an end of a struck phrase marks the words apart, pressed twice",
+    "button": "inlineCode",
+    "text": "~~Zed pays~~ now",
+    "start": 6,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed pays~~ now",
+      "start": 6,
+      "end": 16
+    }
+  },
+  {
+    "name": "link leaves words across an end of a struck phrase alone",
+    "button": "link",
+    "text": "~~Zed pays~~ now",
+    "start": 6,
+    "end": 16,
+    "expected": {
+      "text": "~~Zed pays~~ now",
+      "start": 6,
+      "end": 16
+    }
+  },
+  {
+    "name": "link leaves words across an end of a struck phrase alone, pressed twice",
+    "button": "link",
+    "text": "~~Zed pays~~ now",
+    "start": 6,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "~~Zed pays~~ now",
+      "start": 6,
+      "end": 16
+    }
+  },
+  {
+    "name": "link goes inside empty tildes",
+    "button": "link",
+    "text": "~~~~",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~[text](url)~~",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes inside empty tildes, pressed twice",
+    "button": "link",
+    "text": "~~~~",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "link takes an address with tildes in it",
+    "button": "link",
+    "text": "a.md/~~b~~",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "[text](a.md/~~b~~)",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link takes an address with tildes in it, pressed twice",
+    "button": "link",
+    "text": "a.md/~~b~~",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "a.md/~~b~~",
+      "start": 0,
+      "end": 10
+    }
   }
 ]

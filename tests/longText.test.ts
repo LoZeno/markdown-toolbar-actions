@@ -402,6 +402,16 @@ describe('image on a text with thousands of pictures', () => {
   });
 });
 
+describe('strikethrough on a text with thousands of struck words', () => {
+  it('strikes the words beside them too', { timeout: 30_000 }, () => {
+    const text = '~~Zed~~ pays\n\n'.repeat(5000);
+
+    const result = press('strikethrough', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('~~Zed pays~~\n\n'.repeat(5000));
+  });
+});
+
 describe('image in thousands of quotes or list items inside each other', () => {
   it.each(nested)('goes after their markers: $marker', { timeout: 30_000 }, ({ marker, depth }) => {
     const text = marker.repeat(depth);

@@ -25,6 +25,7 @@ export const buttons = [
   'divider',
   'link',
   'image',
+  'strikethrough',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -46,6 +47,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   divider: toggleDivider,
   link: toggleLink,
   image: toggleImage,
+  strikethrough: (selection) => wrap(selection, '~~'),
 };
 
 /**

@@ -4221,6 +4221,8 @@ var MarkdownActions = (() => {
   var lessThan = "<".charCodeAt(0);
   var backtick = "`".charCodeAt(0);
   var backslash = "\\".charCodeAt(0);
+  var tilde = "~".charCodeAt(0);
+  var strikethrough = { resolve: "Strikethrough", mark: "StrikethroughMark" };
   var noLists = { stack: [] };
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
   var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
@@ -4264,9 +4266,9 @@ var MarkdownActions = (() => {
     }
     return (position - 1 - start) % 2 === 1;
   }
-  function countBackticks(context, position) {
+  function countOf(character, context, position) {
     let end = position;
-    while (context.char(end) === backtick) {
+    while (context.char(end) === character) {
       end += 1;
     }
     return end - position;
@@ -4280,7 +4282,7 @@ var MarkdownActions = (() => {
     }
     let position = from;
     while (position < context.end) {
-      const count = countBackticks(context, position);
+      const count = countOf(backtick, context, position);
       if (count === fence) {
         return position;
       }
@@ -4289,10 +4291,21 @@ var MarkdownActions = (() => {
     unclosed.add(fence);
     return -1;
   }
+  function sidesOf(context, start, end) {
+    const before = context.slice(start - 1, start);
+    const after = context.slice(end, end + 1);
+    const isSpace = (character) => /^\s?$/.test(character);
+    const isPunctuation = (character) => /[\p{P}\p{S}]/u.test(character);
+    return {
+      canOpen: !isSpace(after) && (!isPunctuation(after) || isSpace(before) || isPunctuation(before)),
+      canClose: !isSpace(before) && (!isPunctuation(before) || isSpace(after) || isPunctuation(after))
+    };
+  }
   var contentParser = withBlockContinuations(
     withParagraphEnds(
       parser.configure({
         remove: ["HTMLBlock"],
+        defineNodes: ["Strikethrough", "StrikethroughMark"],
         parseBlock: [
           {
             // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
@@ -4303,6 +4316,22 @@ var MarkdownActions = (() => {
         ],
         parseInline: [
           {
+            // The parser's own extension also finds marks in a row of three tildes, which GitHub reads as text.
+            name: "Strikethrough",
+            after: "Emphasis",
+            parse(context, next, position) {
+              if (next !== tilde) {
+                return -1;
+              }
+              const end = position + countOf(tilde, context, position);
+              if (end - position !== 2) {
+                return end;
+              }
+              const { canOpen, canClose } = sidesOf(context, position, end);
+              return context.addDelimiter(strikethrough, position, end, canOpen, canClose);
+            }
+          },
+          {
             // The parser takes no backticks right after another one as the start of code, also when a backslash makes that
             // one text.
             name: "CodeAfterEscapedBacktick",
@@ -4311,7 +4340,7 @@ var MarkdownActions = (() => {
               if (next !== backtick || !isAfterEscapedBacktick(context, position)) {
                 return -1;
               }
-              const fence = countBackticks(context, position);
+              const fence = countOf(backtick, context, position);
               const closeStart = closingBackticks(context, position + fence, fence);
               if (closeStart < 0) {
                 return -1;
@@ -4495,6 +4524,9 @@ var MarkdownActions = (() => {
   }
 
   // src/markdownTree.ts
+  function characterOf(marker) {
+    return marker === "~~" ? "~" : "*";
+  }
   var untouchableBlocks = /* @__PURE__ */ new Set(["FencedCode", "CodeBlock", "HorizontalRule"]);
   var atomKinds = {
     Image: "picture",
@@ -4503,25 +4535,36 @@ var MarkdownActions = (() => {
     Autolink: "word",
     Escape: "filler"
   };
-  var emphasisMarkers = {
+  var markersByName = {
     Emphasis: "*",
-    StrongEmphasis: "**"
+    StrongEmphasis: "**",
+    Strikethrough: "~~"
   };
-  var marksByText = /* @__PURE__ */ new Map();
-  function marksOf(text) {
-    const known = marksByText.get(text);
+  var markNames = {
+    Link: "LinkMark",
+    Emphasis: "EmphasisMark",
+    StrongEmphasis: "EmphasisMark",
+    Strikethrough: "StrikethroughMark"
+  };
+  var marksByText = {
+    "*": /* @__PURE__ */ new Map(),
+    "~": /* @__PURE__ */ new Map()
+  };
+  function marksOf(text, character = "*") {
+    const known = marksByText[character].get(text);
     if (known !== void 0) {
       return known;
     }
-    const marks = readMarks(text);
-    marksByText.set(text, marks);
+    const marks = readMarks(text, character);
+    marksByText[character].set(text, marks);
     return marks;
   }
   function forgetMarks() {
-    marksByText.clear();
+    marksByText["*"].clear();
+    marksByText["~"].clear();
     forgetTrees();
   }
-  function readMarks(text) {
+  function readMarks(text, character) {
     const phrases2 = [];
     const untouchable = [];
     const atoms = [];
@@ -4531,14 +4574,14 @@ var MarkdownActions = (() => {
     tree.iterate({
       enter: (node) => {
         const range = { start: node.from, end: node.to };
-        const marker = emphasisMarkers[node.name];
+        const marker = markersByName[node.name];
         const atomKind = atomKinds[node.name];
-        const phrase = marker === void 0 ? null : asteriskPhrase(text, node.node, marker);
+        const phrase = marker === void 0 ? null : markedPhrase(text, node.node, marker, character);
         if (phrase !== null) {
           phrases2.push(phrase);
           return void 0;
         }
-        if (node.name !== "EmphasisMark") {
+        if (node.name !== "EmphasisMark" && node.name !== "StrikethroughMark") {
           others.push({ ...range, name: node.name });
         }
         if (untouchableBlocks.has(node.name) || isHeadingUnderline(node.node)) {
@@ -4570,10 +4613,10 @@ var MarkdownActions = (() => {
       others
     };
   }
-  function asteriskPhrase(text, node, marker) {
+  function markedPhrase(text, node, marker, character) {
     const open = node.firstChild;
     const close = node.lastChild;
-    if (open === null || close === null || open === close || text[open.from] !== "*") {
+    if (open === null || close === null || open === close || text[open.from] !== character) {
       return null;
     }
     return {
@@ -4583,11 +4626,11 @@ var MarkdownActions = (() => {
     };
   }
   function wrappedWords(node) {
-    const isLink = node.name === "Link";
-    if (!isLink && emphasisMarkers[node.name] === void 0) {
+    const markName = markNames[node.name];
+    if (markName === void 0) {
       return null;
     }
-    const [open, close] = node.getChildren(isLink ? "LinkMark" : "EmphasisMark");
+    const [open, close] = node.getChildren(markName);
     return open === void 0 || close === void 0 ? null : { start: open.to, end: close.from };
   }
   function isHeadingUnderline(node) {
@@ -4840,11 +4883,15 @@ var MarkdownActions = (() => {
   }
 
   // src/content.ts
+  var markersOf = {
+    "*": ["*", "**"],
+    "~": ["~~"]
+  };
   var punctuationOrSymbol = /[\p{P}\p{S}]/u;
   var symbol = /\p{S}/u;
   var space2 = /\s/;
-  function contentOf(source, typed = null) {
-    const { phrases: found, atoms, wrappers, others } = marksOf(source);
+  function contentOf(source, character, typed = null) {
+    const { phrases: found, atoms, wrappers, others } = marksOf(source, character);
     const phrases2 = typed === null ? found : pairedAround(found, typed.caret);
     const marks = phrases2.flatMap(({ open, close }) => [open, close]).sort(byStart);
     const units = [];
@@ -4855,9 +4902,9 @@ var MarkdownActions = (() => {
     let isTyped = false;
     const addTyped = () => {
       if (typed !== null && !isTyped && position >= typed.caret) {
-        for (const character of typed.characters) {
-          units.push({ source: typed.caret, at: text.length, length: 0, ...kindOf(character) });
-          text += character;
+        for (const one of typed.characters) {
+          units.push({ source: typed.caret, at: text.length, length: 0, ...kindOf(one) });
+          text += one;
         }
         isTyped = true;
       }
@@ -4877,10 +4924,10 @@ var MarkdownActions = (() => {
         position = atom.end;
         nextAtom += 1;
       } else {
-        const character = String.fromCodePoint(source.codePointAt(position) ?? 0);
-        const { length } = character;
-        units.push({ source: position, at: text.length, length, ...kindOf(character) });
-        text += character;
+        const one = String.fromCodePoint(source.codePointAt(position) ?? 0);
+        const { length } = one;
+        units.push({ source: position, at: text.length, length, ...kindOf(one) });
+        text += one;
         position += length;
       }
     }
@@ -4892,9 +4939,10 @@ var MarkdownActions = (() => {
     };
     const spansOf = (marker) => phrases2.filter((phrase) => phrase.marker === marker).map(({ open, close }) => spanOf2({ start: open.end, end: close.start }));
     return {
+      character,
       text,
       units,
-      spans: { "*": spansOf("*"), "**": spansOf("**") },
+      spans: { "*": spansOf("*"), "**": spansOf("**"), "~~": spansOf("~~") },
       wrappers: wrappers.map(spanOf2),
       structure: others.map(({ name: name2, ...range }) => ({ name: name2, ...spanOf2(range) })).filter(({ start, end }) => start < end)
     };
@@ -4948,19 +4996,19 @@ var MarkdownActions = (() => {
     }
     return low;
   }
-  function written({ text, units, spans }, selected) {
-    const asterisks = /* @__PURE__ */ new Map();
-    for (const marker of ["*", "**"]) {
+  function written({ character, text, units, spans }, selected) {
+    const marks = /* @__PURE__ */ new Map();
+    for (const marker of markersOf[character]) {
       for (const { start: start2, end: end2 } of spans[marker]) {
-        asterisks.set(start2, (asterisks.get(start2) ?? 0) + marker.length);
-        asterisks.set(end2, (asterisks.get(end2) ?? 0) + marker.length);
+        marks.set(start2, (marks.get(start2) ?? 0) + marker.length);
+        marks.set(end2, (marks.get(end2) ?? 0) + marker.length);
       }
     }
     let result = "";
     let copied = 0;
     let start = 0;
     let end = 0;
-    const boundaries = /* @__PURE__ */ new Set([...asterisks.keys(), selected.start, selected.end]);
+    const boundaries = /* @__PURE__ */ new Set([...marks.keys(), selected.start, selected.end]);
     for (const boundary of [...boundaries].sort((one, other) => one - other)) {
       const at = units[boundary]?.at ?? text.length;
       result += text.slice(copied, at);
@@ -4968,7 +5016,7 @@ var MarkdownActions = (() => {
       if (boundary === selected.end) {
         end = result.length;
       }
-      result += "*".repeat(asterisks.get(boundary) ?? 0);
+      result += character.repeat(marks.get(boundary) ?? 0);
       if (boundary === selected.start) {
         start = result.length;
       }
@@ -5136,7 +5184,7 @@ var MarkdownActions = (() => {
   function withSpans(content2, marker, spans, others) {
     return {
       ...content2,
-      spans: marker === "*" ? { "*": spans, "**": others } : { "*": others, "**": spans }
+      spans: { ...content2.spans, [otherMarker(marker)]: others, [marker]: spans }
     };
   }
   function otherMarker(marker) {
@@ -5255,7 +5303,7 @@ var MarkdownActions = (() => {
   }
   var mostCharacters2 = 1e7;
   function wrapWords(selection, marker) {
-    const content2 = contentOf(selection.text);
+    const content2 = contentOf(selection.text, characterOf(marker));
     const before = coverage(content2.units, content2.spans[marker]);
     const lines = selectedLines(selection, content2, before);
     const isMarked = (some) => isWhollyCovered(content2.units, some, before);
@@ -5304,7 +5352,7 @@ var MarkdownActions = (() => {
       );
       if (selected !== null && hasStyles(units, after, intended) && keepsOther) {
         const result = written(plan, selected);
-        const read2 = contentOf(result.text);
+        const read2 = contentOf(result.text, content2.character);
         if (hasPhrasesOf(read2, plan) && isSame(read2.structure, content2.structure)) {
           return result;
         }
@@ -5318,7 +5366,8 @@ var MarkdownActions = (() => {
     const [plan = content2] = plans;
     const after = coverage(units, plan.spans[marker]);
     const planned = readingOfLines(plan);
-    const read2 = readingOfLines(contentOf(written(plan, wholeOf(lines)).text));
+    const { text } = written(plan, wholeOf(lines));
+    const read2 = readingOfLines(contentOf(text, content2.character));
     let lineNumber = 0;
     let position = 0;
     return lines.filter(({ start, end }) => {
@@ -5330,15 +5379,14 @@ var MarkdownActions = (() => {
       return !isStyled || planned[lineNumber] !== read2[lineNumber];
     });
   }
-  function readingOfLines({ text, units, spans, structure }) {
-    const italic = coverage(units, spans["*"]);
-    const bold = coverage(units, spans["**"]);
+  function readingOfLines({ character, text, units, spans, structure }) {
+    const styles = markersOf[character].map((marker) => coverage(units, spans[marker]));
     const names = /* @__PURE__ */ new Map();
     for (const { name: name2, start } of structure) {
       names.set(start, `${names.get(start) ?? ""}<${name2}>`);
     }
     return units.map(
-      ({ at, length, kind }, index) => kind === "newline" ? "\n" : `${names.get(index) ?? ""}${text.slice(at, at + length)}${italic[index]}${bold[index]}`
+      ({ at, length, kind }, index) => kind === "newline" ? "\n" : `${names.get(index) ?? ""}${text.slice(at, at + length)}${styles.map((held) => held[index]).join("")}`
     ).join("").split("\n");
   }
   function wrapCaret(selection, marker) {
@@ -5361,28 +5409,29 @@ var MarkdownActions = (() => {
     return isRight ? result : wrapCaretIn(selection, marker);
   }
   function wrapCaretIn(selection, marker) {
-    const text = withMarksAfterSpaces(selection.text, selection.end);
-    const { atoms, untouchable, addresses } = marksOf(text);
+    const character = characterOf(marker);
+    const text = withMarksAfterSpaces(selection.text, selection.end, character);
+    const { atoms, untouchable, addresses } = marksOf(text, character);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
     const caret = atom?.end ?? selection.end;
-    if (!isBetweenAsterisks(text, caret) && [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)) {
+    if (!isBetweenMarks(text, caret) && [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)) {
       return selection;
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
     return ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker) ?? selection;
   }
-  function withMarksAfterSpaces(text, caret) {
-    if (text[caret] !== "*") {
+  function withMarksAfterSpaces(text, caret, character) {
+    if (text[caret] !== character) {
       return text;
     }
     const lineStart = startOfLine(text, caret);
     let end = caret;
-    while (end > lineStart && !(text[end - 1] === "*" && text[end] === " ")) {
+    while (end > lineStart && !(text[end - 1] === character && text[end] === " ")) {
       end -= 1;
     }
-    const closed = marksOf(text.slice(0, end)).phrases.map(({ close }) => close.end);
+    const closed = marksOf(text.slice(0, end), character).phrases.map(({ close }) => close.end);
     let start = end;
-    while (start > lineStart && text[start - 1] === "*" && !closed.includes(start)) {
+    while (start > lineStart && text[start - 1] === character && !closed.includes(start)) {
       start -= 1;
     }
     let words = end;
@@ -5390,20 +5439,26 @@ var MarkdownActions = (() => {
       words += 1;
     }
     const isAfterWord = start > lineStart && !/[\s\\]/.test(text[start - 1] ?? "");
-    const isInAtom = marksOf(text).atoms.some((atom) => atom.start < end && start < atom.end);
+    const { atoms } = marksOf(text, character);
+    const isInAtom = atoms.some((atom) => atom.start < end && start < atom.end);
     if (start === end || !isAfterWord || isInAtom) {
       return text;
     }
     const moved = text.slice(0, start) + text.slice(end, words) + text.slice(start, end) + text.slice(words);
-    const looseIn = (one) => asterisksIn(contentOf(withTyped(one, { characters: "x", caret })));
+    const looseIn = (one) => looseMarksIn(contentOf(withTyped(one, { characters: "x", caret }), character));
     return looseIn(moved) < looseIn(text) ? moved : text;
   }
   function rejoinedCaret(text, caret, marker) {
-    if (text[caret - 1] !== "*") {
+    const character = characterOf(marker);
+    if (text[caret - 1] !== character) {
       return null;
     }
     const typed = { characters: "x", caret };
-    for (const content2 of [contentOf(text, typed), contentOf(withTyped(text, typed))]) {
+    const readings = [
+      contentOf(text, character, typed),
+      contentOf(withTyped(text, typed), character)
+    ];
+    for (const content2 of readings) {
       for (const whole of joinedAtCaret(content2, caret, marker)) {
         const index = firstUnitFrom(content2.units, caret);
         const { text: changed2, start } = written(whole, { start: index, end: index + 1 });
@@ -5424,7 +5479,8 @@ var MarkdownActions = (() => {
       return null;
     }
     const before = text.slice(0, start) + text.slice(end);
-    if (asterisksIn(contentOf(before)) >= asterisksIn(contentOf(text))) {
+    const character = characterOf(marker);
+    if (looseMarksIn(contentOf(before, character)) >= looseMarksIn(contentOf(text, character))) {
       return null;
     }
     const again = pressedCaret(before, start, marker);
@@ -5455,17 +5511,18 @@ var MarkdownActions = (() => {
     return [...ways.values()];
   }
   function pastTypedSpaces(text, caret, marker) {
+    const character = characterOf(marker);
     const lineStart = startOfLine(text, caret);
     const words = text.slice(0, lineStart) + text.slice(lineStart, caret).trimEnd();
-    if (words.length === caret || text[caret] !== "*") {
+    if (words.length === caret || text[caret] !== character) {
       return null;
     }
     const trimmed2 = words + text.slice(caret);
-    const read2 = contentOf(trimmed2, { characters: "x", caret: words.length });
+    const read2 = contentOf(trimmed2, character, { characters: "x", caret: words.length });
     if (!isHeld(read2.spans[marker], firstUnitFrom(read2.units, words.length))) {
       return null;
     }
-    if (isBeforePhrase(text, caret) && asterisksIn(contentOf(text)) <= asterisksIn(read2)) {
+    if (isBeforePhrase(text, caret, character) && looseMarksIn(contentOf(text, character)) <= looseMarksIn(read2)) {
       return null;
     }
     const ended = pressedCaret(trimmed2, words.length, marker);
@@ -5482,19 +5539,20 @@ var MarkdownActions = (() => {
     return best === null ? null : { text: best.text, start: best.start, end: best.end };
   }
   function bestCaretPress(text, caret, marker) {
+    const character = characterOf(marker);
     const letter = { characters: "x", caret };
     const space3 = { characters: " ", caret };
     const result = pressedLetter(text, letter, space3, marker);
-    if (!isAtWordEdge(text, caret)) {
+    if (!isAtWordEdge(text, caret, character)) {
       return result;
     }
-    const beforeSpace = contentOf(text, space3);
+    const beforeSpace = contentOf(text, character, space3);
     if (!isHeld(beforeSpace.spans[marker], firstUnitFrom(beforeSpace.units, caret))) {
       return result;
     }
     const ended = pressedTyped(text, space3, beforeSpace, marker);
     const word = { characters: " x", caret };
-    const beforeWord = contentOf(text, word);
+    const beforeWord = contentOf(text, character, word);
     const isInBoth = isHeld(
       beforeWord.spans[otherMarker(marker)],
       firstUnitFrom(beforeWord.units, caret)
@@ -5502,35 +5560,36 @@ var MarkdownActions = (() => {
     const continued = isInBoth ? pressedTyped(text, word, beforeWord, marker) : null;
     const found = [result, ended, continued].filter((press2) => press2 !== null);
     const keeping = found.filter(({ keepsOther }) => keepsOther);
-    return fullest(keeping.length > 0 ? keeping : found);
+    return fullest(keeping.length > 0 ? keeping : found, character);
   }
-  function fullest(presses) {
+  function fullest(presses, character) {
     const [first = null, ...others] = presses;
     return others.reduce((best, press2) => {
-      const more = charactersHeld(press2) - charactersHeld(best ?? press2);
+      const more = charactersHeld(press2, character) - charactersHeld(best ?? press2, character);
       const isShorter = press2.text.length < (best ?? press2).text.length;
       return more > 0 || more === 0 && isShorter ? press2 : best;
     }, first);
   }
-  function isAtWordEdge(text, caret) {
+  function isAtWordEdge(text, caret, character) {
     let before = caret - 1;
-    while (text[before] === "*") {
+    while (text[before] === character) {
       before -= 1;
     }
     let after = caret;
-    while (text[after] === "*") {
+    while (text[after] === character) {
       after += 1;
     }
-    return [text[before], text[after]].some((character = " ") => /[\s_]/.test(character));
+    return [text[before], text[after]].some((beside = " ") => /[\s_]/.test(beside));
   }
-  function charactersHeld({ text }) {
-    const { units, spans } = contentOf(text);
-    const held = [...coverage(units, spans["*"]), ...coverage(units, spans["**"])];
+  function charactersHeld({ text }, character) {
+    const { units, spans } = contentOf(text, character);
+    const held = markersOf[character].flatMap((marker) => [...coverage(units, spans[marker])]);
     return held.filter(Boolean).length;
   }
   function pressedLetter(text, letter, space3, marker) {
-    const asWritten2 = contentOf(text, letter);
-    const clearest = clearestReading(text, letter, space3);
+    const character = characterOf(marker);
+    const asWritten2 = contentOf(text, character, letter);
+    const clearest = clearestReading(text, letter, space3, character);
     if (clearest === null) {
       return null;
     }
@@ -5538,26 +5597,26 @@ var MarkdownActions = (() => {
     const pressed = clearest[0] === space3 && isSameAsWritten ? pressedTyped(text, letter, asWritten2, marker) : null;
     return pressed ?? pressedTyped(text, ...clearest, marker);
   }
-  function clearestReading(text, letter, space3) {
+  function clearestReading(text, letter, space3, character) {
     const { caret } = letter;
-    const asWritten2 = contentOf(text, letter);
-    if (text[caret - 1] !== "*" && text[caret] !== "*") {
-      return [letter, asWritten2];
+    const asWritten2 = contentOf(text, character, letter);
+    if (text[caret - 1] !== character && text[caret] !== character) {
+      return isBetweenMarks(text, caret) ? [letter, contentOf(withTyped(text, letter), character)] : [letter, asWritten2];
     }
     const styles = stylesOfOthers(asWritten2, caret);
-    const isInsideMark = marksOf(text).phrases.flatMap(({ open, close }) => [open, close]).some(({ start, end }) => start < caret && caret < end);
+    const isInsideMark = marksOf(text, character).phrases.flatMap(({ open, close }) => [open, close]).some(({ start, end }) => start < caret && caret < end);
     let clearest = null;
     let most = -1;
     for (const typed of [letter, space3]) {
-      const reading = contentOf(withTyped(text, typed));
+      const reading = contentOf(withTyped(text, typed), character);
       const others = stylesOfOthers(reading, caret);
-      if (!isInsideMark && isEvenlyMarked(text, caret) && isAlone(reading, caret)) {
+      if (!isInsideMark && isEvenlyMarked(text, caret, character) && isAlone(reading, caret)) {
         return [typed, reading];
       }
       const isLosing = styles.some((held, index) => held && !others[index]);
       const isGaining = others.some((held, index) => held && !styles[index]);
       if (typed === letter && isLosing && isGaining) {
-        return isBeforePhrase(text, caret) ? [letter, asWritten2] : null;
+        return isBeforePhrase(text, caret, character) ? [letter, asWritten2] : null;
       }
       const count = others.filter(Boolean).length;
       if (count > most && !isLosing) {
@@ -5568,34 +5627,34 @@ var MarkdownActions = (() => {
     }
     return clearest;
   }
-  function isAlone({ units, spans }, caret) {
+  function isAlone({ character, units, spans }, caret) {
     const typed = firstUnitFrom(units, caret);
-    return [...spans["*"], ...spans["**"]].some(
-      ({ start, end }) => start === typed && end === typed + 1
-    );
+    return markersOf[character].flatMap((marker) => spans[marker]).some(({ start, end }) => start === typed && end === typed + 1);
   }
-  function isEvenlyMarked(text, caret) {
+  function isEvenlyMarked(text, caret, character) {
     let count = 0;
-    while (text[caret - 1 - count] === "*" && text[caret + count] === "*") {
+    while (text[caret - 1 - count] === character && text[caret + count] === character) {
       count += 1;
     }
-    return text[caret - 1 - count] !== "*" && text[caret + count] !== "*";
+    return text[caret - 1 - count] !== character && text[caret + count] !== character;
   }
-  function isBeforePhrase(text, caret) {
-    return text[caret - 1] !== "*" && marksOf(text).phrases.some(({ open }) => open.start === caret);
+  function isBeforePhrase(text, caret, character) {
+    const { phrases: phrases2 } = marksOf(text, character);
+    return text[caret - 1] !== character && phrases2.some(({ open }) => open.start === caret);
   }
-  function asterisksIn({ text }) {
-    return text.split("*").length - 1;
+  function looseMarksIn({ character, text }) {
+    return text.split(character).length - 1;
   }
-  function isBetweenAsterisks(text, caret) {
-    return text[caret - 1] === "*" && text[caret] === "*";
+  function isBetweenMarks(text, caret) {
+    const before = text[caret - 1];
+    return (before === "*" || before === "~") && text[caret] === before;
   }
-  function stylesOfOthers({ text, units, spans }, caret) {
+  function stylesOfOthers({ character, text, units, spans }, caret) {
     const typed = firstUnitFrom(units, caret);
     const others = units.flatMap(
-      (unit, index) => isSolid(unit) && index !== typed && text[unit.at] !== "*" ? [index] : []
+      (unit, index) => isSolid(unit) && index !== typed && text[unit.at] !== character ? [index] : []
     );
-    return ["*", "**"].flatMap((marker) => {
+    return markersOf[character].flatMap((marker) => {
       const held = coverage(units, spans[marker]);
       return others.map((index) => held[index] === 1);
     });
@@ -5604,16 +5663,19 @@ var MarkdownActions = (() => {
     return text.slice(0, caret) + characters + text.slice(caret);
   }
   function pressedTyped(text, typed, content2, marker) {
-    const { units, spans } = content2;
+    const { character, units, spans } = content2;
     const index = firstUnitFrom(units, typed.caret);
     const { length } = typed.characters;
     const position = { start: index, end: index + length };
     const other = otherMarker(marker);
-    const structures = [contentOf(withTyped(text, typed)).structure, contentOf(text).structure];
+    const isInOthers = isBetweenMarks(text, typed.caret) && text[typed.caret] !== character;
+    const structures = [withTyped(text, typed), ...isInOthers ? [] : [text]].map(
+      (one) => contentOf(one, character).structure
+    );
     const isElsewhere = units.map((_, unit) => unit < position.start || unit >= position.end);
     for (const plan of caretPlans(content2, position, marker)) {
       const { text: changed2, start } = written(plan, position);
-      const keepsStyles = ["*", "**"].every((kind) => {
+      const keepsStyles = markersOf[character].every((kind) => {
         const intended = coverage(units, spans[kind]);
         const after = coverage(units, plan.spans[kind]);
         if (units.some((unit, at) => unit.kind === "wrapper" && after[at] !== intended[at])) {
@@ -5625,7 +5687,7 @@ var MarkdownActions = (() => {
           intended.map((held, unit) => isElsewhere[unit] ? held : after[unit] ?? 0)
         );
       });
-      const read2 = contentOf(changed2);
+      const read2 = contentOf(changed2, character);
       const isRight = keepsStyles && changed2.startsWith(typed.characters, start) && hasPhrasesOf(read2, plan) && [read2.structure, withoutUnits(read2.structure, position)].some(
         (after) => structures.some((before) => isSame(before, after))
       );
@@ -5666,7 +5728,7 @@ var MarkdownActions = (() => {
   function isHeld(spans, index) {
     return spans.some(({ start, end }) => start <= index && index < end);
   }
-  function selectedLines({ text, start, end }, { units, structure }, held) {
+  function selectedLines({ text, start, end }, { character, units, structure }, held) {
     const bareMarkers = new Set(
       structure.filter(({ name: name2 }) => name2 === "ListMark").map((mark) => `${mark.start}-${mark.end}`)
     );
@@ -5675,9 +5737,9 @@ var MarkdownActions = (() => {
     );
     const { addresses } = marksOf(text);
     const isInAddress = (line) => addresses.some((address) => address.start < line.end && line.start < address.end);
-    const isLooseAsterisk = (index) => {
+    const isLooseMark = (index) => {
       const unit = units[index];
-      return unit?.length === 1 && text[unit.source] === "*" && held[index] !== 1;
+      return unit?.length === 1 && text[unit.source] === character && held[index] !== 1;
     };
     return wordLines(text).flatMap((line) => {
       const written2 = withoutSpaces(units, unitsOf(units, line));
@@ -5691,7 +5753,7 @@ var MarkdownActions = (() => {
       const to = Math.min(end, line.end);
       const selected = unitsOf(units, { start: from, end: to });
       const inside = { ...selected, end: Math.min(selected.end, wordsEnd) };
-      const words = withoutSpaces(units, withoutOuter(isLooseAsterisk, units, inside));
+      const words = withoutSpaces(units, withoutOuter(isLooseMark, units, inside));
       return from < to && words.start < words.end ? [words] : [];
     });
   }
@@ -5714,7 +5776,7 @@ var MarkdownActions = (() => {
     }
     return { start, end };
   }
-  function withoutOuter(isAsterisk, units, { start, end }) {
+  function withoutOuter(isLooseMark, units, { start, end }) {
     let first = start;
     while (first < end && units[first]?.kind === "filler") {
       first += 1;
@@ -5727,10 +5789,10 @@ var MarkdownActions = (() => {
       last -= 1;
     }
     let words = { start: first, end: last };
-    while (words.start > start && !isAsterisk(words.start - 1)) {
+    while (words.start > start && !isLooseMark(words.start - 1)) {
       words = { ...words, start: words.start - 1 };
     }
-    while (words.end < end && !isAsterisk(words.end)) {
+    while (words.end < end && !isLooseMark(words.end)) {
       words = { ...words, end: words.end + 1 };
     }
     return words;
@@ -5761,7 +5823,7 @@ var MarkdownActions = (() => {
     );
   }
   function hasPhrasesOf(read2, plan) {
-    return read2.text === plan.text && ["*", "**"].every((marker) => {
+    return read2.text === plan.text && markersOf[plan.character].every((marker) => {
       const expected = coverage(plan.units, plan.spans[marker]);
       return coverage(read2.units, read2.spans[marker]).every(
         (held, index) => held === expected[index]
@@ -5788,7 +5850,7 @@ var MarkdownActions = (() => {
 
   // src/inlineCode.ts
   var mostCharacters3 = 1e6;
-  var containerNames = /* @__PURE__ */ new Set(["Emphasis", "StrongEmphasis", "Link"]);
+  var phraseMarks = /^(?:EmphasisMark|StrikethroughMark)$/;
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
   var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark"]);
   var blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
@@ -5896,7 +5958,7 @@ var MarkdownActions = (() => {
     if (codes.some((code) => isAt(code, position))) {
       return position;
     }
-    const marks = nodes.filter(({ name: name2 }) => name2 === "EmphasisMark");
+    const marks = nodes.filter(({ name: name2 }) => phraseMarks.test(name2));
     const atom = [...marksOf(text).atoms, ...marks].find(
       ({ start, end }) => start < position && position < end
     );
@@ -5939,11 +6001,11 @@ var MarkdownActions = (() => {
       enter: ({ name: name2, from, to, node }) => {
         const range = { name: name2, start: from, end: to };
         nodes.push(range);
-        if (name2 === "InlineCode") {
+        const words = wrappedWords(node);
+        if (words !== null) {
+          containers3.push({ ...range, words });
+        } else if (name2 === "InlineCode") {
           codes.push(codeOf(text, node));
-        } else if (containerNames.has(name2)) {
-          const [open, close] = node.getChildren(name2 === "Link" ? "LinkMark" : "EmphasisMark");
-          containers3.push({ ...range, words: { start: open?.to ?? from, end: close?.from ?? to } });
         } else if (atomNames.has(name2)) {
           atoms.push(range);
         } else if (gapNames.has(name2)) {
@@ -6545,9 +6607,9 @@ var MarkdownActions = (() => {
     ],
     takesAutolinks: false
   };
-  var inline = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
+  var inline = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Strikethrough|StrikethroughMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
   var canChange = /^(?:Paragraph|HardBreak)$/;
-  var phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark)$/;
+  var phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Strikethrough|StrikethroughMark)$/;
   function toggleLink(pressed) {
     return toggle(linkKind, pressed);
   }
@@ -6664,7 +6726,7 @@ var MarkdownActions = (() => {
     return before.every((place) => placesAfter.has(place)) && after.every(({ place, isPhrase }) => isPhrase || placesBefore.has(place));
   }
   function isEmptyPhrase(text, { name: name2, start, end }, caret) {
-    return name2 === "HorizontalRule" && /^\*{4}$|^\*{6}$/.test(text.slice(start, end)) && caret - start === end - caret;
+    return /^(?:HorizontalRule|FencedCode|CodeMark)$/.test(name2) && /^(?:\*{4}|\*{6}|~{4})$/.test(text.slice(start, end)) && caret - start === end - caret;
   }
   function holds2(text, words, names) {
     return nodesOf(text).some((node) => names.test(node.name) && contains(words, node));
@@ -7402,7 +7464,8 @@ var MarkdownActions = (() => {
     "inlineCode",
     "divider",
     "link",
-    "image"
+    "image",
+    "strikethrough"
   ];
   var actions = {
     bold: (selection) => wrap(selection, "**"),
@@ -7420,7 +7483,8 @@ var MarkdownActions = (() => {
     inlineCode: toggleInlineCode,
     divider: toggleDivider,
     link: toggleLink,
-    image: toggleImage
+    image: toggleImage,
+    strikethrough: (selection) => wrap(selection, "~~")
   };
   function press(button, { text, start, end }) {
     const action = actions[button];
@@ -7453,6 +7517,11 @@ var MarkdownActions = (() => {
     "ListMark"
   ]);
   var letterOrDigit = /[\p{L}\p{N}]/u;
+  var stylesByName = {
+    StrongEmphasis: "bold",
+    Emphasis: "italic",
+    Strikethrough: "strikethrough"
+  };
   function read(text) {
     const hidden = /* @__PURE__ */ new Set();
     const phrases2 = [];
@@ -7465,8 +7534,9 @@ var MarkdownActions = (() => {
     addresses.forEach(hide);
     tree.iterate({
       enter: (node) => {
-        if (node.name === "StrongEmphasis" || node.name === "Emphasis") {
-          phrases2.push({ bold: node.name === "StrongEmphasis", from: node.from, to: node.to });
+        const style = stylesByName[node.name];
+        if (style !== void 0) {
+          phrases2.push({ style, from: node.from, to: node.to });
         } else if (hiddenNodes.has(node.name)) {
           hide(node);
         }
@@ -7480,12 +7550,13 @@ var MarkdownActions = (() => {
   function readEmphasis(text) {
     const reading = read(text);
     forgetTrees();
-    return reading.phrases.map(({ bold, from, to }) => {
+    const emphasised = reading.phrases.filter(({ style }) => style !== "strikethrough");
+    return emphasised.map(({ style, from, to }) => {
       let letters = "";
       for (let position = from; position < to; position += 1) {
         letters += isShownLetter(text, position, reading) ? text.charAt(position) : "";
       }
-      return { bold, letters };
+      return { bold: style === "bold", letters };
     });
   }
   return __toCommonJS(index_exports);

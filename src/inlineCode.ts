@@ -3,7 +3,7 @@ import type { SyntaxNode } from '@lezer/common';
 import { contentTree, type Address } from './contentTree.js';
 import { startOfLine, wordLines, wordsFinder } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
-import { marksOf, type NamedRange, type Range } from './markdownTree.js';
+import { marksOf, wrappedWords, type NamedRange, type Range } from './markdownTree.js';
 import {
   contains,
   cut,
@@ -22,7 +22,7 @@ interface Code extends Range {
   readonly fence: number;
 }
 
-/** A link or a phrase in bold or italics, and the words between its ends. */
+/** A link or a phrase in bold, in italics or struck through, and the words between its ends. */
 interface Container extends Range {
   readonly words: Range;
 }
@@ -54,7 +54,7 @@ interface Written {
 /** How much text a press may read before it leaves lines out untried. */
 const mostCharacters = 1_000_000;
 
-const containerNames = new Set(['Emphasis', 'StrongEmphasis', 'Link']);
+const phraseMarks = /^(?:EmphasisMark|StrikethroughMark)$/;
 const atomNames = new Set(['Autolink', 'Entity', 'Escape']);
 const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark']);
 const blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
@@ -205,7 +205,7 @@ function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: n
   if (codes.some((code) => isAt(code, position))) {
     return position;
   }
-  const marks = nodes.filter(({ name }) => name === 'EmphasisMark');
+  const marks = nodes.filter(({ name }) => phraseMarks.test(name));
   const atom = [...marksOf(text).atoms, ...marks].find(
     ({ start, end }) => start < position && position < end,
   );
@@ -255,11 +255,11 @@ function readingOf(text: string): Reading {
     enter: ({ name, from, to, node }) => {
       const range = { name, start: from, end: to };
       nodes.push(range);
-      if (name === 'InlineCode') {
+      const words = wrappedWords(node);
+      if (words !== null) {
+        containers.push({ ...range, words });
+      } else if (name === 'InlineCode') {
         codes.push(codeOf(text, node));
-      } else if (containerNames.has(name)) {
-        const [open, close] = node.getChildren(name === 'Link' ? 'LinkMark' : 'EmphasisMark');
-        containers.push({ ...range, words: { start: open?.to ?? from, end: close?.from ?? to } });
       } else if (atomNames.has(name)) {
         atoms.push(range);
       } else if (gapNames.has(name)) {
