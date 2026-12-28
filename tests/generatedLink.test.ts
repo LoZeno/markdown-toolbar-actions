@@ -23,6 +23,8 @@ const pieces = [
   '*',
   '`npm`',
   '[1]',
+  '[Lind][r]',
+  '\n\n[r]: b.md\n\n',
   '[Lind](b.md)',
   '[text](url)',
   '[text](#)',
@@ -66,7 +68,7 @@ const fixed = /^(?:HorizontalRule|CodeBlock|HeaderMark|ListMark|QuoteMark)$/;
 const linksIn = (text: string) => namesIn(text).filter((name) => name === 'Link').length;
 
 const othersIn = (text: string) =>
-  namesIn(text).filter((name) => !/^(?:Link|LinkMark|URL|Paragraph)$/.test(name));
+  namesIn(text).filter((name) => !/^(?:Link|LinkMark|LinkLabel|URL|Paragraph)$/.test(name));
 
 const pressed = selections().map((before) => ({ before, after: press('link', before) }));
 
@@ -145,7 +147,8 @@ describe('a link on generated texts', () => {
 
   it('takes nothing away from a text that has no address in brackets', () => {
     const wrong = pressed.filter(
-      ({ before, after }) => !before.text.includes('](') && after.text.length < before.text.length,
+      ({ before, after }) =>
+        !/\](?:\(|: )/.test(before.text) && after.text.length < before.text.length,
     );
 
     expect(wrong).toEqual([]);

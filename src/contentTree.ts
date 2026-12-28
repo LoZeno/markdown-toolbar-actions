@@ -49,35 +49,69 @@ export function forgetTrees(): void {
 function readTree(text: string): ContentTree {
   let shown = text;
   let tree = contentParser.parse(shown);
-  const addresses = new Map<string, Part>();
-  let uses: ReadonlyMap<string, readonly Part[]> = new Map();
-  let isRead = false;
+  let brackets = bracketsIn(tree, text);
+  let used: ReadonlyMap<string, Part> = new Map();
   for (let pass = 0; pass < mostPasses; pass += 1) {
-    const { definitions, links } = bracketsIn(tree, text);
-    uses = usesByLabel(links);
-    addUsed(addresses, definitions, uses);
-    const words = [
-      ...definitions.filter(({ label, part }) => addresses.get(label)?.from !== part.from),
-      ...links.filter(({ label }) => !addresses.has(label)),
-    ];
+    let words = linksWithoutAddress(brackets, used);
     if (words.length === 0) {
-      isRead = true;
+      used = withUsed(used, brackets);
+      words = brackets.definitions.filter(({ label, part }) => used.get(label)?.from !== part.from);
+    }
+    if (words.length === 0) {
       break;
     }
     shown = withCommas(shown, words);
     tree = contentParser.parse(shown);
+    brackets = bracketsIn(tree, text);
   }
-  const left = isRead
-    ? []
-    : bracketsIn(tree, text).links.filter(({ label }) => !addresses.has(label));
+  used = withUsed(used, brackets);
+  const uses = usesByLabel(brackets.links);
+  const misread = brackets.links.filter(({ label }) => !used.has(label));
   return {
     tree,
-    misread: new Set(left.map(({ part }) => part.from)),
-    addresses: [...addresses].map(([label, part]) => ({
-      ...part,
-      label,
-      uses: uses.get(label) ?? [],
-    })),
+    addresses: [...used].map(([label, part]) => ({ ...part, label, uses: uses.get(label) ?? [] })),
+    misread: new Set(misread.map(({ part }) => part.from)),
+  };
+}
+
+/**
+ * The brackets that are words because no line has their address. Which lines are used shows only when these are gone: in
+ * `[1][Kira][r]` the parser pairs `[1]` with `[Kira]`, so that `[r]` seems to stand alone until `[1]` is words.
+ */
+function linksWithoutAddress(
+  { definitions, links }: Brackets,
+  used: ReadonlyMap<string, Part>,
+): readonly Bracketed[] {
+  const labels = new Set([...used.keys(), ...definitions.map(({ label }) => label)]);
+  const words = links.filter(({ label }) => !labels.has(label));
+  const settled = words.filter(isSettled(links, labels));
+  return settled.length > 0 ? settled : words;
+}
+
+/** Adds the lines with an address that a picture or a `[text][label]` link uses; the first with a label counts. */
+function withUsed(
+  used: ReadonlyMap<string, Part>,
+  { definitions, links }: Brackets,
+): ReadonlyMap<string, Part> {
+  const uses = usesByLabel(links);
+  const all = new Map(used);
+  for (const { label, part } of definitions) {
+    if (uses.has(label) && !all.has(label)) {
+      all.set(label, part);
+    }
+  }
+  return all;
+}
+
+/** Tells whether brackets stay words when those right before them do, and do not become the label of those. */
+function isSettled(
+  links: readonly BracketedLink[],
+  labels: ReadonlySet<string>,
+): (words: BracketedLink) => boolean {
+  const hasAddressByEnd = new Map(links.map(({ label, part }) => [part.to, labels.has(label)]));
+  return ({ part, wordsLabel }) => {
+    const isAfterLink = hasAddressByEnd.get(part.from);
+    return isAfterLink === undefined || (!isAfterLink && !labels.has(wordsLabel));
   };
 }
 
@@ -90,6 +124,8 @@ interface Bracketed {
 }
 
 interface BracketedLink extends Bracketed {
+  /** The label that the brackets around the words are when a link before them takes them for its own. */
+  readonly wordsLabel: string;
   /** A link of only `[label]` does not make the server hide the line with its address. */
   readonly isShortcut: boolean;
 }
@@ -130,9 +166,12 @@ function linkWithoutAddress(node: SyntaxNode, text: string): BracketedLink | nul
   const open = opening.to - 1;
   const close = closing.from;
   const part = { from: node.from, to: node.to };
+  const wordsLabel = labelIn(text, open, close + 1);
   // An address in brackets has marks of its own, also when it is empty.
   if (marks.length > 2) {
-    return hasRightAddress(node, text) ? null : { part, open, close, label: '', isShortcut: true };
+    return hasRightAddress(node, text)
+      ? null
+      : { part, open, close, label: '', wordsLabel, isShortcut: true };
   }
   const own = node.getChild('LinkLabel');
   const isNamed = own !== null && own.to - own.from > 2;
@@ -140,7 +179,8 @@ function linkWithoutAddress(node: SyntaxNode, text: string): BracketedLink | nul
     part,
     open,
     close,
-    label: isNamed ? labelIn(text, own.from, own.to) : labelIn(text, open, close + 1),
+    label: isNamed ? labelIn(text, own.from, own.to) : wordsLabel,
+    wordsLabel,
     isShortcut: own === null && node.name === 'Link',
   };
 }
@@ -176,19 +216,6 @@ function usesByLabel(links: readonly BracketedLink[]): ReadonlyMap<string, reado
     }
   }
   return uses;
-}
-
-/** Adds the addresses that a picture or a `[text][label]` link uses; of those with the same label the first counts. */
-function addUsed(
-  addresses: Map<string, Part>,
-  definitions: readonly Bracketed[],
-  uses: ReadonlyMap<string, readonly Part[]>,
-): void {
-  for (const { label, part } of definitions) {
-    if (uses.has(label) && !addresses.has(label)) {
-      addresses.set(label, part);
-    }
-  }
 }
 
 /** With parentheses instead, `[1][2][3]` would read as `[2](3)`, a link that the text does not have. */

@@ -4362,33 +4362,51 @@ var MarkdownActions = (() => {
   function readTree(text) {
     let shown2 = text;
     let tree = contentParser.parse(shown2);
-    const addresses2 = /* @__PURE__ */ new Map();
-    let uses = /* @__PURE__ */ new Map();
-    let isRead = false;
+    let brackets = bracketsIn(tree, text);
+    let used = /* @__PURE__ */ new Map();
     for (let pass = 0; pass < mostPasses; pass += 1) {
-      const { definitions, links } = bracketsIn(tree, text);
-      uses = usesByLabel(links);
-      addUsed(addresses2, definitions, uses);
-      const words = [
-        ...definitions.filter(({ label, part }) => addresses2.get(label)?.from !== part.from),
-        ...links.filter(({ label }) => !addresses2.has(label))
-      ];
+      let words = linksWithoutAddress(brackets, used);
       if (words.length === 0) {
-        isRead = true;
+        used = withUsed(used, brackets);
+        words = brackets.definitions.filter(({ label, part }) => used.get(label)?.from !== part.from);
+      }
+      if (words.length === 0) {
         break;
       }
       shown2 = withCommas(shown2, words);
       tree = contentParser.parse(shown2);
+      brackets = bracketsIn(tree, text);
     }
-    const left = isRead ? [] : bracketsIn(tree, text).links.filter(({ label }) => !addresses2.has(label));
+    used = withUsed(used, brackets);
+    const uses = usesByLabel(brackets.links);
+    const misread = brackets.links.filter(({ label }) => !used.has(label));
     return {
       tree,
-      misread: new Set(left.map(({ part }) => part.from)),
-      addresses: [...addresses2].map(([label, part]) => ({
-        ...part,
-        label,
-        uses: uses.get(label) ?? []
-      }))
+      addresses: [...used].map(([label, part]) => ({ ...part, label, uses: uses.get(label) ?? [] })),
+      misread: new Set(misread.map(({ part }) => part.from))
+    };
+  }
+  function linksWithoutAddress({ definitions, links }, used) {
+    const labels = /* @__PURE__ */ new Set([...used.keys(), ...definitions.map(({ label }) => label)]);
+    const words = links.filter(({ label }) => !labels.has(label));
+    const settled = words.filter(isSettled(links, labels));
+    return settled.length > 0 ? settled : words;
+  }
+  function withUsed(used, { definitions, links }) {
+    const uses = usesByLabel(links);
+    const all = new Map(used);
+    for (const { label, part } of definitions) {
+      if (uses.has(label) && !all.has(label)) {
+        all.set(label, part);
+      }
+    }
+    return all;
+  }
+  function isSettled(links, labels) {
+    const hasAddressByEnd = new Map(links.map(({ label, part }) => [part.to, labels.has(label)]));
+    return ({ part, wordsLabel }) => {
+      const isAfterLink = hasAddressByEnd.get(part.from);
+      return isAfterLink === void 0 || !isAfterLink && !labels.has(wordsLabel);
     };
   }
   function bracketsIn(tree, text) {
@@ -4420,8 +4438,9 @@ var MarkdownActions = (() => {
     const open = opening.to - 1;
     const close = closing.from;
     const part = { from: node.from, to: node.to };
+    const wordsLabel = labelIn(text, open, close + 1);
     if (marks.length > 2) {
-      return hasRightAddress(node, text) ? null : { part, open, close, label: "", isShortcut: true };
+      return hasRightAddress(node, text) ? null : { part, open, close, label: "", wordsLabel, isShortcut: true };
     }
     const own = node.getChild("LinkLabel");
     const isNamed = own !== null && own.to - own.from > 2;
@@ -4429,7 +4448,8 @@ var MarkdownActions = (() => {
       part,
       open,
       close,
-      label: isNamed ? labelIn(text, own.from, own.to) : labelIn(text, open, close + 1),
+      label: isNamed ? labelIn(text, own.from, own.to) : wordsLabel,
+      wordsLabel,
       isShortcut: own === null && node.name === "Link"
     };
   }
@@ -4458,13 +4478,6 @@ var MarkdownActions = (() => {
       }
     }
     return uses;
-  }
-  function addUsed(addresses2, definitions, uses) {
-    for (const { label, part } of definitions) {
-      if (uses.has(label) && !addresses2.has(label)) {
-        addresses2.set(label, part);
-      }
-    }
   }
   function withCommas(text, words) {
     const characters = text.split("");
