@@ -4685,9 +4685,7 @@ var MarkdownActions = (() => {
   var markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
   function wordsFinder(text) {
     const ends = new Map(
-      marksOf(text).others.filter(
-        ({ name: name2, end }) => name2 === "QuoteMark" || markerNames.test(name2) && /[ \t]/.test(text.charAt(end))
-      ).map(({ start, end }) => [start, end])
+      marksOf(text).others.filter(({ name: name2 }) => markerNames.test(name2)).map(({ start, end }) => [start, end])
     );
     return (lineStart) => {
       let position = afterSpaces(text, lineStart);
@@ -5589,7 +5587,7 @@ var MarkdownActions = (() => {
   var mostCharacters2 = 1e6;
   var containerNames = /* @__PURE__ */ new Set(["Emphasis", "StrongEmphasis", "Link"]);
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
-  var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark", "QuoteMark"]);
+  var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark"]);
   var blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
   var aroundWords = /^(?:Document|Paragraph|\w+Heading\d|\w+List|ListItem|ListMark|Blockquote|QuoteMark|HeaderMark)$/;
   var wordless = /^(?:FencedCode|CodeBlock|HorizontalRule)$/;
@@ -5703,14 +5701,14 @@ var MarkdownActions = (() => {
     const wordsStart = wordsFinder(text)(lineStart);
     const block = blocks.find((one) => isAt(one, position));
     const closing = gaps.find(
-      ({ name: name2, start, end }) => name2 === "HeaderMark" && block !== void 0 && start > block.start && text.slice(end, block.end).trim() === "" && start <= position
+      ({ name: name2, start, end }) => name2 === "HeaderMark" && block !== void 0 && text.slice(end, block.end).trim() === "" && start <= position
     );
     const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
     const lineBreak = gaps.find(
       ({ name: name2, start, end }) => name2 === "HardBreak" && start < position && position < end
     );
     const caret = Math.max(beforeClosing ?? lineBreak?.start ?? atom?.end ?? position, wordsStart);
-    if (caret > 0 && text.startsWith("\r\n", caret - 1)) {
+    if (text.startsWith("\r\n", caret - 1)) {
       return caret - 1;
     }
     return isInsideCharacter(text, caret) ? caret + 1 : caret;

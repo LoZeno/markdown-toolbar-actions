@@ -33,7 +33,7 @@ interface Reading {
   readonly containers: readonly Container[];
   /** What becomes code as a whole or not at all: addresses in angle brackets, entities and escaped characters. */
   readonly atoms: readonly Range[];
-  /** What never becomes code on its own: pictures, line breaks, and the marks of headings, lists and quotes. */
+  /** What never becomes code on its own: pictures, line breaks, and the marks of headings and lists. */
   readonly gaps: readonly NamedRange[];
   /** The paragraphs and headings. */
   readonly blocks: readonly Range[];
@@ -55,7 +55,7 @@ const mostCharacters = 1_000_000;
 
 const containerNames = new Set(['Emphasis', 'StrongEmphasis', 'Link']);
 const atomNames = new Set(['Autolink', 'Entity', 'Escape']);
-const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark', 'QuoteMark']);
+const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark']);
 const blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
 /** Lists, quotes and the like, with their marks, but not the lines with addresses, which belong to links. */
 const aroundWords =
@@ -215,7 +215,6 @@ function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: n
     ({ name, start, end }) =>
       name === 'HeaderMark' &&
       block !== undefined &&
-      start > block.start &&
       text.slice(end, block.end).trim() === '' &&
       start <= position,
   );
@@ -224,7 +223,7 @@ function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: n
     ({ name, start, end }) => name === 'HardBreak' && start < position && position < end,
   );
   const caret = Math.max(beforeClosing ?? lineBreak?.start ?? atom?.end ?? position, wordsStart);
-  if (caret > 0 && text.startsWith('\r\n', caret - 1)) {
+  if (text.startsWith('\r\n', caret - 1)) {
     return caret - 1;
   }
   return isInsideCharacter(text, caret) ? caret + 1 : caret;

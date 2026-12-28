@@ -29,7 +29,7 @@ const words = [
   '\u{1F680}',
   '(ok).',
 ];
-const wordsWithBackticks = [...words, '`', '``', '`a`', '`` b`c ``', '\\`'];
+const wordsWithBackticks = [...words, '\\\\``a`', '\\\\`', '`', '``', '`a`', '`` b`c ``', '\\`'];
 const lineStarts = ['', '', '- ', '> ', '1. ', '## ', '> - ', '-\t', '-\t> ', '>\t'];
 const lineBreaks = ['  \n', '\n', '\n\n', '\r\n', '\n\n\t'];
 

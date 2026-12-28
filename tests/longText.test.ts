@@ -82,7 +82,6 @@ describe('inline code on hundreds of lines that change together', { timeout: 30_
     ['code that would become one list', lines(() => '`- a`'), ''],
     ['code that would become one quote', lines(() => '`> a`'), ''],
     ['code that would become code blocks', lines(() => '`` ```x ``'), ''],
-    ['links that each have an address', links, `\n\n${addresses}`],
   ])('reads the text only a few times: %s', (_, selected, rest) => {
     const parse = vi.spyOn(contentParser, 'parse');
     parse.mockClear();
@@ -90,6 +89,65 @@ describe('inline code on hundreds of lines that change together', { timeout: 30_
     press('inlineCode', { text: selected + rest, start: 0, end: selected.length });
 
     expect(parse.mock.calls.length).toBeLessThan(600);
+  });
+
+  it('reads the text at most 20 times for links that each have an address', () => {
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', { text: `${links}\n\n${addresses}`, start: 0, end: links.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(21);
+  });
+
+  it('marks every ordinary line between links that each have an address', () => {
+    const mixed = lines((index) => (index % 3 === 0 ? `See [docs][d${index}] now.` : 'npm ci'));
+
+    const { text } = press('inlineCode', {
+      text: `${mixed}\n\n${addresses}`,
+      start: 0,
+      end: mixed.length,
+    });
+
+    expect(text.split('`npm ci`')).toHaveLength(267);
+  });
+
+  it('takes the backticks from every ordinary line between links that would hide an address', () => {
+    const mixed = lines((index) => (index % 3 === 0 ? `\`[docs][d${index}]\`` : '`npm`'));
+
+    const { text } = press('inlineCode', {
+      text: `${mixed}\n\n${addresses}`,
+      start: 0,
+      end: mixed.length,
+    });
+
+    expect(text).not.toContain('`npm`');
+  });
+
+  it.each([
+    ['headings', '`# `'],
+    ['rules', '`---`'],
+  ])('finds the code that would become %s among other code at once', (_, wrong) => {
+    const paragraphs = Array.from({ length: 400 }, (_line, index) =>
+      index % 20 === 0 ? wrong : '`npm`',
+    ).join('\n\n');
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('inlineCode', { text: paragraphs, start: 0, end: paragraphs.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(21);
+  });
+
+  it('takes the backticks from every list marker that starts no list', () => {
+    const paragraphs = Array.from({ length: 60 }, (_, index) =>
+      index % 2 === 0 ? '`- a`' : '`npm`',
+    );
+    const text = [...paragraphs, '`# `'].join('\n\n');
+
+    const pressed = press('inlineCode', { text, start: 0, end: text.length });
+
+    expect(pressed.text.match(/^- a$/gm)).toHaveLength(30);
   });
 
   it('reads the text only a few times when thousands of lines fail one after the other', () => {

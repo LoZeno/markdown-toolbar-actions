@@ -6,10 +6,7 @@ const markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
 export function wordsFinder(text: string): (lineStart: number) => number {
   const ends = new Map(
     marksOf(text)
-      .others.filter(
-        ({ name, end }) =>
-          name === 'QuoteMark' || (markerNames.test(name) && /[ \t]/.test(text.charAt(end))),
-      )
+      .others.filter(({ name }) => markerNames.test(name))
       .map(({ start, end }) => [start, end]),
   );
   return (lineStart) => {

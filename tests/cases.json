@@ -12533,5 +12533,30 @@
       "start": 1,
       "end": 4
     }
+  },
+  {
+    "name": "inline code reads no code after an escaped backslash and two backticks",
+    "button": "inlineCode",
+    "text": "\\\\``npm` now",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "\\\\``npm` now",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code reads no code after an escaped backslash and two backticks, pressed twice",
+    "button": "inlineCode",
+    "text": "\\\\``npm` now",
+    "start": 4,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "\\\\``npm` now",
+      "start": 4,
+      "end": 7
+    }
   }
 ]
