@@ -102,7 +102,8 @@ wiring.
   - Divider twice can leave a blank line more or less between two blocks, takes the spaces out of a blank line it was
     on, and does not bring the selection back. When the first press takes dividers away, the second writes one `---` on
     the blank line of the caret, or below the block that the selection then ends in. So another style, more than one
-    divider, or a place in a list or a quote does not come back;
+    divider, or a place in a list or a quote does not come back. When a selected divider had to stay, a second press on
+    the same selection changes nothing, and those that went do not come back;
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
