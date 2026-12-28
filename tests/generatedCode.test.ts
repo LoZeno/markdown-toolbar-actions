@@ -91,12 +91,56 @@ function linksAndPhrasesOf(text: string): string {
   return names.join(' ');
 }
 
+/** For each character of a text, whether it is in a node with one of some names. */
+function isInside(text: string, names: RegExp): readonly boolean[] {
+  const inside = Array.from({ length: text.length }, () => false);
+  contentTree(text).tree.iterate({
+    enter: ({ name, from, to }) => {
+      if (names.test(name)) {
+        inside.fill(true, from, to);
+      }
+    },
+  });
+  return inside;
+}
+
+/** The letters of a text in order, which a press never changes, each with what is known about its place. */
+function letters<T>(text: string, places: readonly T[]): readonly T[] {
+  return places.filter((_, position) => /[a-z]/i.test(text.charAt(position)));
+}
+
+/** Whether after a press just the selected letters are code, apart from those in addresses, entities and code blocks. */
+function isCodeWhereSelected(selection: TextSelection): boolean {
+  const { text, start, end } = selection;
+  const others = isInside(text, /^(?:URL|Entity|CodeBlock)$/);
+  const planned = letters(
+    text,
+    others.map((isOther, position) => (isOther ? null : start <= position && position < end)),
+  );
+  const result = press('inlineCode', selection).text;
+  const coded = letters(result, isInside(result, /^InlineCode$/));
+  return (
+    coded.length === planned.length &&
+    planned.every((isPlanned, index) => isPlanned === null || isPlanned === coded[index])
+  );
+}
+
 const shown = (selection: TextSelection) => ({
   ...selection,
   result: press('inlineCode', selection).text,
 });
 
 describe('inline code on generated texts', { timeout: 60_000 }, () => {
+  it('makes the selected letters code and no others', () => {
+    // Beside an asterisk that is text, words can be left out.
+    const withoutLooseMarks = words.filter((word) => word !== '2*3');
+    const selections = Array.from({ length: 2000 }, () =>
+      selectionIn(generatedText(withoutLooseMarks)),
+    );
+
+    expect(selections.filter((one) => !isCodeWhereSelected(one)).map(shown)).toEqual([]);
+  });
+
   it('gives the text back on the second press when it held no code', () => {
     const selections = Array.from({ length: 2000 }, () => selectionIn(generatedText(words)));
 
