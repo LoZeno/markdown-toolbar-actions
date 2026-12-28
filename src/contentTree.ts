@@ -46,9 +46,26 @@ export function contentTreeAsShown(text: string): ContentTree {
   return readTree(text, contentParser.parse(text), text);
 }
 
+/** What follows the tildes around the selection of a press on their line, or nothing without such tildes. */
+let wordsAfterTildes = '';
+
+/**
+ * Prepares for a press. Empty tildes right before a word look like the start of a code block in a language; only a caret
+ * between them, or something selected there that the press takes away, tells that they are not. The press can move them,
+ * so they are known by the words after them.
+ */
+export function noticeTildesAround(text: string, start: number, end: number): void {
+  const lineStart = text.lastIndexOf('\n', start - 1) + 1;
+  const lineEnd = text.indexOf('\n', end);
+  const [, ...after] = text.slice(end, lineEnd < 0 ? text.length : lineEnd).split('~~');
+  const isAround = text.slice(lineStart, start).includes('~~');
+  wordsAfterTildes = isAround ? after.join('~~').trim() : '';
+}
+
 /** Forgets the trees read during a press, which would otherwise stay in memory. */
 export function forgetTrees(): void {
   recent = [];
+  wordsAfterTildes = '';
 }
 
 /**
@@ -69,14 +86,21 @@ function readWithEmptyTildes(text: string): ContentTree {
   return readTree(text, tree, shown);
 }
 
-/** The four tildes, with no language after them, that start a code block without an end. */
+/** The four tildes that start a code block without an end, with no language or with the words after the caret's tildes. */
 function emptyTildesIn(tree: Tree, text: string): Part | null {
   let found: Part | null = null;
   tree.iterate({
     enter: ({ name, node }) => {
-      const isUnnamed = name === 'FencedCode' && node.getChild('CodeInfo') === null;
-      const [open, close] = isUnnamed ? node.getChildren('CodeMark') : [];
-      if (open !== undefined && close === undefined && text.slice(open.from, open.to) === '~~~~') {
+      const [open, close] = name === 'FencedCode' ? node.getChildren('CodeMark') : [];
+      const language = name === 'FencedCode' ? node.getChild('CodeInfo') : null;
+      const isNamed =
+        language !== null && text.slice(language.from, language.to) !== wordsAfterTildes;
+      if (
+        open !== undefined &&
+        close === undefined &&
+        !isNamed &&
+        text.slice(open.from, open.to) === '~~~~'
+      ) {
         found ??= { from: open.from, to: open.to };
       }
       return found === null;

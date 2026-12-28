@@ -207,7 +207,7 @@ function wrapCaretIn(selection: TextSelection, marker: Marker): TextSelection {
   }
   const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
   const pressed = ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker);
-  return pressed === null || isInCodeBlock(pressed) ? selection : pressed;
+  return pressed === null || startsCodeBlock(pressed) ? selection : pressed;
 }
 
 /**
@@ -534,10 +534,13 @@ function isEmptyPair(text: string, { start, end }: Range, caret: number): boolea
   return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
 }
 
-/** Whether a caret is in a code block, as when empty tildes at the caret pair with those of a block further on. */
-function isInCodeBlock({ text, start }: TextSelection): boolean {
-  return marksOf(text).untouchable.some(
-    (block) => block.start < start && start < block.end && !isEmptyPair(text, block, start),
+/** Whether the empty tildes around a caret are part of a code block, as when they pair with those of one further on. */
+function startsCodeBlock({ text, start }: TextSelection): boolean {
+  return (
+    text.slice(Math.max(0, start - 2), start + 2) === '~~~~' &&
+    marksOf(text).untouchable.some(
+      (block) => block.start < start && start < block.end && !isEmptyPair(text, block, start),
+    )
   );
 }
 

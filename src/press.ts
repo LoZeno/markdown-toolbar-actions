@@ -1,3 +1,4 @@
+import { noticeTildesAround } from './contentTree.js';
 import { toggleDivider } from './divider.js';
 import { wrap } from './emphasis.js';
 import { toggleInlineCode } from './inlineCode.js';
@@ -61,6 +62,7 @@ export function press(button: Button, { text, start, end }: TextSelection): Text
   }
   const from = clamp(Math.min(start, end), text.length);
   const to = clamp(Math.max(start, end), text.length);
+  noticeTildesAround(text, from, to);
   try {
     return action({ text, start: from, end: to });
   } finally {

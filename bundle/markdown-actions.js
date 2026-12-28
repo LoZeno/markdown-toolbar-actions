@@ -4389,8 +4389,17 @@ var MarkdownActions = (() => {
   function contentTreeAsShown(text) {
     return readTree(text, contentParser.parse(text), text);
   }
+  var wordsAfterTildes = "";
+  function noticeTildesAround(text, start, end) {
+    const lineStart = text.lastIndexOf("\n", start - 1) + 1;
+    const lineEnd2 = text.indexOf("\n", end);
+    const [, ...after] = text.slice(end, lineEnd2 < 0 ? text.length : lineEnd2).split("~~");
+    const isAround2 = text.slice(lineStart, start).includes("~~");
+    wordsAfterTildes = isAround2 ? after.join("~~").trim() : "";
+  }
   function forgetTrees() {
     recent = [];
+    wordsAfterTildes = "";
   }
   function readWithEmptyTildes(text) {
     let shown2 = text;
@@ -4409,9 +4418,10 @@ var MarkdownActions = (() => {
     let found = null;
     tree.iterate({
       enter: ({ name: name2, node }) => {
-        const isUnnamed = name2 === "FencedCode" && node.getChild("CodeInfo") === null;
-        const [open, close] = isUnnamed ? node.getChildren("CodeMark") : [];
-        if (open !== void 0 && close === void 0 && text.slice(open.from, open.to) === "~~~~") {
+        const [open, close] = name2 === "FencedCode" ? node.getChildren("CodeMark") : [];
+        const language = name2 === "FencedCode" ? node.getChild("CodeInfo") : null;
+        const isNamed = language !== null && text.slice(language.from, language.to) !== wordsAfterTildes;
+        if (open !== void 0 && close === void 0 && !isNamed && text.slice(open.from, open.to) === "~~~~") {
           found ??= { from: open.from, to: open.to };
         }
         return found === null;
@@ -5453,7 +5463,7 @@ var MarkdownActions = (() => {
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
     const pressed = ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker);
-    return pressed === null || isInCodeBlock(pressed) ? selection : pressed;
+    return pressed === null || startsCodeBlock(pressed) ? selection : pressed;
   }
   function withMarksAfterSpaces(text, caret, character) {
     if (text[caret] !== character) {
@@ -5689,8 +5699,8 @@ var MarkdownActions = (() => {
     const isClosed = /^[\s>]*~{4,}$/.test(later.at(-1) ?? "");
     return start === caret - 2 && /^~{4}(?!~)/.test(block) && !isClosed;
   }
-  function isInCodeBlock({ text, start }) {
-    return marksOf(text).untouchable.some(
+  function startsCodeBlock({ text, start }) {
+    return text.slice(Math.max(0, start - 2), start + 2) === "~~~~" && marksOf(text).untouchable.some(
       (block) => block.start < start && start < block.end && !isEmptyPair(text, block, start)
     );
   }
@@ -7570,6 +7580,7 @@ var MarkdownActions = (() => {
     }
     const from = clamp2(Math.min(start, end), text.length);
     const to = clamp2(Math.max(start, end), text.length);
+    noticeTildesAround(text, from, to);
     try {
       return action({ text, start: from, end: to });
     } finally {

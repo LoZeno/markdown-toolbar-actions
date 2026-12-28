@@ -21200,6 +21200,181 @@
     }
   },
   {
+    "name": "blockquote quotes only the paragraph that empty tildes start",
+    "button": "blockquote",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "> ~~~~Zed pays\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "blockquote quotes only the paragraph that empty tildes start, pressed twice",
+    "button": "blockquote",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "heading goes before empty tildes that start a paragraph",
+    "button": "heading",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "## ~~~~Zed pays\n\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "heading goes before empty tildes that start a paragraph, pressed twice",
+    "button": "heading",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bulletedList goes before empty tildes that start a paragraph",
+    "button": "bulletedList",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "- ~~~~Zed pays\n\nVex",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "bulletedList goes before empty tildes that start a paragraph, pressed twice",
+    "button": "bulletedList",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "numberedList goes before empty tildes that start a paragraph",
+    "button": "numberedList",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "1. ~~~~Zed pays\n\nVex",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "numberedList goes before empty tildes that start a paragraph, pressed twice",
+    "button": "numberedList",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "divider goes below a paragraph that empty tildes start",
+    "button": "divider",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\n---\n\nVex",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "divider goes below a paragraph that empty tildes start, pressed twice",
+    "button": "divider",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\n---\n\nVex",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "link goes inside empty tildes that start a paragraph",
+    "button": "link",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "~~[text](url)~~Zed pays\n\nVex",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "link goes inside empty tildes that start a paragraph, pressed twice",
+    "button": "link",
+    "text": "~~~~Zed pays\n\nVex",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "~~~~Zed pays\n\nVex",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "italic goes away between dashes that become a divider, not a code block of tildes",
+    "button": "italic",
+    "text": "---**---",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "------",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "italic goes away between dashes that become a divider, not a code block of tildes, pressed twice",
+    "button": "italic",
+    "text": "---**---",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "------",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
     "name": "bold goes inside empty tildes",
     "button": "bold",
     "text": "~~~~",
