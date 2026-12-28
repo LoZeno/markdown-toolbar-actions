@@ -113,21 +113,25 @@ function linkOf({ text, end }: TextSelection, node: SyntaxNode): Link | null {
 }
 
 function withLink(selection: TextSelection): TextSelection | null {
-  const { text, start, end, isAutolink } = withoutAngleBrackets({
-    ...selection,
-    ...wordsSelected(selection),
-  });
-  const selected = text.slice(start, end);
-  const words = { start, end };
+  const { text } = selection;
+  const words = wordsSelected(selection);
+  const autolink = autolinkAround(text, words);
+  const range = autolink ?? words;
+  const selected =
+    autolink === undefined
+      ? text.slice(words.start, words.end)
+      : text.slice(autolink.start + 1, autolink.end - 1);
   const isAddress =
-    isAutolink ||
+    autolink !== undefined ||
     (addresses.some((address) => address.test(selected)) &&
       !holds(text, words, /^(?:InlineCode|Image)$/));
-  const plain = isAddress ? finished(selected, isAutolink) : selected;
-  const target = isAddress ? addressAsWritten(plain) : addressToType;
-  if (target === null || holds(text, words, /^(?:Link|Autolink)$/)) {
+  const target = isAddress
+    ? addressAsWritten(finished(selected, autolink !== undefined))
+    : addressToType;
+  if (target === null || (autolink === undefined && holds(text, words, /^(?:Link|Autolink)$/))) {
     return null;
   }
+  const { start, end } = range;
   const hasWords = !isAddress && selected !== '';
   const shown = hasWords ? selected : wordsToType;
   const written = `[${shown}](${target})`;
@@ -137,11 +141,32 @@ function withLink(selection: TextSelection): TextSelection | null {
     : { start: start + 1, end: start + 1 + shown.length };
   const result = { text: text.slice(0, start) + written + text.slice(end), ...typed };
   const link = linksIn(result).find((one) => one.start === start && one.end === linkEnd);
-  return link !== undefined &&
-    changesOnlyLinks(result.text, [link], text.slice(0, start) + plain + text.slice(end)) &&
-    (start < end || changesNothingAround(start, text, link, result.text))
-    ? result
-    : null;
+  if (link === undefined) {
+    return null;
+  }
+  const isRight = isAddress
+    ? changesNothingOutside(text, range, result.text, link)
+    : changesOnlyLinks(result.text, [link], text) &&
+      (hasWords || changesNothingAround(start, text, link, result.text));
+  return isRight ? result : null;
+}
+
+/** Whether Markdown finds the same around an address as around the link that takes its place. */
+function changesNothingOutside(text: string, address: Range, linked: string, link: Range): boolean {
+  const growth = link.end - address.end;
+  const isAround = (range: Range, node: Range) =>
+    [node.start, node.end].every((place) => place <= range.start || range.end <= place);
+  const before = nodesOf(text).filter((node) => !contains(address, node));
+  const after = nodesOf(linked).filter((node) => !contains(link, node));
+  const placeIn = (place: number) => (place < link.end ? place : place - growth);
+  return (
+    before.every((node) => isAround(address, node)) &&
+    after.every((node) => isAround(link, node)) &&
+    JSON.stringify(before) ===
+      JSON.stringify(
+        after.map(({ name, start, end }) => ({ name, start: placeIn(start), end: placeIn(end) })),
+      )
+  );
 }
 
 /**
@@ -183,28 +208,14 @@ function holds(text: string, words: Range, names: RegExp): boolean {
   return nodesOf(text).some((node) => names.test(node.name) && contains(words, node));
 }
 
-/** An address between `<` and `>` is a link already, so it leaves those when it gets words. */
-function withoutAngleBrackets(
-  selection: TextSelection,
-): TextSelection & { readonly isAutolink: boolean } {
-  const { text } = selection;
-  const link = marksOf(text).others.find(
+/** The address between `<` and `>` that is selected, with or without those; a link with words takes its place. */
+function autolinkAround(text: string, words: Range): Range | undefined {
+  return marksOf(text).others.find(
     (one) =>
       one.name === 'Autolink' &&
-      contains(one, selection) &&
-      contains(selection, { start: one.start + 1, end: one.end - 1 }),
+      contains(one, words) &&
+      contains(words, { start: one.start + 1, end: one.end - 1 }),
   );
-  return link === undefined
-    ? { ...selection, isAutolink: false }
-    : {
-        isAutolink: true,
-        text:
-          text.slice(0, link.start) +
-          text.slice(link.start + 1, link.end - 1) +
-          text.slice(link.end),
-        start: link.start,
-        end: link.end - 2,
-      };
 }
 
 /** The selection without the spaces and line markers at its ends and the closing markers of a heading. */
@@ -374,14 +385,14 @@ interface Readings {
   /** The nodes of the text with links, at the places where they are without them. */
   readonly before: readonly NamedRange[];
   readonly after: readonly NamedRange[];
-  /** The text without the links; where nothing stays of one, a letter stands for what the writer types there. */
+  /** The text without the links; where nothing stays of one, a comma stands there, punctuation like its ends. */
   readonly typed: string;
   readonly moved: (position: number) => number;
 }
 
 function readingsOf(linked: string, links: readonly Link[], plain: string): Readings {
   const edits = links.flatMap((link): readonly Edit[] =>
-    link.keeps === 'nothing' ? [{ start: link.start, end: link.end, written: 'x' }] : editsOf(link),
+    link.keeps === 'nothing' ? [{ start: link.start, end: link.end, written: ',' }] : editsOf(link),
   );
   const typed = links.some(({ keeps }) => keeps === 'nothing') ? edited(linked, edits) : plain;
   const moved = moverOver(edits);

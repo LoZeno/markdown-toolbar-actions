@@ -14485,6 +14485,106 @@
     }
   },
   {
+    "name": "bold marks a number in brackets right before others",
+    "button": "bold",
+    "text": "[2][1][2]",
+    "start": 0,
+    "end": 3,
+    "expected": {
+      "text": "**[2]**[1][2]",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "bold marks a number in brackets right before others, pressed twice",
+    "button": "bold",
+    "text": "[2][1][2]",
+    "start": 0,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "[2][1][2]",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold starts at a caret in a number in brackets right after others",
+    "button": "bold",
+    "text": "[1][2][2]",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "[1][2][2****]",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "bold starts at a caret in a number in brackets right after others, pressed twice",
+    "button": "bold",
+    "text": "[1][2][2]",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "[1][2][2]",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code marks numbers in brackets right before another one",
+    "button": "inlineCode",
+    "text": "[1][1][2]",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "`[1][1]`[2]",
+      "start": 1,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code marks numbers in brackets right before another one, pressed twice",
+    "button": "inlineCode",
+    "text": "[1][1][2]",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "[1][1][2]",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold marks words after a label below brackets that nest ten deep",
+    "button": "bold",
+    "text": "[[[[[[[[[[a]]]]]]]]]]\n\n[Kira]: Yes.",
+    "start": 31,
+    "end": 34,
+    "expected": {
+      "text": "[[[[[[[[[[a]]]]]]]]]]\n\n[Kira]: **Yes**.",
+      "start": 33,
+      "end": 36
+    }
+  },
+  {
+    "name": "bold marks words after a label below brackets that nest ten deep, pressed twice",
+    "button": "bold",
+    "text": "[[[[[[[[[[a]]]]]]]]]]\n\n[Kira]: Yes.",
+    "start": 31,
+    "end": 34,
+    "presses": 2,
+    "expected": {
+      "text": "[[[[[[[[[[a]]]]]]]]]]\n\n[Kira]: Yes.",
+      "start": 31,
+      "end": 34
+    }
+  },
+  {
     "name": "link takes the selected address and selects the words to type",
     "button": "link",
     "text": "See https://x.invalid now",
@@ -15757,6 +15857,231 @@
       "text": "[a][r]\n\n[Zed]: Yes.\n\n[r]: b.md",
       "start": 26,
       "end": 30
+    }
+  },
+  {
+    "name": "link leaves an address alone that starts at the end of a bold phrase",
+    "button": "link",
+    "text": "**Mail**kira@x.invalid",
+    "start": 6,
+    "end": 22,
+    "expected": {
+      "text": "**Mail**kira@x.invalid",
+      "start": 6,
+      "end": 22
+    }
+  },
+  {
+    "name": "link leaves an address alone that starts at the end of a bold phrase, pressed twice",
+    "button": "link",
+    "text": "**Mail**kira@x.invalid",
+    "start": 6,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "**Mail**kira@x.invalid",
+      "start": 6,
+      "end": 22
+    }
+  },
+  {
+    "name": "link leaves an address alone that starts inside a picture",
+    "button": "link",
+    "text": "![Kira](k.png)a@x.invalid",
+    "start": 7,
+    "end": 25,
+    "expected": {
+      "text": "![Kira](k.png)a@x.invalid",
+      "start": 7,
+      "end": 25
+    }
+  },
+  {
+    "name": "link leaves an address alone that starts inside a picture, pressed twice",
+    "button": "link",
+    "text": "![Kira](k.png)a@x.invalid",
+    "start": 7,
+    "end": 25,
+    "presses": 2,
+    "expected": {
+      "text": "![Kira](k.png)a@x.invalid",
+      "start": 7,
+      "end": 25
+    }
+  },
+  {
+    "name": "link takes a mail address between angle brackets after a bold phrase",
+    "button": "link",
+    "text": "**Mail:**<kira@x.invalid>",
+    "start": 9,
+    "end": 25,
+    "expected": {
+      "text": "**Mail:**[text](mailto:kira@x.invalid)",
+      "start": 10,
+      "end": 14
+    }
+  },
+  {
+    "name": "link takes a mail address between angle brackets after a bold phrase, pressed twice",
+    "button": "link",
+    "text": "**Mail:**<kira@x.invalid>",
+    "start": 9,
+    "end": 25,
+    "presses": 2,
+    "expected": {
+      "text": "**Mail:**[text](mailto:kira@x.invalid)",
+      "start": 10,
+      "end": 14
+    }
+  },
+  {
+    "name": "link takes an address between angle brackets after a bold phrase",
+    "button": "link",
+    "text": "**Site:**<https://x.invalid>",
+    "start": 10,
+    "end": 27,
+    "expected": {
+      "text": "**Site:**[text](https://x.invalid)",
+      "start": 10,
+      "end": 14
+    }
+  },
+  {
+    "name": "link takes an address between angle brackets after a bold phrase, pressed twice",
+    "button": "link",
+    "text": "**Site:**<https://x.invalid>",
+    "start": 10,
+    "end": 27,
+    "presses": 2,
+    "expected": {
+      "text": "**Site:**[text](https://x.invalid)",
+      "start": 10,
+      "end": 14
+    }
+  },
+  {
+    "name": "link goes right before a phrase in underscores",
+    "button": "link",
+    "text": "Kira _Zed_ pays",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "Kira [text](url)_Zed_ pays",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes right before a phrase in underscores, pressed twice",
+    "button": "link",
+    "text": "Kira _Zed_ pays",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Kira _Zed_ pays",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes right after a phrase in underscores",
+    "button": "link",
+    "text": "Kira _Zed_ pays",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "Kira _Zed_[text](url) pays",
+      "start": 11,
+      "end": 15
+    }
+  },
+  {
+    "name": "link goes right after a phrase in underscores, pressed twice",
+    "button": "link",
+    "text": "Kira _Zed_ pays",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Kira _Zed_ pays",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes right before a bold phrase in underscores",
+    "button": "link",
+    "text": "__Zed__",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "[text](url)__Zed__",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link goes right before a bold phrase in underscores, pressed twice",
+    "button": "link",
+    "text": "__Zed__",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "__Zed__",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link goes away right before a phrase in underscores",
+    "button": "link",
+    "text": "[text](url)_Zed_",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "_Zed_",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "link goes away right before a phrase in underscores, pressed twice",
+    "button": "link",
+    "text": "[text](url)_Zed_",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "[text](url)_Zed_",
+      "start": 1,
+      "end": 5
+    }
+  },
+  {
+    "name": "link leaves an address alone with another one between angle brackets in it",
+    "button": "link",
+    "text": "/a<https://x.invalid>",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "/a<https://x.invalid>",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "link leaves an address alone with another one between angle brackets in it, pressed twice",
+    "button": "link",
+    "text": "/a<https://x.invalid>",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "/a<https://x.invalid>",
+      "start": 0,
+      "end": 21
     }
   },
   {

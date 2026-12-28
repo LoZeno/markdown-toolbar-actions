@@ -51,11 +51,15 @@ function readTree(text: string): ContentTree {
   let tree = contentParser.parse(shown);
   let brackets = bracketsIn(tree, text);
   let used: ReadonlyMap<string, Part> = new Map();
-  for (let pass = 0; pass < mostPasses; pass += 1) {
+  for (let pass = 1; pass <= mostPasses; pass += 1) {
     let words = linksWithoutAddress(brackets, used);
-    if (words.length === 0) {
+    // Brackets that nest too deep to read all of them still leave the lines that nothing uses to be words.
+    if (words.length === 0 || pass === mostPasses) {
       used = withUsed(used, brackets);
-      words = brackets.definitions.filter(({ label, part }) => used.get(label)?.from !== part.from);
+      const unused = brackets.definitions.filter(
+        ({ label, part }) => used.get(label)?.from !== part.from,
+      );
+      words = [...words, ...unused];
     }
     if (words.length === 0) {
       break;
