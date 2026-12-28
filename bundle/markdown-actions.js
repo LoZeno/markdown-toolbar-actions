@@ -4682,7 +4682,7 @@ var MarkdownActions = (() => {
   }
 
   // src/lines.ts
-  var lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)]) )\s*)*/;
+  var lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)])[ \t])\s*)*/;
   function lengthOfLineMarkers(line) {
     return lineMarkers.exec(line)?.[0].length ?? 0;
   }

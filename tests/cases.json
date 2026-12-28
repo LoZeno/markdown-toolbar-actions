@@ -9502,6 +9502,81 @@
     }
   },
   {
+    "name": "bold marks the words of a list item with a tab after its marker",
+    "button": "bold",
+    "text": "-\tnpm",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "-\t**npm**",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "bold marks the words of a list item with a tab after its marker, pressed twice",
+    "button": "bold",
+    "text": "-\tnpm",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "-\tnpm",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "italic marks the words of a heading with a tab after its marker",
+    "button": "italic",
+    "text": "##\tnpm",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "##\t*npm*",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "italic marks the words of a heading with a tab after its marker, pressed twice",
+    "button": "italic",
+    "text": "##\tnpm",
+    "start": 0,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "##\tnpm",
+      "start": 3,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold marks the words of a quoted number with a tab after it",
+    "button": "bold",
+    "text": "> 1.\tnpm",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "> 1.\t**npm**",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "bold marks the words of a quoted number with a tab after it, pressed twice",
+    "button": "bold",
+    "text": "> 1.\tnpm",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> 1.\tnpm",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
     "name": "inline code marks the selected words",
     "button": "inlineCode",
     "text": "run npm ci now",
@@ -11724,6 +11799,81 @@
       "text": "## Setup ## \nnext",
       "start": 8,
       "end": 8
+    }
+  },
+  {
+    "name": "inline code puts a caret before a list marker with a tab after it",
+    "button": "inlineCode",
+    "text": "-\tnpm",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "-\t``npm",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret before a list marker with a tab after it, pressed twice",
+    "button": "inlineCode",
+    "text": "-\tnpm",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "-\tnpm",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code puts a caret before a heading marker with a tab after it",
+    "button": "inlineCode",
+    "text": "##\tnpm",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "##\t``npm",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code puts a caret before a heading marker with a tab after it, pressed twice",
+    "button": "inlineCode",
+    "text": "##\tnpm",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "##\tnpm",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret between a list marker and its tab after both",
+    "button": "inlineCode",
+    "text": "-\tnpm",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "-\t``npm",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret between a list marker and its tab after both, pressed twice",
+    "button": "inlineCode",
+    "text": "-\tnpm",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "-\tnpm",
+      "start": 2,
+      "end": 2
     }
   }
 ]
