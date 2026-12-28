@@ -24,25 +24,42 @@ export function cut(range: Range, { start, end }: Range): readonly Range[] {
   ].filter(isFilled);
 }
 
-/** Finds those of the ranges, sorted by their start, that overlap a range, without looking at all of them each time. */
-export function overlapFinder<T extends Range>(ranges: readonly T[]): (range: Range) => T[] {
+/**
+ * Finds the ranges that touch or overlap another one without looking at all of them, which takes seconds on a long text.
+ * The ranges are in the order they start; one can lie inside another, so the search goes by the furthest end so far.
+ */
+export function finderOfThoseBeside<T extends Range>(
+  ranges: readonly T[],
+): (range: Range) => readonly T[] {
   let furthest = 0;
-  const ends = ranges.map(({ end }) => (furthest = Math.max(furthest, end)));
-  return (range) => {
-    let low = 0;
-    let high = ranges.length;
-    while (low < high) {
-      const middle = (low + high) >> 1;
-      if ((ranges[middle]?.start ?? 0) < range.end) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
+  const furthestEnds = ranges.map(({ end }) => {
+    furthest = Math.max(furthest, end);
+    return furthest;
+  });
+  const starts = ranges.map(({ start }) => start);
+  return ({ start, end }) =>
+    ranges.slice(firstFrom(furthestEnds, start), firstFrom(starts, end + 1));
+}
+
+/** The same without the ranges that only touch it. */
+export function finderOfThoseOver<T extends Range>(
+  ranges: readonly T[],
+): (range: Range) => readonly T[] {
+  const beside = finderOfThoseBeside(ranges);
+  return (range) => beside(range).filter((one) => overlaps(one, range));
+}
+
+/** The index of the first of some numbers, in rising order, that is at least `least`. */
+export function firstFrom(numbers: readonly number[], least: number): number {
+  let low = 0;
+  let high = numbers.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if ((numbers[middle] ?? 0) < least) {
+      low = middle + 1;
+    } else {
+      high = middle;
     }
-    let first = low;
-    while ((ends[first - 1] ?? -Infinity) > range.start) {
-      first -= 1;
-    }
-    return ranges.slice(first, low).filter((one) => overlaps(one, range));
-  };
+  }
+  return low;
 }

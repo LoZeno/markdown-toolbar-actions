@@ -4220,10 +4220,9 @@ var MarkdownActions = (() => {
   // src/contentParser.ts
   var lessThan = "<".charCodeAt(0);
   var backtick = "`".charCodeAt(0);
+  var backslash = "\\".charCodeAt(0);
   var noLists = { stack: [] };
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
-  var backticks = /^`+/;
-  var escapedBacktick = /(?<!\\)(?:\\\\)*\\`$/;
   var itemMarker = /^(?:\d{1,9}[.)]|[-*+])(?:[ \t\r]|$)/;
   var widestIndent = 3;
   var emptyItem = /^(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
@@ -4255,6 +4254,41 @@ var MarkdownActions = (() => {
       skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem }
     });
   }
+  function isAfterEscapedBacktick(context, position) {
+    if (context.char(position - 1) !== backtick) {
+      return false;
+    }
+    let start = position - 1;
+    while (start > context.offset && context.char(start - 1) === backslash) {
+      start -= 1;
+    }
+    return (position - 1 - start) % 2 === 1;
+  }
+  function countBackticks(context, position) {
+    let end = position;
+    while (context.char(end) === backtick) {
+      end += 1;
+    }
+    return end - position;
+  }
+  var unclosedIn = /* @__PURE__ */ new WeakMap();
+  function closingBackticks(context, from, fence) {
+    const unclosed = unclosedIn.get(context) ?? /* @__PURE__ */ new Set();
+    unclosedIn.set(context, unclosed);
+    if (unclosed.has(fence)) {
+      return -1;
+    }
+    let position = from;
+    while (position < context.end) {
+      const count = countBackticks(context, position);
+      if (count === fence) {
+        return position;
+      }
+      position += Math.max(count, 1);
+    }
+    unclosed.add(fence);
+    return -1;
+  }
   var contentParser = withBlockContinuations(
     withParagraphEnds(
       parser.configure({
@@ -4274,18 +4308,14 @@ var MarkdownActions = (() => {
             name: "CodeAfterEscapedBacktick",
             before: "InlineCode",
             parse(context, next, position) {
-              const text = context.slice(context.offset, context.end);
-              const start = position - context.offset;
-              if (next !== backtick || !escapedBacktick.test(text.slice(0, start))) {
+              if (next !== backtick || !isAfterEscapedBacktick(context, position)) {
                 return -1;
               }
-              const fence = backticks.exec(text.slice(start))?.[0].length ?? 0;
-              const words = text.slice(start + fence);
-              const close = [...words.matchAll(/`+/g)].find(([run]) => run.length === fence);
-              if (close === void 0) {
+              const fence = countBackticks(context, position);
+              const closeStart = closingBackticks(context, position + fence, fence);
+              if (closeStart < 0) {
                 return -1;
               }
-              const closeStart = position + fence + close.index;
               const end = closeStart + fence;
               return context.addElement(
                 context.elt("InlineCode", position, end, [
@@ -4656,7 +4686,7 @@ var MarkdownActions = (() => {
 
   // src/linesPressed.ts
   var few = 8;
-  function pressedWherePossible(lines, pressAll, failingIn) {
+  function pressedWherePossible(lines, pressAll, failingIn2) {
     let kept = lines;
     while (kept.length > few) {
       const selection = pressAll(kept);
@@ -4665,7 +4695,7 @@ var MarkdownActions = (() => {
         const pressed = { lines: kept, selection };
         return left.length > few ? pressed : pressedInHalves(left, pressAll, pressed);
       }
-      const failing = failingIn(kept);
+      const failing = failingIn2(kept);
       if (failing.length === 0) {
         break;
       }
@@ -4688,6 +4718,52 @@ var MarkdownActions = (() => {
     const half = Math.ceil(lines.length / 2);
     const first = pressedInHalves(lines.slice(0, half), pressAll, before);
     return pressedInHalves(lines.slice(half), pressAll, first);
+  }
+
+  // src/ranges.ts
+  function isFilled({ start, end }) {
+    return start < end;
+  }
+  function overlaps(one, other) {
+    return one.start < other.end && other.start < one.end;
+  }
+  function contains(outer, inner) {
+    return outer.start <= inner.start && inner.end <= outer.end;
+  }
+  function overlapOf(one, other) {
+    return { start: Math.max(one.start, other.start), end: Math.min(one.end, other.end) };
+  }
+  function cut(range, { start, end }) {
+    return [
+      { start: range.start, end: Math.min(range.end, start) },
+      { start: Math.max(range.start, end), end: range.end }
+    ].filter(isFilled);
+  }
+  function finderOfThoseBeside(ranges) {
+    let furthest = 0;
+    const furthestEnds = ranges.map(({ end }) => {
+      furthest = Math.max(furthest, end);
+      return furthest;
+    });
+    const starts = ranges.map(({ start }) => start);
+    return ({ start, end }) => ranges.slice(firstFrom(furthestEnds, start), firstFrom(starts, end + 1));
+  }
+  function finderOfThoseOver(ranges) {
+    const beside = finderOfThoseBeside(ranges);
+    return (range) => beside(range).filter((one) => overlaps(one, range));
+  }
+  function firstFrom(numbers, least) {
+    let low = 0;
+    let high = numbers.length;
+    while (low < high) {
+      const middle = low + high >> 1;
+      if ((numbers[middle] ?? 0) < least) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
   }
 
   // src/phrases.ts
@@ -4805,28 +4881,6 @@ var MarkdownActions = (() => {
     const wrappersBeside = finderOfThoseBeside(wrappers);
     const fitted = (whole) => whole.flatMap((span) => fittedToWrappers(units, span, wrappersBeside(span)));
     return fitted(tidied(units, fitted(spans)));
-  }
-  function finderOfThoseBeside(ranges) {
-    let furthest = 0;
-    const furthestEnds = ranges.map(({ end }) => {
-      furthest = Math.max(furthest, end);
-      return furthest;
-    });
-    const starts = ranges.map(({ start }) => start);
-    return (span) => ranges.slice(firstFrom(furthestEnds, span.start), firstFrom(starts, span.end + 1));
-  }
-  function firstFrom(numbers, least) {
-    let low = 0;
-    let high = numbers.length;
-    while (low < high) {
-      const middle = low + high >> 1;
-      if ((numbers[middle] ?? 0) < least) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
   }
   function fittedToWrappers(units, span, wrappers) {
     const crossed = wrappers.find((words) => {
@@ -5459,52 +5513,14 @@ var MarkdownActions = (() => {
     return structure.map(({ name: name2, start, end }) => ({ name: name2, start: moved(start), end: moved(end) })).filter(({ start, end }) => start < end);
   }
 
-  // src/ranges.ts
-  function isFilled({ start, end }) {
-    return start < end;
-  }
-  function overlaps(one, other) {
-    return one.start < other.end && other.start < one.end;
-  }
-  function contains(outer, inner) {
-    return outer.start <= inner.start && inner.end <= outer.end;
-  }
-  function overlapOf(one, other) {
-    return { start: Math.max(one.start, other.start), end: Math.min(one.end, other.end) };
-  }
-  function cut(range, { start, end }) {
-    return [
-      { start: range.start, end: Math.min(range.end, start) },
-      { start: Math.max(range.start, end), end: range.end }
-    ].filter(isFilled);
-  }
-  function overlapFinder(ranges) {
-    let furthest = 0;
-    const ends = ranges.map(({ end }) => furthest = Math.max(furthest, end));
-    return (range) => {
-      let low = 0;
-      let high = ranges.length;
-      while (low < high) {
-        const middle = low + high >> 1;
-        if ((ranges[middle]?.start ?? 0) < range.end) {
-          low = middle + 1;
-        } else {
-          high = middle;
-        }
-      }
-      let first = low;
-      while ((ends[first - 1] ?? -Infinity) > range.start) {
-        first -= 1;
-      }
-      return ranges.slice(first, low).filter((one) => overlaps(one, range));
-    };
-  }
-
   // src/inlineCode.ts
   var containerNames = /* @__PURE__ */ new Set(["Emphasis", "StrongEmphasis", "Link"]);
   var atomNames = /* @__PURE__ */ new Set(["Autolink", "Entity", "Escape"]);
   var gapNames = /* @__PURE__ */ new Set(["Image", "HardBreak", "HeaderMark", "ListMark"]);
   var blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
+  var aroundWords = /^(?:Document|Paragraph|\w+Heading\d|\w+List|ListItem|ListMark|Blockquote|QuoteMark|HeaderMark)$/;
+  var wordless = /^(?:FencedCode|CodeBlock|HorizontalRule)$/;
+  var lineMark = /^(?:ListMark|QuoteMark|HeaderMark)$/;
   function toggleInlineCode(selection) {
     return selection.text.slice(selection.start, selection.end).trim() === "" ? toggleAtCaret(selection.text, selection.end) ?? selection : toggleWords(selection);
   }
@@ -5517,14 +5533,21 @@ var MarkdownActions = (() => {
     const isCoded = codedIn(reading);
     const added = pieces.every(isCoded) ? null : pressedWherePossible(
       pieces,
-      (some) => withCode(reading, some),
-      (some) => failingPieces(reading, some)
+      (some) => selectionWhenRight(reading, writtenWith(reading, some)),
+      (some) => failingIn(reading, writtenWith(reading, some), some)
     );
     if (added !== null && !added.lines.every(isCoded)) {
       return added.selection;
     }
-    const coded = pieces.filter(isCoded);
-    return coded.length === 0 ? selection : withoutCode(reading, codesIn(reading, coded));
+    return withoutCode(reading, codesIn(reading, pieces.filter(isCoded))) ?? selection;
+  }
+  function withoutCode(reading, codes) {
+    const pressed = pressedWherePossible(
+      codes,
+      (some) => selectionWhenRight(reading, unwrapped(reading, some)),
+      (some) => failingIn(reading, unwrapped(reading, some), some)
+    );
+    return pressed?.selection ?? null;
   }
   function toggleAtCaret(text, position) {
     const empty = emptyCodeAround(text, position);
@@ -5538,7 +5561,7 @@ var MarkdownActions = (() => {
     }
     const caret = caretInWords(reading, position);
     const code = reading.codes.find((one) => isAt(one, caret));
-    return code === void 0 ? withEmptyCode(text, caret) : pressedInCode(reading, code, caret);
+    return code === void 0 ? withEmptyCode(reading, caret) : pressedInCode(reading, code, caret);
   }
   function pressedInCode(reading, code, caret) {
     const { text } = reading;
@@ -5555,16 +5578,36 @@ var MarkdownActions = (() => {
     if (caret <= words.start) {
       return caretAt(start, text);
     }
-    return caretAt(start + caret - words.start, withoutCode(reading, [code]).text);
+    const result = withoutCode(reading, [code]);
+    return result === null ? null : caretAt(start + caret - words.start, result.text);
   }
-  function withEmptyCode(text, caret) {
+  function withEmptyCode({ text, nodes }, caret) {
     const typed = readingOf(`${text.slice(0, caret)}x${text.slice(caret)}`);
     const letter = { start: caret, end: caret + 1 };
     const isLetter = selectedPieces(typed, letter).some(
-      ({ start, end }) => start === letter.start && end === letter.end
+      ({ start: start2, end: end2 }) => start2 === letter.start && end2 === letter.end
     );
-    const result = isLetter ? withCode(typed, [letter]) : null;
-    return result === null || result.end - result.start !== 1 ? null : caretAt(result.start, result.text.slice(0, result.start) + result.text.slice(result.end));
+    const written2 = isLetter ? writtenWith(typed, [letter]) : void 0;
+    const [piece] = written2?.pieces ?? [];
+    if (written2 === void 0 || piece === void 0 || piece.words.end - piece.words.start !== 1) {
+      return null;
+    }
+    const read2 = readingOf(written2.text);
+    const { length } = written2.text.slice(piece.start, piece.end);
+    const moved = nodes.map(({ name: name2, start: start2, end: end2 }) => ({
+      name: name2,
+      start: start2 >= caret ? start2 + length : start2,
+      end: end2 > caret ? end2 + length : end2
+    }));
+    const isRight = codeChecker(read2.codes)(piece) && isSame2(blocksOf(outside([piece], read2.nodes)), blocksOf(movedNodes(typed, written2))) && isSame2(inlineOf(outside([piece], read2.nodes)), inlineOf(moved));
+    const { start, end } = piece.words;
+    return isRight ? caretAt(start, written2.text.slice(0, start) + written2.text.slice(end)) : null;
+  }
+  function blocksOf(nodes) {
+    return nodes.filter(({ name: name2 }) => aroundWords.test(name2));
+  }
+  function inlineOf(nodes) {
+    return nodes.filter(({ name: name2 }) => !aroundWords.test(name2));
   }
   function caretAt(caret, text) {
     return { text, start: caret, end: caret };
@@ -5648,9 +5691,9 @@ var MarkdownActions = (() => {
     containers: containers2,
     gaps
   }) {
-    const atomsIn = overlapFinder(atoms);
-    const containersIn = overlapFinder(containers2);
-    const gapsIn = overlapFinder(gaps);
+    const atomsIn = finderOfThoseOver(atoms);
+    const containersIn = finderOfThoseOver(containers2);
+    const gapsIn = finderOfThoseOver(gaps);
     return (line) => {
       const touched = [line, ...atomsIn(line)];
       const whole = {
@@ -5676,12 +5719,16 @@ var MarkdownActions = (() => {
     return { start: from, end: Math.max(from, start + words.trimEnd().length) };
   }
   function codedIn({ text, codes, containers: containers2 }) {
+    const codesAt = finderOfThoseOver(codes);
     const isWord = new Uint8Array(text.length).fill(1);
     containers2.forEach(({ start, end, words }) => {
       isWord.fill(0, start, words.start).fill(0, words.end, end);
     });
     codes.forEach(({ start, end }) => isWord.fill(0, start, end));
     return ({ start, end }) => {
+      if (codesAt({ start, end }).length === 0) {
+        return false;
+      }
       for (let position = start; position < end; position += 1) {
         if (isWord[position] === 1 && /\S/.test(text.charAt(position))) {
           return false;
@@ -5691,38 +5738,46 @@ var MarkdownActions = (() => {
     };
   }
   function codesIn({ codes }, pieces) {
-    return [...new Set(pieces.flatMap(overlapFinder(codes)))];
+    return [...new Set(pieces.flatMap(finderOfThoseOver(codes)))];
   }
-  function withoutCode({ text }, codes) {
-    const start = codes[0]?.start ?? 0;
-    const end = codes.at(-1)?.end ?? start;
-    const words = wordsIn(text, { start, end }, codes);
-    return {
-      text: text.slice(0, start) + words + text.slice(end),
-      start,
-      end: start + words.length
-    };
+  function unwrapped({ text }, sources) {
+    const pieces = [];
+    let result = "";
+    let copied = 0;
+    for (const { start, end, words } of sources) {
+      result += text.slice(copied, start);
+      const range = { start: result.length, end: result.length + words.end - words.start };
+      pieces.push({ ...range, words: range, fence: 0 });
+      result += text.slice(words.start, words.end);
+      copied = end;
+    }
+    return { text: result + text.slice(copied), pieces, sources };
   }
-  function withCode(reading, pieces) {
-    const written2 = writtenWith(reading, pieces);
-    const { nodes, codes } = readingOf(written2.text);
-    const [first] = written2.codes;
-    const last = written2.codes.at(-1);
-    const isRight = first !== void 0 && last !== void 0 && written2.codes.every(codeChecker(codes)) && outside(written2.codes, nodes).map(shown).join() === outside(written2.codes, movedNodes(reading, written2)).map(shown).join();
-    return isRight ? { text: written2.text, start: first.words.start, end: last.words.end } : null;
+  function selectionWhenRight(reading, written2) {
+    const { text, pieces } = written2;
+    const { nodes, codes } = readingOf(text);
+    const [first] = pieces;
+    const last = pieces.at(-1);
+    const isRight = first !== void 0 && last !== void 0 && pieces.every(codeChecker(codes)) && isSame2(outside(pieces, nodes), movedNodes(reading, written2));
+    return isRight ? { text, start: first.words.start, end: last.words.end } : null;
   }
-  function failingPieces(reading, pieces) {
-    const written2 = writtenWith(reading, pieces);
-    const { nodes, codes } = readingOf(written2.text);
+  function failingIn(reading, written2, selected) {
+    const { text, pieces, sources } = written2;
+    const { nodes, codes } = readingOf(text);
     const isRead = codeChecker(codes);
-    const before = byLine(written2.text, outside(written2.codes, movedNodes(reading, written2)));
-    const after = byLine(written2.text, outside(written2.codes, nodes));
-    const isWrong = written2.codes.map((code) => {
-      const lines = [startOfLine(written2.text, code.start), startOfLine(written2.text, code.end)];
-      return !isRead(code) || lines.some((line) => before.get(line) !== after.get(line));
+    const before = byLine(text, movedNodes(reading, written2));
+    const after = byLine(text, outside(pieces, nodes));
+    const isWrong = pieces.map((piece) => {
+      const lines = [startOfLine(text, piece.start), startOfLine(text, piece.end)];
+      return !isRead(piece) || lines.some((line) => before.get(line) !== after.get(line));
     });
-    const sourcesAt = overlapFinder(written2.sources.map((source, index) => ({ ...source, index })));
-    return pieces.filter((piece) => sourcesAt(piece).some(({ index }) => isWrong[index]));
+    const sourcesAt = finderOfThoseOver(
+      sources.map(({ start, end }, index) => ({ start, end, index }))
+    );
+    return selected.filter((one) => sourcesAt(one).some(({ index }) => isWrong[index]));
+  }
+  function isSame2(one, other) {
+    return one.map(shown).join() === other.map(shown).join();
   }
   function byLine(text, nodes) {
     const lines = /* @__PURE__ */ new Map();
@@ -5737,29 +5792,21 @@ var MarkdownActions = (() => {
   }
   function codeChecker(codes) {
     const read2 = new Set(codes.map(({ start, end, fence }) => [start, end, fence].join()));
-    return ({ start, end, fence }) => read2.has([start, end, fence].join());
+    return ({ start, end, fence }) => fence === 0 || read2.has([start, end, fence].join());
   }
-  function outside(codes, nodes) {
-    const codesAt = overlapFinder(codes);
-    return nodes.filter((node) => !codesAt(node).some((code) => contains(code, node)));
+  function outside(pieces, nodes) {
+    const piecesAt = finderOfThoseOver(pieces);
+    return nodes.filter((node) => {
+      const piece = piecesAt(node).find((one) => contains(one, node));
+      const isAllOfPiece = piece !== void 0 && contains(node, piece);
+      return piece === void 0 || wordless.test(node.name) || isAllOfPiece && lineMark.test(node.name);
+    });
   }
-  function countUntil(ranges, position) {
-    let low = 0;
-    let high = ranges.length;
-    while (low < high) {
-      const middle = low + high >> 1;
-      if ((ranges[middle]?.end ?? 0) <= position) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
-  }
-  function movedNodes({ nodes }, { codes, sources }) {
+  function movedNodes({ nodes }, { pieces, sources }) {
+    const ends = sources.map(({ end }) => end);
     const moved = (position) => {
-      const before = countUntil(sources, position);
-      return position + (codes[before - 1]?.end ?? 0) - (sources[before - 1]?.end ?? 0);
+      const before = firstFrom(ends, position + 1);
+      return position + (pieces[before - 1]?.end ?? 0) - (sources[before - 1]?.end ?? 0);
     };
     return outside(sources, nodes).map(({ name: name2, start, end }) => ({
       name: name2,
@@ -5769,8 +5816,8 @@ var MarkdownActions = (() => {
   }
   function writtenWith(reading, pieces) {
     const { text } = reading;
-    const codesAt = overlapFinder(reading.codes);
-    const blocksAt = overlapFinder(reading.blocks);
+    const codesAt = finderOfThoseOver(reading.codes);
+    const blocksAt = finderOfThoseOver(reading.blocks);
     const sources = sourcesOf(reading, pieces);
     const loose = looseBackticks(reading);
     const codes = [];
@@ -5807,7 +5854,7 @@ var MarkdownActions = (() => {
       result += written2;
       copied = source.end;
     }
-    return { text: result + text.slice(copied), codes, sources };
+    return { text: result + text.slice(copied), pieces: codes, sources };
   }
   function asWritten(text, { start, end, words, fence }) {
     return {
@@ -5842,7 +5889,7 @@ var MarkdownActions = (() => {
   }
   function sourcesOf(reading, pieces) {
     const isCoded = codedIn(reading);
-    const codesAt = overlapFinder(reading.codes);
+    const codesAt = finderOfThoseOver(reading.codes);
     const added = pieces.filter((piece) => !isCoded(piece)).map(({ start, end }) => {
       const touched = [{ start, end }, ...codesAt({ start: start - 1, end: end + 1 })];
       return {
@@ -5869,7 +5916,7 @@ var MarkdownActions = (() => {
     return sources;
   }
   function looseBackticks({ text, codes }) {
-    const codesAt = overlapFinder(codes);
+    const codesAt = finderOfThoseOver(codes);
     return [...text.matchAll(/\\[^]|`+/g)].filter(([run]) => run.startsWith("`")).map(({ index, 0: run }) => ({ start: index, end: index + run.length })).filter((run) => codesAt(run).length === 0);
   }
 
@@ -6151,7 +6198,7 @@ var MarkdownActions = (() => {
     });
     const leaves = blocks.leaves.filter((leaf) => touches(leaf, selected));
     const innermostAround = (lines) => blocks.quotes.filter(
-      (quote2) => leaves.length === 0 ? quote2.start <= endOfLine3(text, lines.start) && startOfLine(text, lines.end) <= quote2.end : leaves.every((leaf) => contains2(quote2, leaf))
+      (quote2) => leaves.length === 0 ? quote2.start <= endOfLine3(text, lines.start) && startOfLine(text, lines.end) <= quote2.end : leaves.every((leaf) => contains(quote2, leaf))
     ).at(-1);
     const quote = innermostAround(withoutBlankEnds(text, selected));
     if (quote !== void 0) {
@@ -6162,7 +6209,7 @@ var MarkdownActions = (() => {
       return quoted;
     }
     const items = blocks.items.filter((item) => touches(item, selected));
-    const quoteOfItems = blocks.quotes.filter((one) => items.every((item) => contains2(one, item))).at(-1);
+    const quoteOfItems = blocks.quotes.filter((one) => items.every((item) => contains(one, item))).at(-1);
     return leaves.length > 0 || quoteOfItems === void 0 ? quoted : unquotedText(selection, spaced, selected, quoteOfItems);
   }
   function quotedText(selection, spaced, selected, isCaret) {
@@ -6200,14 +6247,14 @@ var MarkdownActions = (() => {
     const originalLines = original.split("\n");
     const plainLines = originalLines.map((line) => spacedLine(line));
     const plain = textOf(plainLines);
-    const blocks = blocksOf(plain);
+    const blocks = blocksOf2(plain);
     if (plain === original) {
       return { text: plain, blocks, lines: plainLines };
     }
     const columns = codeColumns(plain, blocks);
     const lines = originalLines.map((line, index) => spacedLine(line, columns.get(index)));
     const text = textOf(lines);
-    return { text, blocks: text === plain ? blocks : blocksOf(text), lines };
+    return { text, blocks: text === plain ? blocks : blocksOf2(text), lines };
   }
   function textOf(lines) {
     return lines.map(({ written: written2 }) => written2).join("\n");
@@ -6227,7 +6274,7 @@ var MarkdownActions = (() => {
     const lineNumbers = new Map(linesOf(text).map(({ start }, index) => [start, index]));
     const columns = /* @__PURE__ */ new Map();
     for (const code of blocks.codeBlocks) {
-      const depth = blocks.quotes.filter((quote) => contains2(quote, code)).length;
+      const depth = blocks.quotes.filter((quote) => contains(quote, code)).length;
       const [firstLine, ...moreLines] = linesIn(text, code);
       if (firstLine === void 0) {
         continue;
@@ -6274,7 +6321,7 @@ var MarkdownActions = (() => {
     }
     return last !== null && listNodes.has(last.name) ? endOfWords(last) : last?.to ?? node.to;
   }
-  function blocksOf(text) {
+  function blocksOf2(text) {
     const quotes = [];
     const openItems = [];
     const items = [];
@@ -6319,7 +6366,7 @@ var MarkdownActions = (() => {
     return { quotes, items, numberedLists, leaves, codeBlocks, addresses, paragraphs, quoteMarks };
   }
   function wholeBlocks(text, blocks, selected, quote) {
-    const isInside = (block) => quote === void 0 || contains2(quote, block);
+    const isInside = (block) => quote === void 0 || contains(quote, block);
     const leaves = blocks.leaves.filter(isInside);
     const items = blocks.items.filter(isInside);
     const numberedLists = blocks.numberedLists.filter(isInside);
@@ -6330,7 +6377,7 @@ var MarkdownActions = (() => {
       return [
         ...leaves.filter((leaf) => touches(leaf, lines)),
         ...wholeItems,
-        ...numberedLists.filter((list) => wholeItems.some((item) => contains2(list, item)))
+        ...numberedLists.filter((list) => wholeItems.some((item) => contains(list, item)))
       ];
     };
     let range = selected;
@@ -6379,10 +6426,10 @@ var MarkdownActions = (() => {
     };
   }
   function unquotedLine(text, blocks, quote, outdented) {
-    const depth = blocks.quotes.filter((one) => contains2(one, quote)).length;
+    const depth = blocks.quotes.filter((one) => contains(one, quote)).length;
     const { holder } = quote;
-    const outer = blocks.quotes.filter((one) => one !== quote && contains2(one, quote)).at(-1);
-    const isInOuter = holder !== void 0 && (outer === void 0 || contains2(outer, holder));
+    const outer = blocks.quotes.filter((one) => one !== quote && contains(one, quote)).at(-1);
+    const isInOuter = holder !== void 0 && (outer === void 0 || contains(outer, holder));
     const column = isInOuter ? wordsColumn(text, blocks, holder) : 0;
     const spacesAfter = (mark, line) => spacesIn2(text.slice(mark + 1, line.end)).slice(1);
     const extraSpaces = /* @__PURE__ */ new Map();
@@ -6397,7 +6444,7 @@ var MarkdownActions = (() => {
     };
     if (outdented !== void 0) {
       outdent(outdented);
-      const isInside = (item) => contains2(quote, item) && touches(item, outdented);
+      const isInside = (item) => contains(quote, item) && touches(item, outdented);
       outermost(blocks.items.filter(isInside)).forEach(outdent);
     }
     const change = (line) => {
@@ -6434,7 +6481,7 @@ var MarkdownActions = (() => {
   }
   function wordsColumn(text, blocks, item) {
     const lineStart = startOfLine(text, item.start);
-    const depth = blocks.quotes.filter((quote) => contains2(quote, item)).length;
+    const depth = blocks.quotes.filter((quote) => contains(quote, item)).length;
     const line = { start: lineStart, end: endOfLine3(text, item.start) };
     const outerEnd = afterMark(text, lineStart, marksIn(blocks, line)[depth - 1]);
     const markerColumn = item.markerEnd - lineStart;
@@ -6497,7 +6544,7 @@ var MarkdownActions = (() => {
     const apart = new Set(alreadyApart);
     for (let pass = 1; ; pass += 1) {
       const result = joinedText(lines, apart, lineChange, "read");
-      const newBlocks = blocksOf(result.text);
+      const newBlocks = blocksOf2(result.text);
       const blocksAfter = blocksAcross(result.starts, newBlocks.paragraphs);
       const heldAfter = heldAcross(result.starts, newBlocks);
       const isMore = (after, before, index) => (after[index] ?? 0) > (before[index] ?? 0);
@@ -6523,7 +6570,7 @@ var MarkdownActions = (() => {
   function goesOnFromAddress(text, blocks, lineStart) {
     const line = wholeLines(text, { start: lineStart, end: lineStart });
     const above = wholeLines(text, { start: lineStart - 1, end: lineStart - 1 });
-    return blocks.addresses.some((address) => touches(address, above)) && blocks.paragraphs.some((paragraph) => touches(paragraph, line)) && ![...blocks.items, ...blocks.quotes].some(({ start }) => contains2(line, { start, end: start }));
+    return blocks.addresses.some((address) => touches(address, above)) && blocks.paragraphs.some((paragraph) => touches(paragraph, line)) && ![...blocks.items, ...blocks.quotes].some(({ start }) => contains(line, { start, end: start }));
   }
   function firstInEach(paragraphs, lineNumbers, lineStarts) {
     let next = 0;
@@ -6610,12 +6657,12 @@ var MarkdownActions = (() => {
     const indent = spacesIn2(words).length;
     const wordsEnd = endOfWordsAbove(text, line.start);
     const isRightBelow = text.slice(wordsEnd, line.start).split("\n").length === 2;
-    const reaches = (item) => wordsEnd <= item.end && item.end < line.start && (isRightBelow || item.end > item.markerEnd) && !blocks.quotes.some((quote) => contains2(quote, item)) && wordsColumn(text, blocks, item) <= indent;
+    const reaches = (item) => wordsEnd <= item.end && item.end < line.start && (isRightBelow || item.end > item.markerEnd) && !blocks.quotes.some((quote) => contains(quote, item)) && wordsColumn(text, blocks, item) <= indent;
     const holder = blank.test(words) ? blocks.items.filter(reaches).at(-1) : void 0;
     if (holder === void 0) {
       return blocks;
     }
-    const extended = (block) => contains2(block, holder) ? { ...block, end: Math.max(block.end, line.end) } : block;
+    const extended = (block) => contains(block, holder) ? { ...block, end: Math.max(block.end, line.end) } : block;
     return {
       ...blocks,
       items: blocks.items.map(extended),
@@ -6639,9 +6686,6 @@ var MarkdownActions = (() => {
   }
   function touches(block, lines) {
     return block.start <= lines.end && lines.start <= block.end;
-  }
-  function contains2(outer, inner) {
-    return outer.start <= inner.start && inner.end <= outer.end;
   }
   function endOfLine3(text, position) {
     const end = text.indexOf("\n", position);

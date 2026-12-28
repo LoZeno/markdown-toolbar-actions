@@ -1,5 +1,6 @@
 import type { Content, Marker, Spans, Unit, Units } from './content.js';
 import type { Range } from './markdownTree.js';
+import { finderOfThoseBeside } from './ranges.js';
 
 /** For each unit 1 when a span holds it, otherwise 0. */
 export function coverage(units: Units, spans: Spans): Uint8Array {
@@ -170,36 +171,6 @@ function placed({ units, wrappers }: Content, spans: Spans): Spans {
   const fitted = (whole: Spans) =>
     whole.flatMap((span) => fittedToWrappers(units, span, wrappersBeside(span)));
   return fitted(tidied(units, fitted(spans)));
-}
-
-/**
- * Finds the ranges that touch or overlap a span without looking at all of them, which takes seconds on a long text. The
- * ranges are in the order they start; one can lie inside another, so the search goes by the furthest end so far.
- */
-function finderOfThoseBeside(ranges: Spans): (span: Range) => Spans {
-  let furthest = 0;
-  const furthestEnds = ranges.map(({ end }) => {
-    furthest = Math.max(furthest, end);
-    return furthest;
-  });
-  const starts = ranges.map(({ start }) => start);
-  return (span) =>
-    ranges.slice(firstFrom(furthestEnds, span.start), firstFrom(starts, span.end + 1));
-}
-
-/** The index of the first of some numbers, in rising order, that is at least `least`. */
-function firstFrom(numbers: readonly number[], least: number): number {
-  let low = 0;
-  let high = numbers.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if ((numbers[middle] ?? 0) < least) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  return low;
 }
 
 /** Splits a span that crosses an end of a link into its words before the link, in the link and after it. */

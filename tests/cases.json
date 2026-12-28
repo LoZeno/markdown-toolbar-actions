@@ -11000,5 +11000,230 @@
       "start": 5,
       "end": 5
     }
+  },
+  {
+    "name": "inline code marks a link without text",
+    "button": "inlineCode",
+    "text": "go [](https://x.invalid)",
+    "start": 3,
+    "end": 24,
+    "expected": {
+      "text": "go `[](https://x.invalid)`",
+      "start": 4,
+      "end": 25
+    }
+  },
+  {
+    "name": "inline code marks a link without text, pressed twice",
+    "button": "inlineCode",
+    "text": "go [](https://x.invalid)",
+    "start": 3,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "go [](https://x.invalid)",
+      "start": 3,
+      "end": 24
+    }
+  },
+  {
+    "name": "inline code leaves a caret inside the label of a link alone",
+    "button": "inlineCode",
+    "text": "see [docs][]\n\n[docs]: https://x.invalid",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "see [docs][]\n\n[docs]: https://x.invalid",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code leaves a caret inside the label of a link alone, pressed twice",
+    "button": "inlineCode",
+    "text": "see [docs][]\n\n[docs]: https://x.invalid",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "see [docs][]\n\n[docs]: https://x.invalid",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code puts a caret right after a phrase with underscores",
+    "button": "inlineCode",
+    "text": "_npm_",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "_npm_``",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code puts a caret right after a phrase with underscores, pressed twice",
+    "button": "inlineCode",
+    "text": "_npm_",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "_npm_",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves backticks that would open a code block alone",
+    "button": "inlineCode",
+    "text": "`` ``` `` opens a block\n\nThe **rest** of it",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "`` ``` `` opens a block\n\nThe **rest** of it",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code leaves backticks that would open a code block alone, pressed twice",
+    "button": "inlineCode",
+    "text": "`` ``` `` opens a block\n\nThe **rest** of it",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "`` ``` `` opens a block\n\nThe **rest** of it",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code leaves an asterisk in code alone that would pair with a later one",
+    "button": "inlineCode",
+    "text": "Use `*`a, b* here",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "Use `*`a, b* here",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code leaves an asterisk in code alone that would pair with a later one, pressed twice",
+    "button": "inlineCode",
+    "text": "Use `*`a, b* here",
+    "start": 4,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Use `*`a, b* here",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code leaves an asterisk in code around the caret alone that would pair with a later one",
+    "button": "inlineCode",
+    "text": "Use `x*y`a, b* here",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Use `x*y`a, b* here",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code leaves an asterisk in code around the caret alone that would pair with a later one, pressed twice",
+    "button": "inlineCode",
+    "text": "Use `x*y`a, b* here",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Use `x*y`a, b* here",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inline code takes the backticks from the lines where that changes nothing else",
+    "button": "inlineCode",
+    "text": "`npm`\n`*`a, b*",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "npm\n`*`a, b*",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code takes the backticks from the lines where that changes nothing else, pressed twice",
+    "button": "inlineCode",
+    "text": "`npm`\n`*`a, b*",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "`npm`\n`*`a, b*",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code leaves dashes alone that would become a divider",
+    "button": "inlineCode",
+    "text": "`---`",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "`---`",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves dashes alone that would become a divider, pressed twice",
+    "button": "inlineCode",
+    "text": "`---`",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "`---`",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "inline code leaves an asterisk alone that would become a list marker",
+    "button": "inlineCode",
+    "text": "`*`",
+    "start": 0,
+    "end": 3,
+    "expected": {
+      "text": "`*`",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code leaves an asterisk alone that would become a list marker, pressed twice",
+    "button": "inlineCode",
+    "text": "`*`",
+    "start": 0,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "`*`",
+      "start": 0,
+      "end": 3
+    }
   }
 ]

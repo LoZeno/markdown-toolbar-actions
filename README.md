@@ -61,7 +61,8 @@ wiring.
 - `inlineCode` shows the selected words as they are written: marks, links and backslashes among them become text. Where
   the selection crosses an end of a link or of a bold or italic phrase, the words inside and outside it become code
   apart. Code that the selected words hold or touch joins them. When all the words are code, the press takes away the
-  whole of that code, also when only a part of it is selected, and selects its words.
+  whole of that code, also when only a part of it is selected, and selects its words. The backticks stay where the text
+  outside the code would change without them, or where the words would become a divider, a code block or a list marker.
 - Code gets as many backticks as it needs: two around ``a`b``, or after a single backtick that is text, with a space
   beside a backtick at an end of the words.
 - With only a caret, Inline code puts it between two backticks. At an end of code it goes past that end, or back inside;
@@ -160,7 +161,8 @@ so a second press may not give the original text back.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
 - When Inline code takes the backticks away, Markdown reads the words again: `` `*now*` `` becomes italic, and
-  `` `- a` `` at the start of a line becomes a list item.
+  `` `- a` `` at the start of a line becomes a list item. In ``# `*` a`` the asterisk then counts as a marker of the line,
+  so a second press leaves it as text.
 - Inline code can leave words out beside an asterisk or an underscore that is text, as in `2*3` or `_low_er`, since a
   backtick there can turn it into a mark. A second press can then add words instead of taking the backticks away.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of

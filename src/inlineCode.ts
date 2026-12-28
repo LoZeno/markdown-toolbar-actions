@@ -3,7 +3,15 @@ import { contentTree } from './contentTree.js';
 import { lengthOfLineMarkers, startOfLine, wordLines } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import { marksOf, type NamedRange, type Range } from './markdownTree.js';
-import { contains, cut, isFilled, overlapFinder, overlapOf, overlaps } from './ranges.js';
+import {
+  contains,
+  cut,
+  finderOfThoseOver,
+  firstFrom,
+  isFilled,
+  overlapOf,
+  overlaps,
+} from './ranges.js';
 import type { TextSelection } from './textSelection.js';
 
 /** Code in a line, from its first backtick to its last, and the words between, without the spaces Markdown leaves out. */
@@ -31,11 +39,11 @@ interface Reading {
   readonly nodes: readonly NamedRange[];
 }
 
-/** A text with the selected words as code. */
+/** A text with the selected words as code, or without the backticks of the selected code. */
 interface Written {
   readonly text: string;
-  /** Where each piece of selected code stands in it, and where its words stood before. */
-  readonly codes: readonly Code[];
+  /** Where each selected piece stands in it, and where it stood before. */
+  readonly pieces: readonly Code[];
   readonly sources: readonly Range[];
 }
 
@@ -43,6 +51,12 @@ const containerNames = new Set(['Emphasis', 'StrongEmphasis', 'Link']);
 const atomNames = new Set(['Autolink', 'Entity', 'Escape']);
 const gapNames = new Set(['Image', 'HardBreak', 'HeaderMark', 'ListMark']);
 const blockNames = /^(?:Paragraph|ATXHeading\d|SetextHeading\d)$/;
+/** Lists, quotes and the like, with their marks, but not the lines with addresses, which belong to links. */
+const aroundWords =
+  /^(?:Document|Paragraph|\w+Heading\d|\w+List|ListItem|ListMark|Blockquote|QuoteMark|HeaderMark)$/;
+/** What selected words must not become, as nothing in them could become code again. */
+const wordless = /^(?:FencedCode|CodeBlock|HorizontalRule)$/;
+const lineMark = /^(?:ListMark|QuoteMark|HeaderMark)$/;
 
 /**
  * Puts backticks around the selected words, or takes them away when all of the words are code, also when the code is
@@ -68,15 +82,24 @@ function toggleWords(selection: TextSelection): TextSelection {
     ? null
     : pressedWherePossible(
         pieces,
-        (some) => withCode(reading, some),
-        (some) => failingPieces(reading, some),
+        (some) => selectionWhenRight(reading, writtenWith(reading, some)),
+        (some) => failingIn(reading, writtenWith(reading, some), some),
       );
   // Lines that cannot become code do not count, so a second press takes the backticks from the others.
   if (added !== null && !added.lines.every(isCoded)) {
     return added.selection;
   }
-  const coded = pieces.filter(isCoded);
-  return coded.length === 0 ? selection : withoutCode(reading, codesIn(reading, coded));
+  return withoutCode(reading, codesIn(reading, pieces.filter(isCoded))) ?? selection;
+}
+
+/** The text without the backticks of as much of the code as possible, or null when they all have to stay. */
+function withoutCode(reading: Reading, codes: readonly Code[]): TextSelection | null {
+  const pressed = pressedWherePossible(
+    codes,
+    (some) => selectionWhenRight(reading, unwrapped(reading, some)),
+    (some) => failingIn(reading, unwrapped(reading, some), some),
+  );
+  return pressed?.selection ?? null;
 }
 
 /** Where the caret goes, or the text with a pair of backticks more or less, or null when nothing can change. */
@@ -92,11 +115,11 @@ function toggleAtCaret(text: string, position: number): TextSelection | null {
   }
   const caret = caretInWords(reading, position);
   const code = reading.codes.find((one) => isAt(one, caret));
-  return code === undefined ? withEmptyCode(text, caret) : pressedInCode(reading, code, caret);
+  return code === undefined ? withEmptyCode(reading, caret) : pressedInCode(reading, code, caret);
 }
 
 /** At an end of the code the caret goes past it or comes back inside; elsewhere the code loses its backticks. */
-function pressedInCode(reading: Reading, code: Code, caret: number): TextSelection {
+function pressedInCode(reading: Reading, code: Code, caret: number): TextSelection | null {
   const { text } = reading;
   const { start, end, words } = code;
   if (caret === start) {
@@ -111,21 +134,47 @@ function pressedInCode(reading: Reading, code: Code, caret: number): TextSelecti
   if (caret <= words.start) {
     return caretAt(start, text);
   }
-  return caretAt(start + caret - words.start, withoutCode(reading, [code]).text);
+  const result = withoutCode(reading, [code]);
+  return result === null ? null : caretAt(start + caret - words.start, result.text);
 }
 
-/** Empty code is no code to Markdown, so the text is read with a letter in it. */
-function withEmptyCode(text: string, caret: number): TextSelection | null {
+/**
+ * Empty code is no code to Markdown, so the text is read with a letter in it. The letter can start a paragraph on a blank
+ * line, but the links, phrases and code of the text must stay as they are without it.
+ */
+function withEmptyCode({ text, nodes }: Reading, caret: number): TextSelection | null {
   const typed = readingOf(`${text.slice(0, caret)}x${text.slice(caret)}`);
   const letter = { start: caret, end: caret + 1 };
   const isLetter = selectedPieces(typed, letter).some(
     ({ start, end }) => start === letter.start && end === letter.end,
   );
-  const result = isLetter ? withCode(typed, [letter]) : null;
+  const written = isLetter ? writtenWith(typed, [letter]) : undefined;
+  const [piece] = written?.pieces ?? [];
   // A letter on a blank line can join the paragraphs around it, and so make code of the words in them.
-  return result === null || result.end - result.start !== 1
-    ? null
-    : caretAt(result.start, result.text.slice(0, result.start) + result.text.slice(result.end));
+  if (written === undefined || piece === undefined || piece.words.end - piece.words.start !== 1) {
+    return null;
+  }
+  const read = readingOf(written.text);
+  const { length } = written.text.slice(piece.start, piece.end);
+  const moved = nodes.map(({ name, start, end }) => ({
+    name,
+    start: start >= caret ? start + length : start,
+    end: end > caret ? end + length : end,
+  }));
+  const isRight =
+    codeChecker(read.codes)(piece) &&
+    isSame(blocksOf(outside([piece], read.nodes)), blocksOf(movedNodes(typed, written))) &&
+    isSame(inlineOf(outside([piece], read.nodes)), inlineOf(moved));
+  const { start, end } = piece.words;
+  return isRight ? caretAt(start, written.text.slice(0, start) + written.text.slice(end)) : null;
+}
+
+function blocksOf(nodes: readonly NamedRange[]): readonly NamedRange[] {
+  return nodes.filter(({ name }) => aroundWords.test(name));
+}
+
+function inlineOf(nodes: readonly NamedRange[]): readonly NamedRange[] {
+  return nodes.filter(({ name }) => !aroundWords.test(name));
 }
 
 function caretAt(caret: number, text: string): TextSelection {
@@ -225,9 +274,9 @@ function pieceFinder({
   containers,
   gaps,
 }: Reading): (line: Range) => readonly Range[] {
-  const atomsIn = overlapFinder(atoms);
-  const containersIn = overlapFinder(containers);
-  const gapsIn = overlapFinder(gaps);
+  const atomsIn = finderOfThoseOver(atoms);
+  const containersIn = finderOfThoseOver(containers);
+  const gapsIn = finderOfThoseOver(gaps);
   return (line) => {
     const touched = [line, ...atomsIn(line)];
     const whole = {
@@ -260,14 +309,18 @@ function trimmed(text: string, { start, end }: Range): Range {
   return { start: from, end: Math.max(from, start + words.trimEnd().length) };
 }
 
-/** Tells whether all words of a piece are code, whatever the marks around that code. */
+/** Tells whether a piece has code and no other words, whatever the marks around that code. */
 function codedIn({ text, codes, containers }: Reading): (piece: Range) => boolean {
+  const codesAt = finderOfThoseOver(codes);
   const isWord = new Uint8Array(text.length).fill(1);
   containers.forEach(({ start, end, words }) => {
     isWord.fill(0, start, words.start).fill(0, words.end, end);
   });
   codes.forEach(({ start, end }) => isWord.fill(0, start, end));
   return ({ start, end }) => {
+    if (codesAt({ start, end }).length === 0) {
+      return false;
+    }
     for (let position = start; position < end; position += 1) {
       if (isWord[position] === 1 && /\S/.test(text.charAt(position))) {
         return false;
@@ -278,48 +331,61 @@ function codedIn({ text, codes, containers }: Reading): (piece: Range) => boolea
 }
 
 function codesIn({ codes }: Reading, pieces: readonly Range[]): readonly Code[] {
-  return [...new Set(pieces.flatMap(overlapFinder(codes)))];
+  return [...new Set(pieces.flatMap(finderOfThoseOver(codes)))];
 }
 
-function withoutCode({ text }: Reading, codes: readonly Code[]): TextSelection {
-  const start = codes[0]?.start ?? 0;
-  const end = codes.at(-1)?.end ?? start;
-  const words = wordsIn(text, { start, end }, codes);
-  return {
-    text: text.slice(0, start) + words + text.slice(end),
-    start,
-    end: start + words.length,
-  };
+/** The text without the backticks of some code. */
+function unwrapped({ text }: Reading, sources: readonly Code[]): Written {
+  const pieces: Code[] = [];
+  let result = '';
+  let copied = 0;
+  for (const { start, end, words } of sources) {
+    result += text.slice(copied, start);
+    const range = { start: result.length, end: result.length + words.end - words.start };
+    pieces.push({ ...range, words: range, fence: 0 });
+    result += text.slice(words.start, words.end);
+    copied = end;
+  }
+  return { text: result + text.slice(copied), pieces, sources };
 }
 
-/** The text with the pieces as code, or null when Markdown does not read exactly that. */
-function withCode(reading: Reading, pieces: readonly Range[]): TextSelection | null {
-  const written = writtenWith(reading, pieces);
-  const { nodes, codes } = readingOf(written.text);
-  const [first] = written.codes;
-  const last = written.codes.at(-1);
+/** The changed text with the changed words selected, or null when Markdown reads anything else in it differently. */
+function selectionWhenRight(reading: Reading, written: Written): TextSelection | null {
+  const { text, pieces } = written;
+  const { nodes, codes } = readingOf(text);
+  const [first] = pieces;
+  const last = pieces.at(-1);
   const isRight =
     first !== undefined &&
     last !== undefined &&
-    written.codes.every(codeChecker(codes)) &&
-    outside(written.codes, nodes).map(shown).join() ===
-      outside(written.codes, movedNodes(reading, written)).map(shown).join();
-  return isRight ? { text: written.text, start: first.words.start, end: last.words.end } : null;
+    pieces.every(codeChecker(codes)) &&
+    isSame(outside(pieces, nodes), movedNodes(reading, written));
+  return isRight ? { text, start: first.words.start, end: last.words.end } : null;
 }
 
-/** The pieces that Markdown does not read as code, or on whose lines it reads something else than before. */
-function failingPieces(reading: Reading, pieces: readonly Range[]): readonly Range[] {
-  const written = writtenWith(reading, pieces);
-  const { nodes, codes } = readingOf(written.text);
+/** Which of the selected ranges Markdown does not read as planned, or on whose lines it reads something else. */
+function failingIn<T extends Range>(
+  reading: Reading,
+  written: Written,
+  selected: readonly T[],
+): readonly T[] {
+  const { text, pieces, sources } = written;
+  const { nodes, codes } = readingOf(text);
   const isRead = codeChecker(codes);
-  const before = byLine(written.text, outside(written.codes, movedNodes(reading, written)));
-  const after = byLine(written.text, outside(written.codes, nodes));
-  const isWrong = written.codes.map((code) => {
-    const lines = [startOfLine(written.text, code.start), startOfLine(written.text, code.end)];
-    return !isRead(code) || lines.some((line) => before.get(line) !== after.get(line));
+  const before = byLine(text, movedNodes(reading, written));
+  const after = byLine(text, outside(pieces, nodes));
+  const isWrong = pieces.map((piece) => {
+    const lines = [startOfLine(text, piece.start), startOfLine(text, piece.end)];
+    return !isRead(piece) || lines.some((line) => before.get(line) !== after.get(line));
   });
-  const sourcesAt = overlapFinder(written.sources.map((source, index) => ({ ...source, index })));
-  return pieces.filter((piece) => sourcesAt(piece).some(({ index }) => isWrong[index]));
+  const sourcesAt = finderOfThoseOver(
+    sources.map(({ start, end }, index) => ({ start, end, index })),
+  );
+  return selected.filter((one) => sourcesAt(one).some(({ index }) => isWrong[index]));
+}
+
+function isSame(one: readonly NamedRange[], other: readonly NamedRange[]): boolean {
+  return one.map(shown).join() === other.map(shown).join();
 }
 
 /** For the start of each line what starts on it. */
@@ -336,37 +402,30 @@ function shown({ name, start, end }: NamedRange): string {
   return [name, start, end].join(' ');
 }
 
-function codeChecker(codes: readonly Code[]): (code: Code) => boolean {
+/** Tells whether a piece is code as planned; one without backticks can be anything. */
+function codeChecker(codes: readonly Code[]): (piece: Code) => boolean {
   const read = new Set(codes.map(({ start, end, fence }) => [start, end, fence].join()));
-  return ({ start, end, fence }) => read.has([start, end, fence].join());
+  return ({ start, end, fence }) => fence === 0 || read.has([start, end, fence].join());
 }
 
-/** What Markdown reads outside some code. */
-function outside(codes: readonly Range[], nodes: readonly NamedRange[]): readonly NamedRange[] {
-  const codesAt = overlapFinder(codes);
-  return nodes.filter((node) => !codesAt(node).some((code) => contains(code, node)));
+/** What Markdown reads outside some pieces, and what in them could not become code again. */
+function outside(pieces: readonly Range[], nodes: readonly NamedRange[]): readonly NamedRange[] {
+  const piecesAt = finderOfThoseOver(pieces);
+  return nodes.filter((node) => {
+    const piece = piecesAt(node).find((one) => contains(one, node));
+    const isAllOfPiece = piece !== undefined && contains(node, piece);
+    return (
+      piece === undefined || wordless.test(node.name) || (isAllOfPiece && lineMark.test(node.name))
+    );
+  });
 }
 
-/** How many of the ranges, which do not overlap, end at a position or before it. */
-function countUntil(ranges: readonly Range[], position: number): number {
-  let low = 0;
-  let high = ranges.length;
-  while (low < high) {
-    const middle = (low + high) >> 1;
-    if ((ranges[middle]?.end ?? 0) <= position) {
-      low = middle + 1;
-    } else {
-      high = middle;
-    }
-  }
-  return low;
-}
-
-/** What Markdown read outside the code before the press, at the places where that stands after it. */
-function movedNodes({ nodes }: Reading, { codes, sources }: Written): readonly NamedRange[] {
+/** What Markdown read outside the pieces before the press, at the places where that stands after it. */
+function movedNodes({ nodes }: Reading, { pieces, sources }: Written): readonly NamedRange[] {
+  const ends = sources.map(({ end }) => end);
   const moved = (position: number) => {
-    const before = countUntil(sources, position);
-    return position + (codes[before - 1]?.end ?? 0) - (sources[before - 1]?.end ?? 0);
+    const before = firstFrom(ends, position + 1);
+    return position + (pieces[before - 1]?.end ?? 0) - (sources[before - 1]?.end ?? 0);
   };
   return outside(sources, nodes).map(({ name, start, end }) => ({
     name,
@@ -377,8 +436,8 @@ function movedNodes({ nodes }: Reading, { codes, sources }: Written): readonly N
 
 function writtenWith(reading: Reading, pieces: readonly Range[]): Written {
   const { text } = reading;
-  const codesAt = overlapFinder(reading.codes);
-  const blocksAt = overlapFinder(reading.blocks);
+  const codesAt = finderOfThoseOver(reading.codes);
+  const blocksAt = finderOfThoseOver(reading.blocks);
   const sources = sourcesOf(reading, pieces);
   const loose = looseBackticks(reading);
   const codes: Code[] = [];
@@ -417,7 +476,7 @@ function writtenWith(reading: Reading, pieces: readonly Range[]): Written {
     result += written;
     copied = source.end;
   }
-  return { text: result + text.slice(copied), codes, sources };
+  return { text: result + text.slice(copied), pieces: codes, sources };
 }
 
 /** One piece of code, as it is written, and where in that its words stand. */
@@ -471,7 +530,7 @@ interface Source extends Range {
 /** The pieces with all the code that they touch, those that then touch each other as one. */
 function sourcesOf(reading: Reading, pieces: readonly Range[]): readonly Source[] {
   const isCoded = codedIn(reading);
-  const codesAt = overlapFinder(reading.codes);
+  const codesAt = finderOfThoseOver(reading.codes);
   const added = pieces
     .filter((piece) => !isCoded(piece))
     .map(({ start, end }) => {
@@ -502,7 +561,7 @@ function sourcesOf(reading: Reading, pieces: readonly Range[]): readonly Source[
 
 /** The backticks outside code, without those that a backslash makes text. */
 function looseBackticks({ text, codes }: Reading): readonly Range[] {
-  const codesAt = overlapFinder(codes);
+  const codesAt = finderOfThoseOver(codes);
   return [...text.matchAll(/\\[^]|`+/g)]
     .filter(([run]) => run.startsWith('`'))
     .map(({ index, 0: run }) => ({ start: index, end: index + run.length }))

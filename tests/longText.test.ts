@@ -31,6 +31,21 @@ describe('italic on hundreds of lines', () => {
   });
 });
 
+describe('bold on a long paragraph with thousands of escaped backticks', () => {
+  it.each(['a \\``b ', 'a \\```b` '])(
+    'takes about as long for each as on a short text: %s',
+    (words) => {
+      // Copying or searching the whole paragraph for each takes seconds here, against well under one.
+      const text = words.repeat(16_000);
+      const started = Date.now();
+
+      press('bold', { text, start: 0, end: 1 });
+
+      expect(Date.now() - started).toBeLessThan(5000);
+    },
+  );
+});
+
 describe('inline code on hundreds of lines', () => {
   const text = hundredTimes(['npm ci', 'npm **test**', 'Read [docs][d].']);
   const all = { text: `${text}\n\n[d]: https://x.invalid`, start: 0, end: text.length };
