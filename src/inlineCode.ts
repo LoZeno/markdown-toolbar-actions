@@ -193,12 +193,15 @@ function isAt({ start, end }: Range, position: number): boolean {
   return start <= position && position <= end;
 }
 
-/** The caret moved out of an address or a picture, and past the markers of its line, which backticks would break. */
-function caretInWords({ text, codes, blocks, gaps }: Reading, position: number): number {
+/** The caret moved out of an address, a picture, a mark or the spaces that break a line, and past the markers of its line, which backticks would break. */
+function caretInWords({ text, codes, blocks, gaps, nodes }: Reading, position: number): number {
   if (codes.some((code) => isAt(code, position))) {
     return position;
   }
-  const atom = marksOf(text).atoms.find(({ start, end }) => start < position && position < end);
+  const marks = nodes.filter(({ name }) => name === 'EmphasisMark');
+  const atom = [...marksOf(text).atoms, ...marks].find(
+    ({ start, end }) => start < position && position < end,
+  );
   const lineStart = startOfLine(text, position);
   const markers = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? '');
   const block = blocks.find((one) => isAt(one, position));
@@ -211,7 +214,13 @@ function caretInWords({ text, codes, blocks, gaps }: Reading, position: number):
       start <= position,
   );
   const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
-  const caret = Math.max(beforeClosing ?? atom?.end ?? position, lineStart + markers);
+  const lineBreak = gaps.find(
+    ({ name, start, end }) => name === 'HardBreak' && start < position && position < end,
+  );
+  const caret = Math.max(
+    beforeClosing ?? lineBreak?.start ?? atom?.end ?? position,
+    lineStart + markers,
+  );
   if (caret > 0 && text.startsWith('\r\n', caret - 1)) {
     return caret - 1;
   }

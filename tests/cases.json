@@ -9577,6 +9577,78 @@
     }
   },
   {
+    "name": "heading leaves a code block after a bullet and a tab alone",
+    "button": "heading",
+    "text": "-\t```js\n\tx\n\t```",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "-\t```js\n\tx\n\t```",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "heading leaves a divider after a number and a tab alone",
+    "button": "heading",
+    "text": "1.\t***",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "1.\t***",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "bulletedList leaves a code block after a bullet and a tab alone",
+    "button": "bulletedList",
+    "text": "-\t```js\n\tx\n\t```",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "-\t```js\n\tx\n\t```",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "bulletedList leaves a divider after a number and a tab alone",
+    "button": "bulletedList",
+    "text": "1.\t***",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "1.\t***",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "numberedList leaves a code block after a bullet and a tab alone",
+    "button": "numberedList",
+    "text": "-\t```js\n\tx\n\t```",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "-\t```js\n\tx\n\t```",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "numberedList leaves a divider after a number and a tab alone",
+    "button": "numberedList",
+    "text": "1.\t***",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "1.\t***",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
     "name": "inline code marks the selected words",
     "button": "inlineCode",
     "text": "run npm ci now",
@@ -11874,6 +11946,181 @@
       "text": "-\tnpm",
       "start": 2,
       "end": 2
+    }
+  },
+  {
+    "name": "inline code puts a caret after the spaces of a line break before them",
+    "button": "inlineCode",
+    "text": "npm  \nci",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "npm``  \nci",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code puts a caret after the spaces of a line break before them, pressed twice",
+    "button": "inlineCode",
+    "text": "npm  \nci",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "npm  \nci",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret between the spaces of a line break before them",
+    "button": "inlineCode",
+    "text": "npm  \nci",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "npm``  \nci",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code puts a caret between the spaces of a line break before them, pressed twice",
+    "button": "inlineCode",
+    "text": "npm  \nci",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "npm  \nci",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code puts a caret after the backslash of a line break before it",
+    "button": "inlineCode",
+    "text": "npm\\\nci",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "npm``\\\nci",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "inline code puts a caret after the backslash of a line break before it, pressed twice",
+    "button": "inlineCode",
+    "text": "npm\\\nci",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "npm\\\nci",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code leaves the only link that uses an address alone",
+    "button": "inlineCode",
+    "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+    "start": 4,
+    "end": 13,
+    "expected": {
+      "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+      "start": 4,
+      "end": 13
+    }
+  },
+  {
+    "name": "inline code leaves the only link that uses an address alone, pressed twice",
+    "button": "inlineCode",
+    "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+    "start": 4,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+      "start": 4,
+      "end": 13
+    }
+  },
+  {
+    "name": "inline code marks the text of the only link that uses an address",
+    "button": "inlineCode",
+    "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+    "start": 5,
+    "end": 9,
+    "expected": {
+      "text": "See [`docs`][d] now.\n\n[d]: https://x.invalid",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "inline code marks the text of the only link that uses an address, pressed twice",
+    "button": "inlineCode",
+    "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See [docs][d] now.\n\n[d]: https://x.invalid",
+      "start": 5,
+      "end": 9
+    }
+  },
+  {
+    "name": "inline code moves a caret between the opening asterisks of a bold phrase past them",
+    "button": "inlineCode",
+    "text": "**npm** ci",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "**``npm** ci",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "inline code moves a caret between the opening asterisks of a bold phrase past them, pressed twice",
+    "button": "inlineCode",
+    "text": "**npm** ci",
+    "start": 1,
+    "end": 1,
+    "presses": 2,
+    "expected": {
+      "text": "**npm** ci",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "inline code moves a caret between the closing asterisks of a bold phrase past them",
+    "button": "inlineCode",
+    "text": "**npm** ci",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "**npm**`` ci",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code moves a caret between the closing asterisks of a bold phrase past them, pressed twice",
+    "button": "inlineCode",
+    "text": "**npm** ci",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**npm** ci",
+      "start": 7,
+      "end": 7
     }
   }
 ]

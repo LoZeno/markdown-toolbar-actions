@@ -5671,11 +5671,14 @@ var MarkdownActions = (() => {
   function isAt({ start, end }, position) {
     return start <= position && position <= end;
   }
-  function caretInWords({ text, codes, blocks, gaps }, position) {
+  function caretInWords({ text, codes, blocks, gaps, nodes }, position) {
     if (codes.some((code) => isAt(code, position))) {
       return position;
     }
-    const atom = marksOf(text).atoms.find(({ start, end }) => start < position && position < end);
+    const marks = nodes.filter(({ name: name2 }) => name2 === "EmphasisMark");
+    const atom = [...marksOf(text).atoms, ...marks].find(
+      ({ start, end }) => start < position && position < end
+    );
     const lineStart = startOfLine(text, position);
     const markers2 = lengthOfLineMarkers(text.slice(lineStart).split(/\r?\n/, 1)[0] ?? "");
     const block = blocks.find((one) => isAt(one, position));
@@ -5683,7 +5686,13 @@ var MarkdownActions = (() => {
       ({ name: name2, start, end }) => name2 === "HeaderMark" && block !== void 0 && start > block.start && text.slice(end, block.end).trim() === "" && start <= position
     );
     const beforeClosing = closing && text.slice(0, closing.start).trimEnd().length;
-    const caret = Math.max(beforeClosing ?? atom?.end ?? position, lineStart + markers2);
+    const lineBreak = gaps.find(
+      ({ name: name2, start, end }) => name2 === "HardBreak" && start < position && position < end
+    );
+    const caret = Math.max(
+      beforeClosing ?? lineBreak?.start ?? atom?.end ?? position,
+      lineStart + markers2
+    );
     if (caret > 0 && text.startsWith("\r\n", caret - 1)) {
       return caret - 1;
     }

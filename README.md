@@ -169,6 +169,8 @@ so a second press may not give the original text back.
   so a second press leaves it as text.
 - Inline code can leave words out beside an asterisk or an underscore that is text, as in `2*3` or `_low_er`, since a
   backtick there can turn it into a mark. A second press can then add words instead of taking the backticks away.
+- Inline code leaves the selected words of a line alone when they hold the last `[text][label]` link or picture that uses
+  an address, as the line with that address would become text. It works on only the link's text, or the words beside it.
 - Inline code leaves the words at an end of a bold or italic phrase alone when that end touches a letter, as with `bold`
   selected in `**bold**ly`: with a backtick beside them, the asterisks there would no longer be a mark.
 - Beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of
