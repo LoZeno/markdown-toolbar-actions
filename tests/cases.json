@@ -18260,6 +18260,56 @@
     }
   },
   {
+    "name": "link stays without words when its address is elsewhere",
+    "button": "link",
+    "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+    "start": 4,
+    "end": 9,
+    "expected": {
+      "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "link stays without words when its address is elsewhere, pressed twice",
+    "button": "link",
+    "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+    "start": 4,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See [][k] and [Kira][k]\n\n[k]: kira.md",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "link goes away when its words are also its label",
+    "button": "link",
+    "text": "See [text] and [Kira][text]\n\n[text]: kira.md",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "See text and [Kira][text]\n\n[text]: kira.md",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "link goes away when its words are also its label, pressed twice",
+    "button": "link",
+    "text": "See [text] and [Kira][text]\n\n[text]: kira.md",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "See te[text](url)xt and [Kira][text]\n\n[text]: kira.md",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
     "name": "link keeps Windows line breaks",
     "button": "link",
     "text": "Zed\r\nhttps://x.invalid\r\nVex",
@@ -19282,6 +19332,206 @@
       "text": "[Zed](zed.md)",
       "start": 0,
       "end": 13
+    }
+  },
+  {
+    "name": "image takes a file in a folder",
+    "button": "image",
+    "text": "img/kira.png",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "![alt text](img/kira.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file in a folder, pressed twice",
+    "button": "image",
+    "text": "img/kira.png",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "img/kira.png",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "image takes a file with an at sign in its name",
+    "button": "image",
+    "text": "kira@2x.png",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "![alt text](kira@2x.png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file with an at sign in its name, pressed twice",
+    "button": "image",
+    "text": "kira@2x.png",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "kira@2x.png",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "image takes a file with brackets in its name",
+    "button": "image",
+    "text": "kira(1).png",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "![alt text](kira(1).png)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file with brackets in its name, pressed twice",
+    "button": "image",
+    "text": "kira(1).png",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "kira(1).png",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "image takes a file with a version after its name",
+    "button": "image",
+    "text": "img/kira.svg?v=2",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "![alt text](img/kira.svg?v=2)",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "image takes a file with a version after its name, pressed twice",
+    "button": "image",
+    "text": "img/kira.svg?v=2",
+    "start": 0,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "img/kira.svg?v=2",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "image makes words of a folder without a file",
+    "button": "image",
+    "text": "img/kira",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "![img/kira](url)",
+      "start": 12,
+      "end": 15
+    }
+  },
+  {
+    "name": "image makes words of a folder without a file, pressed twice",
+    "button": "image",
+    "text": "img/kira",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "img/kira",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "image stays without a description when its address is elsewhere",
+    "button": "image",
+    "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 4,
+    "end": 10,
+    "expected": {
+      "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "image stays without a description when its address is elsewhere, pressed twice",
+    "button": "image",
+    "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 4,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "See ![][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
+    "name": "image stays with its description still to be typed when its address is elsewhere",
+    "button": "image",
+    "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "image stays with its description still to be typed when its address is elsewhere, pressed twice",
+    "button": "image",
+    "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "See ![alt text][k] and ![Kira][k]\n\n[k]: kira.png",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "image lets the others go when it stays without a description",
+    "button": "image",
+    "text": "![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "![][k] and Kira\n\n[k]: kira.png",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "image lets the others go when it stays without a description, pressed twice",
+    "button": "image",
+    "text": "![][k] and ![Kira][k]\n\n[k]: kira.png",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "![][k] and Kira\n\n[k]: kira.png",
+      "start": 0,
+      "end": 15
     }
   },
   {

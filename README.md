@@ -91,7 +91,8 @@ wiring.
   the address when the words are empty or still `text`. A link stays where what it leaves would be read in another way,
   as in `[- a](b)` or `[text](#)`, and so does the last `[text][label]` link that uses an address, as the line with that
   address would become text. The other selected links still go, but with more than eight selected, one can stay because
-  of another beside it that has to.
+  of another beside it that has to. A `[text][label]` link stays too when its words are empty or still `text`, as its
+  address is on another line.
 - Link does nothing where Markdown would not read a link or would read the words around it in another way: in code,
   right before the fence of a code block, in a picture, right after `!` or a backslash, beside a divider, a list or
   heading marker without a space after it, or the underline of a heading, after the closing `##` of one, in a line such
@@ -101,12 +102,14 @@ wiring.
 - `image` works as `link` does, with `![alt text](address)`: a selected address becomes the address of a picture, with
   `alt text` selected, other selected words become its description, with `url` selected, and a caret gets
   `![alt text](url)`. The description is what a reader hears or sees when the picture is not shown. An address that
-  starts with `data:image/` counts too, but a mail address and one that starts with `mailto:`, `tel:` or `#` do not, as
-  no picture is there: they become a description, or stay as they are between angle brackets.
+  starts with `data:image/` counts too, and so does the name of a picture file, also in a folder, as in
+  `img/kira@2x.png`; but a mail address and one that starts with `mailto:`, `tel:` or `#` do not, as no picture is
+  there: they become a description, or stay as they are between angle brackets.
 - When the selection touches pictures, or the caret is inside one, Image takes those away and leaves their descriptions,
-  or the address when the description is empty or still `alt text`. A picture stays where a link would. Image also does
-  nothing where Link does, except that it works right after `!` and in the words of a link, so that the picture opens
-  the page of that link. It never takes a link away, and leaves words that hold one alone.
+  or the address when the description is empty or still `alt text`. A picture stays where a link would, so also an
+  `![alt text][label]` one without a description. Image also does nothing where Link does, except that it works right
+  after `!` and in the words of a link, so that the picture opens the page of that link. It never takes a link away, and
+  leaves words that hold one alone.
 - For Bold, Italic, Heading and the list buttons, each line or paragraph is marked by itself. Pictures alone on their
   line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part

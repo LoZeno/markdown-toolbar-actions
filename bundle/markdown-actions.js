@@ -6537,7 +6537,12 @@ var MarkdownActions = (() => {
     name: "Image",
     opening: "![",
     wordsToType: "alt text",
-    addresses: [...fileAddresses, /^data:image\/\S+$/i],
+    addresses: [
+      ...fileAddresses,
+      /^data:image\/\S+$/i,
+      // A file that is a picture, also in a folder or with other signs in its name, as in `img/kira@2x.png`.
+      /^[^\s:?#*`<>[\]\\]+\.(?:apng|avif|gif|jpe?g|png|svg|webp)(?:[?#]\S*)?$/i
+    ],
     takesAutolinks: false
   };
   var inline = /^(?:Emphasis|StrongEmphasis|EmphasisMark|Escape|Entity|InlineCode|CodeMark|Autolink|Link|LinkMark|LinkLabel|LinkTitle|Image|URL|HTMLTag|Comment|ProcessingInstruction|HardBreak)$/;
@@ -6558,9 +6563,13 @@ var MarkdownActions = (() => {
     if (links.length === 0) {
       return withLink(kind, selection) ?? pressed;
     }
+    const removable = links.filter(({ keeps }) => keeps !== "everything");
+    if (removable.length === 0) {
+      return pressed;
+    }
     const removed = pressedWherePossible(
       { textLength: text.length, mostCharacters: mostCharacters4 },
-      links,
+      removable,
       (some) => withoutLinks(selection, some),
       (some) => linksToKeep(text, some)
     );
@@ -6589,7 +6598,11 @@ var MarkdownActions = (() => {
     const words = { start: open.to, end: close.from };
     const target = node.getChild("URL");
     const written2 = text.slice(words.start, words.end);
-    if (target === null || /[^ \t\r\n]/.test(written2) && written2 !== kind.wordsToType) {
+    const hasWords = /[^ \t\r\n]/.test(written2) && written2 !== kind.wordsToType;
+    if (target === null && !hasWords && /^\[[^\]]/.test(text.slice(close.to, node.to))) {
+      return { ...whole, kept: whole, keeps: "everything" };
+    }
+    if (target === null || hasWords) {
       return { ...whole, kept: words, keeps: "words" };
     }
     const isInBrackets = text[target.from] === "<";

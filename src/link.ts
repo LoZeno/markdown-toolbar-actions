@@ -53,7 +53,12 @@ const pictureKind: Kind = {
   name: 'Image',
   opening: '![',
   wordsToType: 'alt text',
-  addresses: [...fileAddresses, /^data:image\/\S+$/i],
+  addresses: [
+    ...fileAddresses,
+    /^data:image\/\S+$/i,
+    // A file that is a picture, also in a folder or with other signs in its name, as in `img/kira@2x.png`.
+    /^[^\s:?#*`<>[\]\\]+\.(?:apng|avif|gif|jpe?g|png|svg|webp)(?:[?#]\S*)?$/i,
+  ],
   takesAutolinks: false,
 };
 
@@ -67,7 +72,7 @@ const phrases = /^(?:Emphasis|StrongEmphasis|EmphasisMark)$/;
 interface Link extends Range {
   /** What stays of it when it goes: its words, or its address when the words are still to be typed. */
   readonly kept: Range;
-  readonly keeps: 'words' | 'address' | 'nothing';
+  readonly keeps: 'words' | 'address' | 'nothing' | 'everything';
 }
 
 /** A part of a text and what takes its place. */
@@ -97,9 +102,13 @@ function toggle(kind: Kind, pressed: TextSelection): TextSelection {
   if (links.length === 0) {
     return withLink(kind, selection) ?? pressed;
   }
+  const removable = links.filter(({ keeps }) => keeps !== 'everything');
+  if (removable.length === 0) {
+    return pressed;
+  }
   const removed = pressedWherePossible(
     { textLength: text.length, mostCharacters },
-    links,
+    removable,
     (some) => withoutLinks(selection, some),
     (some) => linksToKeep(text, some),
   );
@@ -131,7 +140,12 @@ function linkOf(kind: Kind, { text, end }: TextSelection, node: SyntaxNode): Lin
   const words = { start: open.to, end: close.from };
   const target = node.getChild('URL');
   const written = text.slice(words.start, words.end);
-  if (target === null || (/[^ \t\r\n]/.test(written) && written !== kind.wordsToType)) {
+  const hasWords = /[^ \t\r\n]/.test(written) && written !== kind.wordsToType;
+  if (target === null && !hasWords && /^\[[^\]]/.test(text.slice(close.to, node.to))) {
+    // Its address is on another line, so nothing would be left here to tell what it was.
+    return { ...whole, kept: whole, keeps: 'everything' };
+  }
+  if (target === null || hasWords) {
     return { ...whole, kept: words, keeps: 'words' };
   }
   const isInBrackets = text[target.from] === '<';
