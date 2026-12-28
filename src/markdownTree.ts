@@ -175,3 +175,16 @@ export function wrappedWords(node: SyntaxNode): Range | null {
 function isHeadingUnderline(node: SyntaxNode): boolean {
   return node.name === 'HeaderMark' && node.parent?.name.startsWith('SetextHeading') === true;
 }
+
+/**
+ * What Markdown finds after a press, without the boxes that were words before it. Taking away the marks or the link
+ * around a box right after a list marker makes a task of the item, as it was before they were put there.
+ */
+export function withoutNewBoxes(
+  after: readonly NamedRange[],
+  before: readonly NamedRange[],
+): readonly NamedRange[] {
+  const isBox = ({ name }: NamedRange) => name === 'TaskMarker';
+  const boxes = new Set(before.filter(isBox).map(({ start }) => start));
+  return after.filter((one) => !isBox(one) || boxes.has(one.start));
+}

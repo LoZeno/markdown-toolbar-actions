@@ -11,7 +11,7 @@ const markersOfLine =
   /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
 
 /** A list marker with the box of a task after it. */
-const taskMarker = /^(\S+ {1,4})\[([ xX])\](?:[ \t]|$)/;
+const taskMarker = /^(\S+ {1,4})\[[ xX]\](?:[ \t]|$)/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
@@ -39,7 +39,7 @@ export function markedLine(text: string, { start, end }: Range): MarkedLine {
 
 /** The marker of a task, with the box as it is in the markers of a line that is a task already. */
 export function taskMarkerOf(markers: string): string {
-  return `- [${taskMarker.exec(markers)?.[2] ?? ' '}] `;
+  return `- [${/\[([xX])\]/.exec(markers)?.[1] ?? ' '}] `;
 }
 
 /**

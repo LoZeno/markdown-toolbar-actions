@@ -1,7 +1,10 @@
 import {
   parser as markdownParser,
+  type BlockContext,
   type DelimiterType,
+  type Element,
   type InlineContext,
+  type LeafBlock,
   type LeafBlockParser,
   type Line,
   type MarkdownParser,
@@ -64,6 +67,8 @@ const box = /^\[[ xX]\](?=[ \t\r]|$)/;
 
 const markerBeforeWords = /(?:^|[ \t>])(?:\d{1,9}[.)]|[-*+])$/;
 
+const underlineOfHeading = /^(?:=+|-+)[ \t\r]*$/;
+
 const emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
 
 function endsAt(text: string, endsParagraph: EndsParagraph): boolean {
@@ -111,18 +116,43 @@ function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
   });
 }
 
-/** Reads the paragraph of a task, whose box is no words and no link. */
+function boxAndWords(context: BlockContext, { start, content }: LeafBlock): Element[] {
+  const wordsStart = '[ ]'.length;
+  return [
+    context.elt('TaskMarker', start, start + wordsStart),
+    ...context.parser.parseInline(content.slice(wordsStart), start + wordsStart),
+  ];
+}
+
+/**
+ * Reads the words of a task, whose box is no words and no link. GitHub shows the box as text when the words are an
+ * underlined heading, but there too marks around it would keep it from being one once the underline is gone.
+ */
 const taskParser: LeafBlockParser = {
-  nextLine: () => false,
-  finish(context, leaf) {
-    const { start, content } = leaf;
-    const wordsStart = '[ ]'.length;
+  nextLine(context, line, leaf) {
+    const underline = underlineOfHeading.exec(line.text.slice(line.pos))?.[0];
+    const isInItem = (line as HeldLine).depth >= context.depth;
+    if (underline === undefined || !isInItem || line.indent > line.baseIndent + widestIndent) {
+      return false;
+    }
+    const start = context.lineStart + line.pos;
+    const end = start + underline.length;
+    const heading = underline.startsWith('=') ? 'SetextHeading1' : 'SetextHeading2';
+    context.nextLine();
     context.addLeafElement(
       leaf,
-      context.elt('Paragraph', start, start + content.length, [
-        context.elt('TaskMarker', start, start + wordsStart),
-        ...context.parser.parseInline(content.slice(wordsStart), start + wordsStart),
+      context.elt(heading, leaf.start, end, [
+        ...boxAndWords(context, leaf),
+        context.elt('HeaderMark', start, end),
       ]),
+    );
+    return true;
+  },
+  finish(context, leaf) {
+    const { start, content } = leaf;
+    context.addLeafElement(
+      leaf,
+      context.elt('Paragraph', start, start + content.length, boxAndWords(context, leaf)),
     );
     return true;
   },
@@ -202,7 +232,7 @@ export const contentParser = withBlockContinuations(
         {
           // The parser's own extension also finds a box in the later paragraphs of an item, which GitHub reads as text.
           name: 'Task',
-          after: 'SetextHeading',
+          before: 'SetextHeading',
           leaf(context, leaf) {
             const { input, lineStart } = context as unknown as ReadingContext;
             const isTask =

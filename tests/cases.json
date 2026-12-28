@@ -22706,5 +22706,357 @@
       "start": 9,
       "end": 16
     }
+  },
+  {
+    "name": "bold marks the words of a task that are an underlined heading",
+    "button": "bold",
+    "text": "- [ ] a\n  ---",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "- [ ] **a**\n  ---",
+      "start": 8,
+      "end": 9
+    }
+  },
+  {
+    "name": "bold marks the words of a task that are an underlined heading, pressed twice",
+    "button": "bold",
+    "text": "- [ ] a\n  ---",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] a\n  ---",
+      "start": 6,
+      "end": 7
+    }
+  },
+  {
+    "name": "bold marks the words of a done task that are a heading underlined twice",
+    "button": "bold",
+    "text": "- [x] a\n  ===",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "- [x] **a**\n  ===",
+      "start": 8,
+      "end": 9
+    }
+  },
+  {
+    "name": "bold marks the words of a done task that are a heading underlined twice, pressed twice",
+    "button": "bold",
+    "text": "- [x] a\n  ===",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- [x] a\n  ===",
+      "start": 6,
+      "end": 7
+    }
+  },
+  {
+    "name": "inline code marks the words of a task that are an underlined heading",
+    "button": "inlineCode",
+    "text": "- [ ] a\n  ---",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "- [ ] `a`\n  ---",
+      "start": 7,
+      "end": 8
+    }
+  },
+  {
+    "name": "inline code marks the words of a task that are an underlined heading, pressed twice",
+    "button": "inlineCode",
+    "text": "- [ ] a\n  ---",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] a\n  ---",
+      "start": 6,
+      "end": 7
+    }
+  },
+  {
+    "name": "link takes the words of a task that are an underlined heading",
+    "button": "link",
+    "text": "- [ ] a\n  ---",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "- [ ] [a](url)\n  ---",
+      "start": 10,
+      "end": 13
+    }
+  },
+  {
+    "name": "link takes the words of a task that are an underlined heading, pressed twice",
+    "button": "link",
+    "text": "- [ ] a\n  ---",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] a\n  ---",
+      "start": 6,
+      "end": 7
+    }
+  },
+  {
+    "name": "bold goes away from around the box of a task and its words",
+    "button": "bold",
+    "text": "- **[ ] Ask Zed**",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 2,
+      "end": 13
+    }
+  },
+  {
+    "name": "bold goes away from around the box of a task and its words, pressed twice",
+    "button": "bold",
+    "text": "- **[ ] Ask Zed**",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] **Ask Zed**",
+      "start": 8,
+      "end": 15
+    }
+  },
+  {
+    "name": "bold goes away from around the box of a done task after a number",
+    "button": "bold",
+    "text": "1. **[x] Ask Zed**",
+    "start": 0,
+    "end": 18,
+    "expected": {
+      "text": "1. [x] Ask Zed",
+      "start": 3,
+      "end": 14
+    }
+  },
+  {
+    "name": "bold goes away from around the box of a done task after a number, pressed twice",
+    "button": "bold",
+    "text": "1. **[x] Ask Zed**",
+    "start": 0,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "1. [x] **Ask Zed**",
+      "start": 9,
+      "end": 16
+    }
+  },
+  {
+    "name": "bold goes away from around the box of a task and from the next item",
+    "button": "bold",
+    "text": "- **[ ] Ask**\n- **Pay**",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "- [ ] Ask\n- Pay",
+      "start": 2,
+      "end": 15
+    }
+  },
+  {
+    "name": "bold goes away from around the box of a task and from the next item, pressed twice",
+    "button": "bold",
+    "text": "- **[ ] Ask**\n- **Pay**",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] **Ask**\n- **Pay**",
+      "start": 8,
+      "end": 21
+    }
+  },
+  {
+    "name": "italic goes away from around the box of a task and its words",
+    "button": "italic",
+    "text": "- *[ ] Ask Zed*",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 2,
+      "end": 13
+    }
+  },
+  {
+    "name": "italic goes away from around the box of a task and its words, pressed twice",
+    "button": "italic",
+    "text": "- *[ ] Ask Zed*",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] *Ask Zed*",
+      "start": 7,
+      "end": 14
+    }
+  },
+  {
+    "name": "strikethrough goes away from around the box of a task and its words",
+    "button": "strikethrough",
+    "text": "- ~~[ ] Ask Zed~~",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 2,
+      "end": 13
+    }
+  },
+  {
+    "name": "strikethrough goes away from around the box of a task and its words, pressed twice",
+    "button": "strikethrough",
+    "text": "- ~~[ ] Ask Zed~~",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] ~~Ask Zed~~",
+      "start": 8,
+      "end": 15
+    }
+  },
+  {
+    "name": "link goes away from around the box of a task and its words",
+    "button": "link",
+    "text": "- [[ ] Ask Zed](a.md)",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes away from around the box of a task and its words, pressed twice",
+    "button": "link",
+    "text": "- [[ ] Ask Zed](a.md)",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] [Ask Zed](url)",
+      "start": 16,
+      "end": 19
+    }
+  },
+  {
+    "name": "image goes away from around the box of a task and its words",
+    "button": "image",
+    "text": "- ![[ ] Ask Zed](a.md)",
+    "start": 0,
+    "end": 22,
+    "expected": {
+      "text": "- [ ] Ask Zed",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "image goes away from around the box of a task and its words, pressed twice",
+    "button": "image",
+    "text": "- ![[ ] Ask Zed](a.md)",
+    "start": 0,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] ![Ask Zed](url)",
+      "start": 17,
+      "end": 20
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a second list marker",
+    "button": "taskList",
+    "text": "- - [x] a",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "- [x] a",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a second list marker, pressed twice",
+    "button": "taskList",
+    "text": "- - [x] a",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a second list marker when other lines become tasks",
+    "button": "taskList",
+    "text": "- - [x] a\nb",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "- [x] a\n- [ ] b",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a second list marker when other lines become tasks, pressed twice",
+    "button": "taskList",
+    "text": "- - [x] a\nb",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "a\nb",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a number and a bullet",
+    "button": "taskList",
+    "text": "1. - [x] a\nb",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "- [x] a\n- [ ] b",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind a number and a bullet, pressed twice",
+    "button": "taskList",
+    "text": "1. - [x] a\nb",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "a\nb",
+      "start": 0,
+      "end": 3
+    }
   }
 ]

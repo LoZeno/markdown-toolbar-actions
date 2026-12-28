@@ -4229,6 +4229,7 @@ var MarkdownActions = (() => {
   var widestIndent = 3;
   var box = /^\[[ xX]\](?=[ \t\r]|$)/;
   var markerBeforeWords = /(?:^|[ \t>])(?:\d{1,9}[.)]|[-*+])$/;
+  var underlineOfHeading = /^(?:=+|-+)[ \t\r]*$/;
   var emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
   function endsAt(text, endsParagraph) {
     const line = { next: text.charCodeAt(0), text, pos: 0, skipSpace: (from) => from };
@@ -4258,17 +4259,38 @@ var MarkdownActions = (() => {
       skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem }
     });
   }
+  function boxAndWords(context, { start, content: content2 }) {
+    const wordsStart = "[ ]".length;
+    return [
+      context.elt("TaskMarker", start, start + wordsStart),
+      ...context.parser.parseInline(content2.slice(wordsStart), start + wordsStart)
+    ];
+  }
   var taskParser = {
-    nextLine: () => false,
-    finish(context, leaf) {
-      const { start, content: content2 } = leaf;
-      const wordsStart = "[ ]".length;
+    nextLine(context, line, leaf) {
+      const underline = underlineOfHeading.exec(line.text.slice(line.pos))?.[0];
+      const isInItem = line.depth >= context.depth;
+      if (underline === void 0 || !isInItem || line.indent > line.baseIndent + widestIndent) {
+        return false;
+      }
+      const start = context.lineStart + line.pos;
+      const end = start + underline.length;
+      const heading2 = underline.startsWith("=") ? "SetextHeading1" : "SetextHeading2";
+      context.nextLine();
       context.addLeafElement(
         leaf,
-        context.elt("Paragraph", start, start + content2.length, [
-          context.elt("TaskMarker", start, start + wordsStart),
-          ...context.parser.parseInline(content2.slice(wordsStart), start + wordsStart)
+        context.elt(heading2, leaf.start, end, [
+          ...boxAndWords(context, leaf),
+          context.elt("HeaderMark", start, end)
         ])
+      );
+      return true;
+    },
+    finish(context, leaf) {
+      const { start, content: content2 } = leaf;
+      context.addLeafElement(
+        leaf,
+        context.elt("Paragraph", start, start + content2.length, boxAndWords(context, leaf))
       );
       return true;
     }
@@ -4333,7 +4355,7 @@ var MarkdownActions = (() => {
           {
             // The parser's own extension also finds a box in the later paragraphs of an item, which GitHub reads as text.
             name: "Task",
-            after: "SetextHeading",
+            before: "SetextHeading",
             leaf(context, leaf) {
               const { input, lineStart } = context;
               const isTask = box.test(leaf.content) && context.parentType().name === "ListItem" && markerBeforeWords.test(input.read(lineStart, leaf.start).trimEnd());
@@ -4703,6 +4725,11 @@ var MarkdownActions = (() => {
   }
   function isHeadingUnderline(node) {
     return node.name === "HeaderMark" && node.parent?.name.startsWith("SetextHeading") === true;
+  }
+  function withoutNewBoxes(after, before) {
+    const isBox = ({ name: name2 }) => name2 === "TaskMarker";
+    const boxes = new Set(before.filter(isBox).map(({ start }) => start));
+    return after.filter((one) => !isBox(one) || boxes.has(one.start));
   }
 
   // src/lines.ts
@@ -5421,7 +5448,8 @@ var MarkdownActions = (() => {
       if (selected !== null && hasStyles(units, after, intended) && keepsOther) {
         const result = written(plan, selected);
         const read2 = contentOf(result.text, content2.character);
-        if (hasPhrasesOf(read2, plan) && isSame(read2.structure, content2.structure)) {
+        const structure = removes ? withoutNewBoxes(read2.structure, content2.structure) : read2.structure;
+        if (hasPhrasesOf(read2, plan) && isSame(structure, content2.structure)) {
           return result;
         }
       }
@@ -5435,7 +5463,9 @@ var MarkdownActions = (() => {
     const after = coverage(units, plan.spans[marker]);
     const planned = readingOfLines(plan);
     const { text } = written(plan, wholeOf(lines));
-    const read2 = readingOfLines(contentOf(text, content2.character));
+    const reread = contentOf(text, content2.character);
+    const structure = removes ? withoutNewBoxes(reread.structure, content2.structure) : reread.structure;
+    const read2 = readingOfLines({ ...reread, structure });
     let lineNumber = 0;
     let position = 0;
     return lines.filter(({ start, end }) => {
@@ -6438,7 +6468,7 @@ var MarkdownActions = (() => {
   var quoteMarker = /^[^\S\r\n]*> ?/;
   var spacesBefore = /^[^\S\r\n]*/;
   var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*(?:(?<=[-*+.)] ) {0,3}\[[ xX]\](?:[ \t]|(?=\r?$)))?)?/;
-  var taskMarker = /^(\S+ {1,4})\[([ xX])\](?:[ \t]|$)/;
+  var taskMarker = /^(\S+ {1,4})\[[ xX]\](?:[ \t]|$)/;
   var widestGap = 4;
   function markedLine(text, { start, end }) {
     const quotes = [];
@@ -6453,7 +6483,7 @@ var MarkdownActions = (() => {
     return { start, end, quotes, indent, markers: markers3, words: marked.slice(markers3.length) };
   }
   function taskMarkerOf(markers3) {
-    return `- [${taskMarker.exec(markers3)?.[2] ?? " "}] `;
+    return `- [${/\[([xX])\]/.exec(markers3)?.[1] ?? " "}] `;
   }
   function markerKind(markers3) {
     if (taskMarker.test(markers3)) {
@@ -6912,7 +6942,9 @@ var MarkdownActions = (() => {
     const { text } = selection;
     const edits = links.flatMap((link) => editsOf(link));
     const written2 = edited(text, edits);
-    if (!changesOnlyLinks(text, links, written2) || !isSameWithoutUntyped(text, links, written2)) {
+    const { before, after } = readingsOf(text, links, written2);
+    const isRight = JSON.stringify(before) === JSON.stringify(withoutNewBoxes(after, before));
+    if (!isRight || !isSameWithoutUntyped(text, links, written2)) {
       return null;
     }
     const moved = moverOver(edits);
@@ -6950,7 +6982,7 @@ var MarkdownActions = (() => {
     if (last !== void 0 && !isSameWithoutUntyped(text, [last], edited(text, editsOf(last)))) {
       kept.add(last);
     }
-    for (const { start } of innermost(differencesOf(before, after))) {
+    for (const { start } of innermost(differencesOf(before, withoutNewBoxes(after, before)))) {
       const next = firstFrom(starts, start + 1);
       const line = startOfLine(typed, start);
       const beside = [next - 1, next].find(

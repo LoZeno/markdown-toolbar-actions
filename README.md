@@ -267,6 +267,10 @@ so a second press may not give the original text back.
   further up or down, as above a code block between lines of `~~~~`.
 - Words that start with `[ ] ` or `[x] ` become a task when Bulleted list or Numbered list puts a marker before them, and
   a second press on the first of those leaves `- ` and takes the box away.
+- A tab right after a list marker hides that marker from the list buttons and Heading, though Markdown knows it. With a
+  tab after the `-`, Bulleted list on `-  a` puts a second `- ` before it, and Task list puts a second box before the
+  one of a task. A second press takes them away again.
+- When the words of a task are an underlined heading, GitHub shows the box as text. The buttons still go after it there.
 - A box without words, as in `- [ ]`, is a task for the library, but GitHub shows it as text until something is typed
   behind it. A box alone on the line below its list marker is text for the library, though GitHub shows a task.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The

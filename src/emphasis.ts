@@ -14,6 +14,7 @@ import { pressedWherePossible } from './linesPressed.js';
 import {
   characterOf,
   marksOf,
+  withoutNewBoxes,
   type MarkCharacter,
   type Marker,
   type NamedRange,
@@ -118,7 +119,10 @@ function pressedLines(
     if (selected !== null && hasStyles(units, after, intended) && keepsOther) {
       const result = written(plan, selected);
       const read = contentOf(result.text, content.character);
-      if (hasPhrasesOf(read, plan) && isSame(read.structure, content.structure)) {
+      const structure = removes
+        ? withoutNewBoxes(read.structure, content.structure)
+        : read.structure;
+      if (hasPhrasesOf(read, plan) && isSame(structure, content.structure)) {
         return result;
       }
     }
@@ -134,7 +138,11 @@ function failingLines(content: Content, lines: Spans, marker: Marker, removes: b
   const after = coverage(units, plan.spans[marker]);
   const planned = readingOfLines(plan);
   const { text } = written(plan, wholeOf(lines));
-  const read = readingOfLines(contentOf(text, content.character));
+  const reread = contentOf(text, content.character);
+  const structure = removes
+    ? withoutNewBoxes(reread.structure, content.structure)
+    : reread.structure;
+  const read = readingOfLines({ ...reread, structure });
   let lineNumber = 0;
   let position = 0;
   return lines.filter(({ start, end }) => {
