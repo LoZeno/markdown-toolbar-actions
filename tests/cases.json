@@ -24685,6 +24685,181 @@
     }
   },
   {
+    "name": "codeBlock on the empty line between a list and a paragraph goes outside the list",
+    "button": "codeBlock",
+    "text": "- a\n\nZed",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n```\n\n```\nZed",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock on the empty line between a list and a paragraph goes outside the list, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n\nZed",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\nZed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock on the empty line between a quote and a paragraph goes outside the quote",
+    "button": "codeBlock",
+    "text": "> a\n\nZed",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "> a\n```\n\n```\nZed",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock on the empty line between a quote and a paragraph goes outside the quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> a\n\nZed",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n\nZed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock on the empty line between two paragraphs of an item stays in it",
+    "button": "codeBlock",
+    "text": "- a\n\n  Zed",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  ```\n  \n  ```\n  Zed",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock on the empty line between two paragraphs of an item stays in it, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n\n  Zed",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  \n  Zed",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "codeBlock makes a list item of code that is one",
+    "button": "codeBlock",
+    "text": "```yaml\n- name: Test\n  run: npm test\n```",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "- name: Test\n  run: npm test",
+      "start": 0,
+      "end": 28
+    }
+  },
+  {
+    "name": "codeBlock makes a list item of code that is one, pressed twice",
+    "button": "codeBlock",
+    "text": "```yaml\n- name: Test\n  run: npm test\n```",
+    "start": 20,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n  name: Test\n  run: npm test\n  ```",
+      "start": 8,
+      "end": 34
+    }
+  },
+  {
+    "name": "codeBlock takes in the whole table of a row",
+    "button": "codeBlock",
+    "text": "| a | b |\n| --- | :-: |\n| 1 | 2 |\n| 3 | 4 |",
+    "start": 30,
+    "end": 30,
+    "expected": {
+      "text": "```\n| a | b |\n| --- | :-: |\n| 1 | 2 |\n| 3 | 4 |\n```",
+      "start": 34,
+      "end": 34
+    }
+  },
+  {
+    "name": "codeBlock takes in the whole table of a row, pressed twice",
+    "button": "codeBlock",
+    "text": "| a | b |\n| --- | :-: |\n| 1 | 2 |\n| 3 | 4 |",
+    "start": 30,
+    "end": 30,
+    "presses": 2,
+    "expected": {
+      "text": "| a | b |\n| --- | :-: |\n| 1 | 2 |\n| 3 | 4 |",
+      "start": 0,
+      "end": 43
+    }
+  },
+  {
+    "name": "codeBlock takes in the whole table of its first row",
+    "button": "codeBlock",
+    "text": "> Zed:\n> a | b\n> --- | ---\n> 1 | 2",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> Zed:\n> ```\n> a | b\n> --- | ---\n> 1 | 2\n> ```",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock takes in the whole table of its first row, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed:\n> a | b\n> --- | ---\n> 1 | 2",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed:\n> a | b\n> --- | ---\n> 1 | 2",
+      "start": 7,
+      "end": 34
+    }
+  },
+  {
+    "name": "codeBlock above a table leaves the table out",
+    "button": "codeBlock",
+    "text": "Zed:\n| a |\n| - |",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "```\nZed:\n```\n| a |\n| - |",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock above a table leaves the table out, pressed twice",
+    "button": "codeBlock",
+    "text": "Zed:\n| a |\n| - |",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "Zed:\n| a |\n| - |",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
     "name": "codeBlock in an empty list item",
     "button": "codeBlock",
     "text": "- ",

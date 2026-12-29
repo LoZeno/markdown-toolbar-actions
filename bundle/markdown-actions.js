@@ -4908,6 +4908,30 @@ var MarkdownActions = (() => {
     return one.start <= other.end && other.start <= one.end;
   }
 
+  // src/tables.ts
+  var markersBefore = /^[ \t>]*/;
+  var delimiter = /^:?-+:?$/;
+  function tableIn(text, paragraph) {
+    let start = paragraph.start;
+    let above = cellsIn(text.slice(start, endOfLine(text, start)));
+    while (endOfLine(text, start) < paragraph.end) {
+      const next = endOfLine(text, start) + 1;
+      const cells = cellsIn(text.slice(next, endOfLine(text, next)).replace(markersBefore, ""));
+      if (cells.length === above.length && cells.every((cell) => delimiter.test(cell))) {
+        return { start: startOfLine(text, start), end: paragraph.end };
+      }
+      start = next;
+      above = cells;
+    }
+    return null;
+  }
+  function cellsIn(row) {
+    const cells = row.replaceAll(/\\./g, "..").split("|").map((cell) => cell.trim());
+    const from = cells.length > 1 && cells[0] === "" ? 1 : 0;
+    const to = cells.length > 1 && cells.at(-1) === "" ? -1 : cells.length;
+    return cells.slice(from, to);
+  }
+
   // src/codeBlock.ts
   var blank = /^[ \t\r]*$/;
   var blankOrQuoted = /^[ \t\r>]*$/;
@@ -5094,7 +5118,8 @@ var MarkdownActions = (() => {
     const partial = new Set(containers3);
     const whole = [
       ...leaves.filter(({ name: name2 }) => withParagraphs || name2 !== "Paragraph"),
-      ...phrases2
+      ...phrases2,
+      ...leaves.flatMap((leaf) => leaf.name === "Paragraph" ? tableIn(text, leaf) ?? [] : [])
     ];
     const byStart3 = [...whole, ...containers3].sort((one, other) => one.start - other.start);
     const byEnd = [...byStart3].sort((one, other) => other.end - one.end);
@@ -5176,7 +5201,10 @@ var MarkdownActions = (() => {
     const typed = `${text.slice(0, line.end)}x${text.slice(line.end)}`;
     const holders = blocksOf(typed).containers.filter((one) => touches(one, line));
     const { depth } = lineStartIn(typed, line.start, holders);
-    return holders.filter(({ end }, index) => index < depth || end > line.end + 1);
+    const goingOn = new Set(
+      blocksOf(text).containers.filter(({ end }) => end > line.end).map(({ start }) => start)
+    );
+    return holders.filter(({ start }, index) => index < depth || goingOn.has(start));
   }
   function fenceFor(code) {
     const longest = (code.match(/`+/g) ?? []).reduce((most, { length }) => Math.max(most, length), 2);

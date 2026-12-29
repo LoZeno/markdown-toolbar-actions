@@ -128,7 +128,7 @@ wiring.
   more in a row. The block goes inside the innermost quote or list item that holds all the selected lines, so
   `- npm ci` stays a list item with code in it, while two selected items become code with their markers. Of a task only the
   list marker stays outside: its box shows as text in the code.
-- The press takes in the whole of what fences would cut in two: a heading, indented code, a link or a styled phrase over
+- The press takes in the whole of what fences would cut in two: a heading, indented code, a table, a link or a styled phrase over
   more than one line, and list items and quotes selected in part. One line of a paragraph can become code by itself,
   unless the lines left of the paragraph would then be something else. The text stays as it is where a link or a picture
   elsewhere would lose its address, or a line with an address its last use, and where another block would change, as with
@@ -187,7 +187,7 @@ wiring.
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
   - Code block twice on code that had fences before writes fences of backticks without a language, and one block instead
-    of several. On other words it can select more lines than before, writes a tab that stands before words as spaces,
+    of several. Code that is one list item or quote comes back inside that item or quote, without its marker in the code. On other words it can select more lines than before, writes a tab that stands before words as spaces,
     gives unindented lines inside a list item or a quote the indent or the marker of the others, and leaves a blank line
     it put in. Where the lines hold fences themselves, the second press can take those away too;
   - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings

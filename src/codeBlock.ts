@@ -4,6 +4,7 @@ import { endOfLine, endOfWords, endOfWordsAbove, lineBreakOf, startOfLine } from
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
 import { contains, firstFrom, touches } from './ranges.js';
+import { tableIn } from './tables.js';
 import type { TextSelection } from './textSelection.js';
 
 const blank = /^[ \t\r]*$/;
@@ -292,7 +293,7 @@ function linesWithWords({ text, start, end }: TextSelection): Range {
 }
 
 /**
- * The lines with the whole of what fences would cut in two: headings, code, phrases over more than one line, and the
+ * The lines with the whole of what fences would cut in two: headings, code, tables, phrases over more than one line, and the
  * quotes and list items that hold only some of the lines. A paragraph can go on beside the code.
  */
 function wholeBlocks(
@@ -305,6 +306,7 @@ function wholeBlocks(
   const whole = [
     ...leaves.filter(({ name }) => withParagraphs || name !== 'Paragraph'),
     ...phrases,
+    ...leaves.flatMap((leaf) => (leaf.name === 'Paragraph' ? (tableIn(text, leaf) ?? []) : [])),
   ];
   // Growing by one block at a time would search all of them for each line of a long paragraph.
   const byStart = [...whole, ...containers].sort((one, other) => one.start - other.start);
@@ -409,7 +411,13 @@ function holdersOfEmptyLine(text: string, line: Range): readonly Container[] {
   const typed = `${text.slice(0, line.end)}x${text.slice(line.end)}`;
   const holders = blocksOf(typed).containers.filter((one) => touches(one, line));
   const { depth } = lineStartIn(typed, line.start, holders);
-  return holders.filter(({ end }, index) => index < depth || end > line.end + 1);
+  // With the letter, words right below the line would be in the item too, so the text itself tells what goes on there.
+  const goingOn = new Set(
+    blocksOf(text)
+      .containers.filter(({ end }) => end > line.end)
+      .map(({ start }) => start),
+  );
+  return holders.filter(({ start }, index) => index < depth || goingOn.has(start));
 }
 
 /** The fence for some code: longer than any row of backticks in it. */
