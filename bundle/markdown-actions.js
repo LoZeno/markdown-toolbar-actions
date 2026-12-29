@@ -4217,6 +4217,23 @@ var MarkdownActions = (() => {
     }]
   };
 
+  // src/tableRows.ts
+  var delimiterRow = /^[ \t\r:|-]+$/;
+  var delimiter = /^:?-+:?$/;
+  function isBelowHeader(row, above) {
+    if (!delimiterRow.test(row)) {
+      return false;
+    }
+    const cells = cellsIn(row);
+    return cells.length === cellsIn(above).length && cells.every((cell) => delimiter.test(cell));
+  }
+  function cellsIn(row) {
+    const cells = row.replaceAll(/\\./g, "..").split("|").map((cell) => cell.trim());
+    const from = cells.length > 1 && cells[0] === "" ? 1 : 0;
+    const to = cells.length > 1 && cells.at(-1) === "" ? -1 : cells.length;
+    return cells.slice(from, to);
+  }
+
   // src/contentParser.ts
   var lessThan = "<".charCodeAt(0);
   var backtick = "`".charCodeAt(0);
@@ -4310,6 +4327,33 @@ var MarkdownActions = (() => {
       return true;
     }
   };
+  var divider = /^-{3,}[ \t\r]*$/;
+  var TableEnd = class {
+    above;
+    hasTable = false;
+    constructor(firstLine) {
+      this.above = firstLine;
+    }
+    nextLine(context, line, leaf) {
+      const words = line.text.slice(line.pos);
+      const canBeRow = line.depth >= context.depth && line.indent <= line.baseIndent + widestIndent;
+      if (!this.hasTable) {
+        this.hasTable = canBeRow && isBelowHeader(words, this.above);
+        this.above = words;
+        return false;
+      }
+      if (canBeRow && !itemMarker.test(words) && !divider.test(words)) {
+        return false;
+      }
+      const { start, content: content2 } = leaf;
+      const children = context.parser.parseInline(content2, start);
+      context.addLeafElement(leaf, context.elt("Paragraph", start, start + content2.length, children));
+      return true;
+    }
+    finish() {
+      return false;
+    }
+  };
   function isAfterEscapedBacktick(context, position) {
     if (context.char(position - 1) !== backtick) {
       return false;
@@ -4361,6 +4405,11 @@ var MarkdownActions = (() => {
         remove: ["HTMLBlock"],
         defineNodes: ["Strikethrough", "StrikethroughMark", "TaskMarker"],
         parseBlock: [
+          {
+            name: "TableEnd",
+            before: "SetextHeading",
+            leaf: (_, { content: content2 }) => box.test(content2) ? null : new TableEnd(content2)
+          },
           {
             // The parser's own rule leaves a tab right after the marker to the words, with the wrong indent.
             name: "Blockquote",
@@ -5070,26 +5119,19 @@ var MarkdownActions = (() => {
 
   // src/tables.ts
   var markersBefore = /^[ \t>]*/;
-  var delimiter = /^:?-+:?$/;
   function tableIn(text, paragraph) {
     let start = paragraph.start;
-    let above = cellsIn(text.slice(start, endOfLine(text, start)));
+    let above = text.slice(start, endOfLine(text, start));
     while (endOfLine(text, start) < paragraph.end) {
       const next = endOfLine(text, start) + 1;
-      const cells = cellsIn(text.slice(next, endOfLine(text, next)).replace(markersBefore, ""));
-      if (cells.length === above.length && cells.every((cell) => delimiter.test(cell))) {
+      const row = text.slice(next, endOfLine(text, next)).replace(markersBefore, "");
+      if (isBelowHeader(row, above)) {
         return { start: startOfLine(text, start), end: paragraph.end };
       }
       start = next;
-      above = cells;
+      above = row;
     }
     return null;
-  }
-  function cellsIn(row) {
-    const cells = row.replaceAll(/\\./g, "..").split("|").map((cell) => cell.trim());
-    const from = cells.length > 1 && cells[0] === "" ? 1 : 0;
-    const to = cells.length > 1 && cells.at(-1) === "" ? -1 : cells.length;
-    return cells.slice(from, to);
   }
 
   // src/codeBlock.ts
@@ -5212,12 +5254,19 @@ var MarkdownActions = (() => {
     const gap = wordsColumn2 - markerColumn;
     const isEmpty = words === endOfWords(text, words);
     if (gap > 0 && gap <= widestGap2 && !isEmpty) {
-      return { lineStart, words, spare: 0, column: wordsColumn2, width: wordsColumn2 - outerColumn };
+      return {
+        lineStart,
+        words,
+        spare: 0,
+        column: wordsColumn2,
+        width: wordsColumn2 - outerColumn,
+        gap
+      };
     }
     const first = Math.min(words, markerEnd + 1);
     const column = columnAt(text, first, marker);
     const spare = Math.max(0, column - markerColumn - 1);
-    return { lineStart, words: first, spare, column, width: markerColumn + 1 - outerColumn };
+    return { lineStart, words: first, spare, column, width: markerColumn + 1 - outerColumn, gap: 1 };
   }
   function columnAt(text, position, from) {
     return from.column + widthOf(text.slice(from.position, position), from.column);
@@ -5608,6 +5657,18 @@ var MarkdownActions = (() => {
       return [...outdented2, { start, end: codeEnd, text: below, isBehind: true }];
     }
     const first = outdentedStart(text, lines.start, holders, indent);
+    const narrowed = narrowedByBlankLine(text, holders, openLine, first.end);
+    if (narrowed !== null) {
+      const markerEnd = endOfWordsAbove(text, outer.position);
+      const moved = [{ start: markerEnd, end: first.end, text: " " }];
+      for (let line = endOfLine(text, lines.start) + 1; line <= lines.end; line = endOfLine(text, line) + 1) {
+        const { end: wordsStart, spaces, isWhole } = outdentedStart(text, line, holders, indent);
+        if (isWhole) {
+          moved.push({ start: line, end: wordsStart, text: prefixOf(narrowed) + spaces });
+        }
+      }
+      return [...moved, { start: lines.end, end: codeEnd, text: below, isBehind: true }];
+    }
     const opening = isOnItemLine ? { start: outer.position, end: first.end, text: first.spaces } : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : "" };
     const outdented = [];
     if (indent > 0) {
@@ -5624,6 +5685,18 @@ var MarkdownActions = (() => {
       return [{ start: from, end: lines.end, text: above + line }, closing];
     }
     return [opening, ...outdented, closing];
+  }
+  function narrowedByBlankLine(text, holders, openLine, firstWords) {
+    const last = holders.at(-1);
+    const isBlank = blank.test(text.slice(firstWords, endOfLine(text, firstWords)));
+    if (last === void 0 || last.item?.lineStart !== openLine || last.item.gap <= 1 || !isBlank) {
+      return null;
+    }
+    const { item } = last;
+    return [
+      ...holders.slice(0, -1),
+      { ...last, item: { ...item, width: item.width - item.gap + 1 } }
+    ];
   }
   function editsWithoutIndent(text, lineStart, holders, indent) {
     const { start, end, spaces, isWhole } = outdentedStart(text, lineStart, holders, indent);
@@ -5741,7 +5814,7 @@ var MarkdownActions = (() => {
   }
   function withoutDividers(selection, pressed) {
     const { text } = selection;
-    const removed = pressed.map((divider) => removedWith(text, divider));
+    const removed = pressed.map((divider2) => removedWith(text, divider2));
     let written2 = "";
     let position = 0;
     for (const { start: start2, end: end2 } of removed) {

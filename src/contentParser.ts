@@ -9,6 +9,7 @@ import {
   type Line,
   type MarkdownParser,
 } from '@lezer/markdown';
+import { isBelowHeader } from './tableRows.js';
 
 // `package.json` pins the exact version of `@lezer/markdown`: the interfaces below name fields that its types leave out,
 // which any release may change without an error. An update must first pass the shared cases here.
@@ -180,6 +181,43 @@ const taskParser: LeafBlockParser = {
   },
 };
 
+const divider = /^-{3,}[ \t\r]*$/;
+
+/**
+ * Ends a paragraph below the rows of a table in it. The parser has no tables, and lets lines go on with a paragraph that
+ * no words can be in once the paragraph is a table: any list item, code, a divider, and lines outside its quote or item.
+ */
+class TableEnd implements LeafBlockParser {
+  private above: string;
+  private hasTable = false;
+
+  constructor(firstLine: string) {
+    this.above = firstLine;
+  }
+
+  nextLine(context: BlockContext, line: Line, leaf: LeafBlock): boolean {
+    const words = line.text.slice(line.pos);
+    const canBeRow =
+      (line as HeldLine).depth >= context.depth && line.indent <= line.baseIndent + widestIndent;
+    if (!this.hasTable) {
+      this.hasTable = canBeRow && isBelowHeader(words, this.above);
+      this.above = words;
+      return false;
+    }
+    if (canBeRow && !itemMarker.test(words) && !divider.test(words)) {
+      return false;
+    }
+    const { start, content } = leaf;
+    const children = context.parser.parseInline(content, start);
+    context.addLeafElement(leaf, context.elt('Paragraph', start, start + content.length, children));
+    return true;
+  }
+
+  finish(): boolean {
+    return false;
+  }
+}
+
 function isAfterEscapedBacktick(context: InlineContext, position: number): boolean {
   if (context.char(position - 1) !== backtick) {
     return false;
@@ -244,6 +282,11 @@ export const contentParser = withBlockContinuations(
       remove: ['HTMLBlock'],
       defineNodes: ['Strikethrough', 'StrikethroughMark', 'TaskMarker'],
       parseBlock: [
+        {
+          name: 'TableEnd',
+          before: 'SetextHeading',
+          leaf: (_, { content }) => (box.test(content) ? null : new TableEnd(content)),
+        },
         {
           // The parser's own rule leaves a tab right after the marker to the words, with the wrong indent.
           name: 'Blockquote',

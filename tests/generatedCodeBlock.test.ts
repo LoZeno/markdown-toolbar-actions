@@ -164,6 +164,9 @@ const heldTexts = [
   '1. a\n\n    ',
   '  ',
   '- >   ',
+  '-   ',
+  '1.  ',
+  '> -  ',
   '> - a\n>\n>\t',
   '>\t- a\n>\n>\t  ',
 ].flatMap((marker) =>
@@ -270,10 +273,13 @@ describe('code that loses its fences between other blocks', () => {
   it('shows the same lines after the second press', () => {
     // Right after a list marker, up to four spaces are a part of that marker.
     const isWiderMarker = (text: string) => /(?:-|1\.) {2,4}npm/.test(text);
+    // With more spaces than one before the fence, those of the code can come on top of them.
+    const isWideAndIndented = (text: string) => /(?:-|1\.) {2,}```\r?\n[ >]+ {5}npm/.test(text);
 
     const wrong = unfenced.filter(
       ({ before, after }) =>
         !isWiderMarker(after.text) &&
+        !isWideAndIndented(before.text) &&
         shownCode(press('codeBlock', after).text) !== shownCode(before.text),
     );
 

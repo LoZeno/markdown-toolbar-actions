@@ -53,6 +53,8 @@ interface ItemStart {
   readonly column: number;
   /** How many columns the item's other lines are indented, counted from the words of what holds it. */
   readonly width: number;
+  /** How many of those stand between the marker and the words. */
+  readonly gap: number;
 }
 
 /** A paragraph, heading, code block, divider or line with an address, or a quote or list item with none of these. */
@@ -220,12 +222,19 @@ function itemStart(text: string, node: SyntaxNode, holders: readonly Container[]
   const gap = wordsColumn - markerColumn;
   const isEmpty = words === endOfWords(text, words);
   if (gap > 0 && gap <= widestGap && !isEmpty) {
-    return { lineStart, words, spare: 0, column: wordsColumn, width: wordsColumn - outerColumn };
+    return {
+      lineStart,
+      words,
+      spare: 0,
+      column: wordsColumn,
+      width: wordsColumn - outerColumn,
+      gap,
+    };
   }
   const first = Math.min(words, markerEnd + 1);
   const column = columnAt(text, first, marker);
   const spare = Math.max(0, column - markerColumn - 1);
-  return { lineStart, words: first, spare, column, width: markerColumn + 1 - outerColumn };
+  return { lineStart, words: first, spare, column, width: markerColumn + 1 - outerColumn, gap: 1 };
 }
 
 /** The column of a position, counted on from an earlier one on its line. */
@@ -771,6 +780,22 @@ function editsWithoutFences(
     return [...outdented, { start, end: codeEnd, text: below, isBehind: true }];
   }
   const first = outdentedStart(text, lines.start, holders, indent);
+  const narrowed = narrowedByBlankLine(text, holders, openLine, first.end);
+  if (narrowed !== null) {
+    const markerEnd = endOfWordsAbove(text, outer.position);
+    const moved: Edit[] = [{ start: markerEnd, end: first.end, text: ' ' }];
+    for (
+      let line = endOfLine(text, lines.start) + 1;
+      line <= lines.end;
+      line = endOfLine(text, line) + 1
+    ) {
+      const { end: wordsStart, spaces, isWhole } = outdentedStart(text, line, holders, indent);
+      if (isWhole) {
+        moved.push({ start: line, end: wordsStart, text: prefixOf(narrowed) + spaces });
+      }
+    }
+    return [...moved, { start: lines.end, end: codeEnd, text: below, isBehind: true }];
+  }
   const opening = isOnItemLine
     ? { start: outer.position, end: first.end, text: first.spaces }
     : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : '' };
@@ -789,6 +814,28 @@ function editsWithoutFences(
     return [{ start: from, end: lines.end, text: above + line }, closing];
   }
   return [opening, ...outdented, closing];
+}
+
+/**
+ * The containers of a block on the line of its list item, when a blank first line makes the item less wide: without words
+ * beside the marker, Markdown counts only one of the spaces after it.
+ */
+function narrowedByBlankLine(
+  text: string,
+  holders: readonly Container[],
+  openLine: number,
+  firstWords: number,
+): readonly Container[] | null {
+  const last = holders.at(-1);
+  const isBlank = blank.test(text.slice(firstWords, endOfLine(text, firstWords)));
+  if (last === undefined || last.item?.lineStart !== openLine || last.item.gap <= 1 || !isBlank) {
+    return null;
+  }
+  const { item } = last;
+  return [
+    ...holders.slice(0, -1),
+    { ...last, item: { ...item, width: item.width - item.gap + 1 } },
+  ];
 }
 
 /** Takes the indent that a fence has inside its containers off a line, as Markdown does when it shows the code. */

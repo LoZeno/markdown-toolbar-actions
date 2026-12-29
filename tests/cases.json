@@ -26733,5 +26733,105 @@
       "start": 4,
       "end": 39
     }
+  },
+  {
+    "name": "codeBlock leaves a numbered list right below a table out",
+    "button": "codeBlock",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x\n\n   more\n3. y",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "```\n| a | b |\n| - | - |\n| 1 | 2 |\n```\n2. x\n\n   more\n3. y",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "codeBlock leaves a numbered list right below a table out, pressed twice",
+    "button": "codeBlock",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x\n\n   more\n3. y",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x\n\n   more\n3. y",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "codeBlock goes in an item right below a table",
+    "button": "codeBlock",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x\n3. y",
+    "start": 33,
+    "end": 33,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. ```\n   x\n   ```\n3. y",
+      "start": 40,
+      "end": 40
+    }
+  },
+  {
+    "name": "codeBlock goes in an item right below a table, pressed twice",
+    "button": "codeBlock",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x\n3. y",
+    "start": 33,
+    "end": 33,
+    "presses": 2,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x\n3. y",
+      "start": 33,
+      "end": 33
+    }
+  },
+  {
+    "name": "codeBlock leaves indented code right below a table out",
+    "button": "codeBlock",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n    npm",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "```\n| a | b |\n| - | - |\n| 1 | 2 |\n```\n    npm",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "codeBlock leaves indented code right below a table out, pressed twice",
+    "button": "codeBlock",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n    npm",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n    npm",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "codeBlock takes fences away around code with a blank first line in an item with a wide marker",
+    "button": "codeBlock",
+    "text": "-   ```\n\n    npm\n    ```",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- \n  npm",
+      "start": 2,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock takes fences away around code with a blank first line in an item with a wide marker, pressed twice",
+    "button": "codeBlock",
+    "text": "-   ```\n\n    npm\n    ```",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n  \n  npm\n  ```",
+      "start": 8,
+      "end": 14
+    }
   }
 ]

@@ -211,6 +211,9 @@ struck ones; code blocks, dividers and the underlines of headings; the closing `
 pictures; inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits; and
 everything else, such as links and phrases with underscores.
 
+The parser has no tables. A rule of the library's own finds where one ends, as GitHub does: at a blank line, a list item,
+indented code or a divider, or at a line outside the quote or list item that the table is in.
+
 A line such as `2. b` right below a quoted paragraph starts a list, as CommonMark says. Some renderers, such as Markdig,
 read it as words of the quote instead.
 
