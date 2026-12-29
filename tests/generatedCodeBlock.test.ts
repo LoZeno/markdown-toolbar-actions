@@ -132,7 +132,16 @@ const fencedTexts = aboveCode.flatMap((above) =>
 );
 
 /** The same code in a quote or a list item, whose marker stands before the first fence. */
-const heldTexts = ['> ', '- ', '1. ', '> - ', '- a\n\n  '].flatMap((marker) =>
+const heldTexts = [
+  '> ',
+  '- ',
+  '1. ',
+  '> - ',
+  '- a\n\n  ',
+  '- a\n\n    ',
+  '1. a\n\n    ',
+  '  ',
+].flatMap((marker) =>
   codes.flatMap((code) =>
     ['', '\nZed', '\n\nZed'].map((below) => {
       const held = marker.replace(/^.*\n/s, '').replaceAll(/[^>\s]/g, ' ');
@@ -144,7 +153,18 @@ const heldTexts = ['> ', '- ', '1. ', '> - ', '- a\n\n  '].flatMap((marker) =>
   ),
 );
 
-const unfenced = [...fencedTexts, ...heldTexts]
+function withWindowsLineEnds({ text, start, end }: TextSelection): TextSelection {
+  const changed = (part: string) => part.replaceAll('\n', '\r\n');
+  return {
+    text: changed(text),
+    start: changed(text.slice(0, start)).length,
+    end: changed(text.slice(0, end)).length,
+  };
+}
+
+const allFencedTexts = [...fencedTexts, ...heldTexts];
+
+const unfenced = [...allFencedTexts, ...allFencedTexts.map(withWindowsLineEnds)]
   .map((before) => ({ before, after: press('codeBlock', before) }))
   .filter(({ before, after }) => after.text !== before.text);
 
@@ -166,12 +186,37 @@ function holdersOfCode(text: string): readonly string[] | null {
   return found;
 }
 
+/** The lines of the first block of code with fences as a reader sees them, without the blank ones at its ends. */
+function shownCode(text: string): string {
+  const lines = text.split(/\r?\n/);
+  const isFence = (line: string) => line.includes('```');
+  const first = lines.findIndex(isFence);
+  const last = lines.map(isFence).lastIndexOf(true);
+  const column = lines[first]?.indexOf('```') ?? 0;
+  const before = new RegExp(`^[ >]{0,${column}}`);
+  const shown = lines.slice(first + 1, last).map((line) => line.replace(before, '').trimEnd());
+  return shown.join('\n').replaceAll(/^\n+|\n+$/g, '');
+}
+
 describe('code that loses its fences between other blocks', () => {
   it('goes back in the same place on the second press', () => {
     const wrong = unfenced.filter(
       ({ before, after }) =>
         JSON.stringify(holdersOfCode(press('codeBlock', after).text)) !==
         JSON.stringify(holdersOfCode(before.text)),
+    );
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('shows the same lines after the second press', () => {
+    // Right after a list marker, up to four spaces are a part of that marker.
+    const isWiderMarker = (text: string) => /(?:-|1\.) {2,4}npm/.test(text);
+
+    const wrong = unfenced.filter(
+      ({ before, after }) =>
+        !isWiderMarker(after.text) &&
+        shownCode(press('codeBlock', after).text) !== shownCode(before.text),
     );
 
     expect(wrong).toEqual([]);
@@ -184,6 +229,6 @@ describe('code that loses its fences between other blocks', () => {
   });
 
   it('loses them in hundreds of texts', () => {
-    expect(unfenced.length).toBeGreaterThan(700);
+    expect(unfenced.length).toBeGreaterThan(1400);
   });
 });

@@ -24960,6 +24960,256 @@
     }
   },
   {
+    "name": "codeBlock on the last line of a quoted paragraph without a marker",
+    "button": "codeBlock",
+    "text": "> a\n> b\nc",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "> a\n> b\n> ```\n> c\n> ```",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock on the last line of a quoted paragraph without a marker, pressed twice",
+    "button": "codeBlock",
+    "text": "> a\n> b\nc",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> b\n> c",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "codeBlock around a quoted paragraph whose last line has no marker",
+    "button": "codeBlock",
+    "text": "> a\n> b\nc",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "> ```\n> a\n> b\n> c\n> ```",
+      "start": 6,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock around a quoted paragraph whose last line has no marker, pressed twice",
+    "button": "codeBlock",
+    "text": "> a\n> b\nc",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> b\n> c",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "codeBlock around a nested quoted paragraph whose last line has one marker",
+    "button": "codeBlock",
+    "text": "> > a\n> > b\n> c",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "> > ```\n> > a\n> > b\n> > c\n> > ```",
+      "start": 8,
+      "end": 25
+    }
+  },
+  {
+    "name": "codeBlock around a nested quoted paragraph whose last line has one marker, pressed twice",
+    "button": "codeBlock",
+    "text": "> > a\n> > b\n> c",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "> > a\n> > b\n> > c",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock around a quoted list that ends in an empty line of the quote",
+    "button": "codeBlock",
+    "text": "> - a\n> - b\n>",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "> ```\n> - a\n> - b\n>\n> ```",
+      "start": 6,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock around a quoted list that ends in an empty line of the quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> - a\n> - b\n>",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n> - b\n>",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock takes fences around a quoted list that ends in an empty line away",
+    "button": "codeBlock",
+    "text": "> ```\n> - a\n> - b\n>\n> ```",
+    "start": 6,
+    "end": 19,
+    "expected": {
+      "text": "> - a\n> - b\n>",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock takes fences around a quoted list that ends in an empty line away, pressed twice",
+    "button": "codeBlock",
+    "text": "> ```\n> - a\n> - b\n>\n> ```",
+    "start": 6,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "> ```\n> - a\n> - b\n>\n> ```",
+      "start": 6,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around the address of a link elsewhere on lines ending in CRLF",
+    "button": "codeBlock",
+    "text": "See [Zed][g].\r\n\r\n```\r\n[g]: a.md\r\n```",
+    "start": 28,
+    "end": 28,
+    "expected": {
+      "text": "See [Zed][g].\r\n\r\n```\r\n[g]: a.md\r\n```",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around the address of a link elsewhere on lines ending in CRLF, pressed twice",
+    "button": "codeBlock",
+    "text": "See [Zed][g].\r\n\r\n```\r\n[g]: a.md\r\n```",
+    "start": 28,
+    "end": 28,
+    "presses": 2,
+    "expected": {
+      "text": "See [Zed][g].\r\n\r\n```\r\n[g]: a.md\r\n```",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of the fences off the code in a bullet",
+    "button": "codeBlock",
+    "text": "- x\n\n    ```\n    npm\n      ci\n    ```",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "- x\n\n  npm\n    ci",
+      "start": 5,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of the fences off the code in a bullet, pressed twice",
+    "button": "codeBlock",
+    "text": "- x\n\n    ```\n    npm\n      ci\n    ```",
+    "start": 20,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "- x\n\n  ```\n  npm\n    ci\n  ```",
+      "start": 11,
+      "end": 23
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of the fences off the code in a numbered item",
+    "button": "codeBlock",
+    "text": "1. x\n\n    ```\n    npm\n    ```",
+    "start": 21,
+    "end": 21,
+    "expected": {
+      "text": "1. x\n\n   npm",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of the fences off the code in a numbered item, pressed twice",
+    "button": "codeBlock",
+    "text": "1. x\n\n    ```\n    npm\n    ```",
+    "start": 21,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "1. x\n\n   ```\n   npm\n   ```",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of fences after a tab off the code",
+    "button": "codeBlock",
+    "text": "- x\n\n\t```\n\tnpm\n\t```",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "- x\n\n  npm",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of fences after a tab off the code, pressed twice",
+    "button": "codeBlock",
+    "text": "- x\n\n\t```\n\tnpm\n\t```",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "- x\n\n  ```\n  npm\n  ```",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of the fences off the code outside a list",
+    "button": "codeBlock",
+    "text": "  ```\n  a\n\n    b\n  ```",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "a\n\n  b",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "codeBlock takes the indent of the fences off the code outside a list, pressed twice",
+    "button": "codeBlock",
+    "text": "  ```\n  a\n\n    b\n  ```",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "```\na\n\n  b\n```",
+      "start": 4,
+      "end": 10
+    }
+  },
+  {
     "name": "codeBlock in an empty list item",
     "button": "codeBlock",
     "text": "- ",

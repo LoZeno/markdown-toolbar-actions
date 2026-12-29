@@ -187,11 +187,12 @@ wiring.
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
-  - Code block twice on code that had fences before writes fences of backticks without a language, and one block instead
-    of several. Code that is one list item or quote comes back inside that item or quote, without its marker in the
-    code. On other words it can select more lines than before, writes a tab that stands before words as spaces, gives
-    unindented lines inside a list item or a quote the indent or the marker of the others, and leaves a blank line it
-    put in. Where the lines hold fences themselves, the second press can take those away too;
+  - Code block twice on code that had fences before writes fences of backticks without a language or an indent of their
+    own, and one block instead of several. Code that is one list item or quote comes back inside that item or quote,
+    without its marker in the code, and code right after a list marker can lose the spaces before its first line. On
+    other words it can select more lines than before, writes a tab that stands before words as spaces, gives unindented
+    lines inside a list item or a quote the indent or the marker of the others, and leaves a blank line it put in. Where
+    the lines hold fences themselves, the second press can take those away too;
   - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings
     tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines inside a
     list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no spaces

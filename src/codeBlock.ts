@@ -110,13 +110,18 @@ function blocksOf(text: string): Blocks {
   const leaves: Leaf[] = [];
   const phrases: Range[] = [];
   let holders: readonly OpenContainer[] = [];
+  let quotes: readonly OpenContainer[] = [];
   let wordsEnd = 0;
-  let quoteDepth = 0;
-  const isOwnMarker = ownMarkers(text);
+  const quoteOf = quoteOfMarkers(text);
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
-      if (markers.has(name) && isOwnMarker(node, holders.at(-1)?.item === null, quoteDepth)) {
+      if (name === 'ListMark') {
         wordsEnd = to;
+      } else if (name === 'QuoteMark') {
+        const quote = quotes[quoteOf(from, to)];
+        if (quote !== undefined) {
+          quote.end = to;
+        }
       }
       if (lists.has(name) || markers.has(name)) {
         return;
@@ -130,10 +135,9 @@ function blocksOf(text: string): Blocks {
         };
         containers.push(container);
         holders = [...holders, container];
-        quoteDepth += name === 'Blockquote' ? 1 : 0;
+        quotes = name === 'Blockquote' ? [...quotes, container] : quotes;
       } else if (isBlock(node)) {
-        // The parser counts the `\r` of a Windows line break as part of a fence.
-        const end = text[to - 1] === '\r' ? to - 1 : to;
+        const end = withoutReturn(text, to);
         leaves.push({ name, start: from, end, holders, node });
         wordsEnd = end;
       } else if (name !== 'HardBreak' && endOfLine(text, from) < to) {
@@ -144,10 +148,14 @@ function blocksOf(text: string): Blocks {
       if (name === 'ListItem' || name === 'Blockquote') {
         const [closed] = holders.slice(-1);
         if (closed !== undefined) {
-          closed.end = wordsEnd;
+          closed.end = Math.max(closed.end, wordsEnd);
         }
         holders = holders.slice(0, -1);
-        quoteDepth -= name === 'Blockquote' ? 1 : 0;
+        quotes = name === 'Blockquote' ? quotes.slice(0, -1) : quotes;
+        const around = holders.at(-1);
+        if (closed !== undefined && around !== undefined) {
+          around.end = Math.max(around.end, closed.end);
+        }
       }
     },
   });
@@ -155,22 +163,22 @@ function blocksOf(text: string): Blocks {
 }
 
 /**
- * Tells, asked about every marker in the order of the text, whether one belongs to the innermost container. The parser
- * also puts the marker of an outer quote, on a blank line below a list item or an inner quote, in that one.
+ * Tells, asked about every quote marker in the order of the text, which of the quotes around it the marker is of. The
+ * parser puts the marker of an outer quote, on a blank line below a list item or an inner quote, in that one.
  */
-function ownMarkers(
-  text: string,
-): (node: SyntaxNode, isInQuote: boolean, depth: number) => boolean {
+function quoteOfMarkers(text: string): (from: number, to: number) => number {
   let last = 0;
-  let marks = 0;
-  return ({ name, from, to }, isInQuote, depth) => {
-    if (name === 'ListMark') {
-      return true;
-    }
-    marks = text.slice(last, from).includes('\n') ? 1 : marks + 1;
+  let index = 0;
+  return (from, to) => {
+    index = last === 0 || text.slice(last, from).includes('\n') ? 0 : index + 1;
     last = to;
-    return isInQuote && marks >= depth;
+    return index;
   };
+}
+
+/** The end of a node without the `\r` of a Windows line break, which the parser counts as part of a fence or an address. */
+function withoutReturn(text: string, end: number): number {
+  return text[end - 1] === '\r' ? end - 1 : end;
 }
 
 function isBlock({ parent }: SyntaxNode): boolean {
@@ -572,7 +580,7 @@ function givesAddress(text: string, codes: readonly Range[]): boolean {
   const isInCode = (range: Range) => codes.some((code) => contains(code, range));
   return contentTree(text).addresses.some(
     ({ from, to, uses }) =>
-      isInCode({ start: from, end: to }) &&
+      isInCode({ start: from, end: withoutReturn(text, to) }) &&
       uses.some((use) => !isInCode({ start: use.from, end: use.to })),
   );
 }
@@ -630,15 +638,49 @@ function editsWithoutFences(
   const separator = prefixOf(holders).trimEnd();
   const below = isApartBelow ? lineBreak + separator : '';
   const codeEnd = endOfWords(text, end);
-  if (lines === null) {
-    return [{ start, end: codeEnd, text: below, isBehind: true }];
-  }
   const openLine = startOfLine(text, start);
+  const outer = lineStartIn(text, openLine, holders);
+  const indent = columnAt(text, start, outer) - outer.column + outer.spare;
+  if (lines === null) {
+    const outdented = editsWithoutIndent(text, openLine, holders, indent);
+    return [...outdented, { start, end: codeEnd, text: below, isBehind: true }];
+  }
   const { position, spare } = lineStartIn(text, lines.start, holders);
   const opening = holders.some(({ item }) => item?.lineStart === openLine)
     ? { start, end: position, text: ' '.repeat(spare) }
     : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : '' };
-  return [opening, { start: lines.end, end: codeEnd, text: below, isBehind: true }];
+  const outdented: Edit[] = [];
+  if (indent > 0) {
+    for (let line = lines.start; line <= lines.end; line = endOfLine(text, line) + 1) {
+      outdented.push(...editsWithoutIndent(text, line, holders, indent));
+    }
+  }
+  const closing = { start: lines.end, end: codeEnd, text: below, isBehind: true };
+  return [opening, ...outdented, closing];
+}
+
+/** Takes the indent that a fence has inside its containers off a line, as Markdown does when it shows the code. */
+function editsWithoutIndent(
+  text: string,
+  lineStart: number,
+  holders: readonly Container[],
+  indent: number,
+): readonly Edit[] {
+  const { position, spare, column, depth } = lineStartIn(text, lineStart, holders);
+  if (indent === 0 || depth < holders.length) {
+    return [];
+  }
+  let end = position;
+  let spaces = spare;
+  while (spaces < indent && end < text.length && ' \t'.includes(text.charAt(end))) {
+    end += 1;
+    spaces = columnAt(text, end, { position, column }) - column + spare;
+  }
+  const left = ' '.repeat(Math.max(0, spaces - indent));
+  if (text.slice(lineStart, end).includes('\t')) {
+    return [{ start: lineStart, end, text: prefixOf(holders) + left }];
+  }
+  return end > position ? [{ start: position, end, text: left }] : [];
 }
 
 /** The selection after the fences are gone, with all lines of the code, so that a second press brings those back. */
