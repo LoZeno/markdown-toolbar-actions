@@ -6524,7 +6524,7 @@ var MarkdownActions = (() => {
   }
   function listMarkerWidths({ markers: markers3, words }) {
     const listed = /^[^#[]*/.exec(markers3)?.[0] ?? "";
-    const ends = [...listed.matchAll(/\S+ +/g)].map(({ index, 0: marker }) => index + marker.length);
+    const ends = [...listed.matchAll(/ (?! )/g)].map(({ index }) => index + 1);
     return listed === markers3 && ends.length > 0 ? [...ends.slice(0, -1), markerWidth(listed, words)] : ends;
   }
   function columnIn(line, depth) {

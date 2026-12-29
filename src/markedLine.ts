@@ -99,7 +99,7 @@ export function markerWidth(marker: string, words: string): number {
 /** For each list marker at the start of a line, how far the lines that its item holds are indented. */
 export function listMarkerWidths({ markers, words }: MarkedLine): readonly number[] {
   const listed = /^[^#[]*/.exec(markers)?.[0] ?? '';
-  const ends = [...listed.matchAll(/\S+ +/g)].map(({ index, 0: marker }) => index + marker.length);
+  const ends = [...listed.matchAll(/ (?! )/g)].map(({ index }) => index + 1);
   return listed === markers && ends.length > 0
     ? [...ends.slice(0, -1), markerWidth(listed, words)]
     : ends;
