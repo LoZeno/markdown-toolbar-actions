@@ -74,3 +74,8 @@ export function firstFrom(numbers: readonly number[], least: number): number {
   }
   return low;
 }
+
+/** Whether two ranges overlap or stand right beside each other. */
+export function touches(one: Range, other: Range): boolean {
+  return one.start <= other.end && other.start <= one.end;
+}

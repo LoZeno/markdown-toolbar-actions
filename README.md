@@ -126,7 +126,8 @@ wiring.
 - `codeBlock` puts a line of three backticks above and below the selected lines, or around the caret on an empty line.
   The lines show as they are written, with their markers, and the fences get more backticks when the lines hold three or
   more in a row. The block goes inside the innermost quote or list item that holds all the selected lines, so
-  `- npm ci` stays a list item with code in it, while two selected items become code with their markers.
+  `- npm ci` stays a list item with code in it, while two selected items become code with their markers. Of a task only the
+  list marker stays outside: its box shows as text in the code.
 - The press takes in the whole of what fences would cut in two: a heading, indented code, a link or a styled phrase over
   more than one line, and list items and quotes selected in part. One line of a paragraph can become code by itself,
   unless the lines left of the paragraph would then be something else. The text stays as it is where a link or a picture
@@ -135,7 +136,8 @@ wiring.
 - When all the selected lines are in blocks with fences, of backticks or tildes, Code block takes those fences away. At
   a caret, or with only some of the lines selected, it selects all lines of the code. The words are then read as
   Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them. The
-  fences stay where that is not enough, as around a line that starts another code block.
+  fences stay where that is not enough, as around a line that starts another code block, around indented lines that the
+  list above would take in, and around the address of a link elsewhere, which a reader would no longer see.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the

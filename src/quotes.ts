@@ -3,7 +3,7 @@ import { contentTree } from './contentTree.js';
 import { endOfLine, endOfWordsAbove, startOfLine } from './lines.js';
 import type { NamedRange, Range } from './markdownTree.js';
 import { widthOf } from './markedLine.js';
-import { contains } from './ranges.js';
+import { contains, touches } from './ranges.js';
 import type { TextSelection } from './textSelection.js';
 
 const beforeWords = /^(?:[ \t>]|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))*/;
@@ -744,8 +744,4 @@ function withoutBlankEnds(text: string, lines: Range): Range {
 /** Whether a block that starts above the lines holds all of them. An empty item ends before the spaces of its line. */
 function isAround(text: string, block: Range, lines: Range): boolean {
   return block.start < lines.start && lines.end <= endOfLine(text, block.end);
-}
-
-function touches(block: Range, lines: Range): boolean {
-  return block.start <= lines.end && lines.start <= block.end;
 }

@@ -63,3 +63,13 @@ export function wordLines(text: string): readonly Range[] {
   }
   return lines;
 }
+
+export function lineBreakOf(text: string): string {
+  return text.includes('\r\n') ? '\r\n' : '\n';
+}
+
+/** The end of a line without the `\r` of a Windows line break. */
+export function endOfWords(text: string, position: number): number {
+  const end = endOfLine(text, position);
+  return text[end - 1] === '\r' ? end - 1 : end;
+}

@@ -460,3 +460,15 @@ describe('code block in thousands of quotes or list items inside each other', ()
     expect(press('codeBlock', once).text).toBe(text);
   });
 });
+
+describe('code block in a long paragraph with bold words over each line break', () => {
+  it('takes in the whole paragraph soon', () => {
+    // Searching all of the phrases for each line takes over ten seconds here, against well under one.
+    const text = '**a\nb** c '.repeat(8000).trimEnd();
+    const started = Date.now();
+
+    press('codeBlock', { text, start: 40_000, end: 40_000 });
+
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+});

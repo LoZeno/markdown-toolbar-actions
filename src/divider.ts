@@ -1,6 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { endOfLine, endOfWordsAbove, startOfLine } from './lines.js';
+import { endOfLine, endOfWords, endOfWordsAbove, lineBreakOf, startOfLine } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
 import type { TextSelection } from './textSelection.js';
@@ -151,10 +151,6 @@ function apartFromDivider(text: string, caret: number): TextSelection {
   return { text: text.slice(0, caret) + lineBreak + text.slice(caret), start, end: start };
 }
 
-function lineBreakOf(text: string): string {
-  return text.includes('\r\n') ? '\r\n' : '\n';
-}
-
 /** What goes with a divider, so that one blank line stays between the blocks above and below it. */
 function removedWith(text: string, { start, end, isHeld }: Divider): Range {
   const lineStart = startOfLine(text, start);
@@ -185,10 +181,4 @@ function isBlankAbove(text: string, lineStart: number): boolean {
 function isBlankBelow(text: string, position: number): boolean {
   const lineEnd = endOfLine(text, position);
   return lineEnd < text.length && blank.test(text.slice(lineEnd + 1, endOfLine(text, lineEnd + 1)));
-}
-
-/** The end of a line without the `\r` of a Windows line break. */
-function endOfWords(text: string, position: number): number {
-  const end = endOfLine(text, position);
-  return text[end - 1] === '\r' ? end - 1 : end;
 }

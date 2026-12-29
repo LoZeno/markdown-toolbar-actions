@@ -1,9 +1,9 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { endOfLine, endOfWordsAbove, startOfLine } from './lines.js';
+import { endOfLine, endOfWords, endOfWordsAbove, lineBreakOf, startOfLine } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
-import { contains } from './ranges.js';
+import { contains, firstFrom, touches } from './ranges.js';
 import type { TextSelection } from './textSelection.js';
 
 const blank = /^[ \t\r]*$/;
@@ -23,6 +23,9 @@ interface Container extends Range {
   /** What a list item starts with; a quote has its marker on each line instead. */
   readonly item: ItemStart | null;
 }
+
+/** A container whose end is not known yet. */
+type OpenContainer = Container & { end: number };
 
 interface ItemStart {
   readonly lineStart: number;
@@ -55,6 +58,8 @@ interface Edit extends Range {
   /** Whether a position right at it stays before the new text. */
   readonly isBehind?: boolean;
 }
+
+type Move = (position: number) => number;
 
 /** Where the words of a line start inside the containers around it. */
 interface LineStart {
@@ -102,9 +107,15 @@ function blocksOf(text: string): Blocks {
   const containers: Container[] = [];
   const leaves: Leaf[] = [];
   const phrases: Range[] = [];
-  let holders: readonly Container[] = [];
+  let holders: readonly OpenContainer[] = [];
+  let wordsEnd = 0;
+  let quoteDepth = 0;
+  const isOwnMarker = ownMarkers(text);
   contentTree(text).tree.iterate({
     enter: ({ name, from, to, node }) => {
+      if (markers.has(name) && isOwnMarker(node, holders.at(-1)?.item === null, quoteDepth)) {
+        wordsEnd = to;
+      }
       if (lists.has(name) || markers.has(name)) {
         return;
       }
@@ -112,26 +123,52 @@ function blocksOf(text: string): Blocks {
         const container = {
           name: `${node.parent?.name} ${name}`,
           start: from,
-          end: Math.max(from, endOfWordsAbove(text, to)),
+          end: from,
           item: name === 'ListItem' ? itemStart(text, node, holders) : null,
         };
         containers.push(container);
         holders = [...holders, container];
+        quoteDepth += name === 'Blockquote' ? 1 : 0;
       } else if (isBlock(node)) {
         // The parser counts the `\r` of a Windows line break as part of a fence.
         const end = text[to - 1] === '\r' ? to - 1 : to;
         leaves.push({ name, start: from, end, holders, node });
+        wordsEnd = end;
       } else if (name !== 'HardBreak' && endOfLine(text, from) < to) {
         phrases.push({ start: from, end: to });
       }
     },
     leave: ({ name }) => {
       if (name === 'ListItem' || name === 'Blockquote') {
+        const [closed] = holders.slice(-1);
+        if (closed !== undefined) {
+          closed.end = wordsEnd;
+        }
         holders = holders.slice(0, -1);
+        quoteDepth -= name === 'Blockquote' ? 1 : 0;
       }
     },
   });
   return { containers, leaves, phrases };
+}
+
+/**
+ * Tells, asked about every marker in the order of the text, whether one belongs to the innermost container. The parser
+ * also puts the marker of an outer quote, on a blank line below a list item or an inner quote, in that one.
+ */
+function ownMarkers(
+  text: string,
+): (node: SyntaxNode, isInQuote: boolean, depth: number) => boolean {
+  let last = 0;
+  let marks = 0;
+  return ({ name, from, to }, isInQuote, depth) => {
+    if (name === 'ListMark') {
+      return true;
+    }
+    marks = text.slice(last, from).includes('\n') ? 1 : marks + 1;
+    last = to;
+    return isInQuote && marks >= depth;
+  };
 }
 
 function isBlock({ parent }: SyntaxNode): boolean {
@@ -264,23 +301,28 @@ function wholeBlocks(
   lines: Range,
   withParagraphs: boolean,
 ): Range {
+  const partial = new Set<Range>(containers);
   const whole = [
     ...leaves.filter(({ name }) => withParagraphs || name !== 'Paragraph'),
     ...phrases,
   ];
+  // Growing by one block at a time would search all of them for each line of a long paragraph.
+  const byStart = [...whole, ...containers].sort((one, other) => one.start - other.start);
+  const byEnd = [...byStart].sort((one, other) => other.end - one.end);
+  const grown = (range: Range, one: Range) =>
+    !touches(one, range) || (partial.has(one) && holdsLines(text, one, range))
+      ? range
+      : {
+          start: Math.min(range.start, startOfLine(text, one.start)),
+          end: Math.max(range.end, endOfWords(text, one.end)),
+        };
   let range = lines;
   for (;;) {
-    const current = range;
-    const touched = [
-      ...whole.filter((one) => touches(one, current)),
-      ...containers.filter((one) => touches(one, current) && !holdsLines(text, one, current)),
-    ];
-    const start = touched.reduce((least, one) => Math.min(least, one.start), current.start);
-    const end = touched.reduce((most, one) => Math.max(most, one.end), current.end);
-    range = { start: startOfLine(text, start), end: endOfWords(text, end) };
-    if (range.start === current.start && range.end === current.end) {
+    const next = byEnd.reduce(grown, byStart.reduce(grown, range));
+    if (next.start === range.start && next.end === range.end) {
       return range;
     }
+    range = next;
   }
 }
 
@@ -327,22 +369,22 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
   const closing = `${lineBreak}${prefix}${fence}`;
   edits.push({ start: lines.end, end: lines.end, text: closing, isBehind: true });
   const result = edited(text, edits);
+  const move = moverAfter(edits);
   const after = blocksOf(result);
   const expected = blocks.leaves.flatMap((leaf) => partsBeside(text, leaf, lines));
   const isRight =
     after.leaves.length === expected.length + 1 &&
-    changedLeaves(expected, after, edits, false).length === 0 &&
+    changedLeaves(expected, after, move, false).length === 0 &&
     after.leaves.some(
       (leaf) =>
         leaf.name === 'FencedCode' &&
-        leaf.end === moved(lines.end, edits) + closing.length &&
+        leaf.end === move(lines.end) + closing.length &&
         hasSameHolders(leaf.holders, holders),
     );
   if (!isRight) {
     return null;
   }
-  const inLines = (position: number) =>
-    moved(Math.min(Math.max(position, codeStart), lines.end), edits);
+  const inLines = (position: number) => move(Math.min(Math.max(position, codeStart), lines.end));
   return { text: result, start: inLines(selection.start), end: inLines(selection.end) };
 }
 
@@ -396,13 +438,13 @@ function partsBeside(text: string, leaf: Leaf, lines: Range): readonly Leaf[] {
 function changedLeaves(
   leaves: readonly Leaf[],
   after: Blocks,
-  edits: readonly Edit[],
+  move: Move,
   mayGrow: boolean,
 ): readonly Leaf[] {
   let next = 0;
   return leaves.filter((leaf) => {
-    const start = moved(leaf.start, edits);
-    const end = moved(leaf.end, edits);
+    const start = move(leaf.start);
+    const end = move(leaf.end);
     while ((after.leaves[next]?.end ?? Infinity) < start) {
       next += 1;
     }
@@ -438,23 +480,75 @@ function withoutFences(
   for (;;) {
     const edits = unfenced.flatMap((one) => editsWithoutFences(text, one));
     const result = edited(text, edits);
-    const changed = changedLeaves(others, blocksOf(result), edits, true);
-    if (changed.length === 0) {
-      return { text: result, ...selectionOfCode(selection, codes, edits) };
+    const move = moverAfter(edits);
+    const after = blocksOf(result);
+    const changed = changedLeaves(others, after, move, true);
+    const taken = takenIn(text, unfenced, after, move);
+    if (changed.length === 0 && taken.length === 0) {
+      return givesAddress(
+        result,
+        codes.map((code) => movedLines(text, code, move)),
+      )
+        ? null
+        : { text: result, ...selectionOfCode(selection, codes, move) };
     }
-    if (!keepApart(text, unfenced, changed)) {
+    if (!keepApart(text, unfenced, changed, taken)) {
       return null;
     }
   }
 }
 
+/** Where the lines of a block are once its fences are gone. */
+function movedLines(text: string, code: Leaf, move: Move): Range {
+  const lines = codeLines(text, code) ?? { start: code.start, end: code.start };
+  return { start: move(lines.start), end: move(lines.end) };
+}
+
+/** The code whose words went into a quote or list item above it, as indented words below a list do. */
+function takenIn(
+  text: string,
+  unfenced: readonly Unfenced[],
+  { leaves }: Blocks,
+  move: Move,
+): readonly Unfenced[] {
+  let next = 0;
+  return unfenced.filter(({ code }) => {
+    const lines = movedLines(text, code, move);
+    while ((leaves[next]?.end ?? Infinity) < lines.start) {
+      next += 1;
+    }
+    const first = leaves[next];
+    if (first === undefined || first.start > lines.end) {
+      return false;
+    }
+    return first.holders.filter(({ start }) => start < lines.start).length > code.holders.length;
+  });
+}
+
+/** Whether lines that were code now hold the address of a link or picture elsewhere, and so are hidden. */
+function givesAddress(text: string, codes: readonly Range[]): boolean {
+  const isInCode = (range: Range) => codes.some((code) => contains(code, range));
+  return contentTree(text).addresses.some(
+    ({ from, to, uses }) =>
+      isInCode({ start: from, end: to }) &&
+      uses.some((use) => !isInCode({ start: use.from, end: use.to })),
+  );
+}
+
 /** Asks for a blank line between the code and each changed block right beside it, and tells whether that is new. */
-function keepApart(text: string, unfenced: readonly Unfenced[], changed: readonly Leaf[]): boolean {
+function keepApart(
+  text: string,
+  unfenced: readonly Unfenced[],
+  changed: readonly Leaf[],
+  taken: readonly Unfenced[],
+): boolean {
   const starts = new Set(changed.map(({ start }) => startOfLine(text, start)));
   const ends = new Set(changed.map(({ end }) => endOfLine(text, end)));
   let isNew = false;
   for (const one of unfenced) {
-    if (!one.isApartAbove && ends.has(startOfLine(text, one.code.start) - 1)) {
+    const above = startOfLine(text, one.code.start) - 1;
+    const isBelowWords = !blankOrQuoted.test(text.slice(startOfLine(text, above), above));
+    if (!one.isApartAbove && (ends.has(above) || (taken.includes(one) && isBelowWords))) {
       one.isApartAbove = true;
       isNew = true;
     }
@@ -509,7 +603,7 @@ function editsWithoutFences(
 function selectionOfCode(
   { text, start, end }: TextSelection,
   codes: readonly Leaf[],
-  edits: readonly Edit[],
+  move: Move,
 ): Range {
   const lines = codes.map(
     (code) => codeLines(text, code) ?? { start: code.start, end: code.start },
@@ -519,7 +613,7 @@ function selectionOfCode(
   const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= end;
   const from = isOnAll ? Math.min(Math.max(start, first), last) : first;
   const to = isOnAll ? Math.min(Math.max(end, first), last) : last;
-  return { start: moved(from, edits), end: moved(to, edits) };
+  return { start: move(from), end: move(to) };
 }
 
 function edited(text: string, edits: readonly Edit[]): string {
@@ -532,31 +626,24 @@ function edited(text: string, edits: readonly Edit[]): string {
   return result + text.slice(position);
 }
 
-/** Where a position of the text is after the edits. */
-function moved(position: number, edits: readonly Edit[]): number {
+/** Tells where a position of the text is after the edits, without going through all of them for each. */
+function moverAfter(edits: readonly Edit[]): Move {
+  const starts = edits.map(({ start }) => start);
   let shift = 0;
-  for (const { start, end, text, isBehind } of edits) {
-    if (position < start || (position === start && isBehind === true)) {
-      break;
-    }
-    if (position < end) {
-      return start + shift + (isBehind === true ? 0 : text.length);
-    }
+  const shifts = edits.map(({ start, end, text }) => {
+    const before = shift;
     shift += text.length - (end - start);
-  }
-  return position + shift;
-}
-
-function touches(block: Range, lines: Range): boolean {
-  return block.start <= lines.end && lines.start <= block.end;
-}
-
-function lineBreakOf(text: string): string {
-  return text.includes('\r\n') ? '\r\n' : '\n';
-}
-
-/** The end of a line without the `\r` of a Windows line break. */
-function endOfWords(text: string, position: number): number {
-  const end = endOfLine(text, position);
-  return text[end - 1] === '\r' ? end - 1 : end;
+    return { before, after: shift };
+  });
+  return (position) => {
+    let index = firstFrom(starts, position + 1) - 1;
+    while (edits[index]?.start === position && edits[index]?.isBehind === true) {
+      index -= 1;
+    }
+    const edit = edits[index];
+    const { before, after } = shifts[index] ?? { before: 0, after: 0 };
+    return edit !== undefined && position < edit.end
+      ? edit.start + before + (edit.isBehind === true ? 0 : edit.text.length)
+      : position + after;
+  };
 }

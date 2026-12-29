@@ -24585,6 +24585,106 @@
     }
   },
   {
+    "name": "codeBlock leaves the blank quoted lines below a list out",
+    "button": "codeBlock",
+    "text": "> - a\n> - b\n>\n> Zed",
+    "start": 2,
+    "end": 11,
+    "expected": {
+      "text": "> ```\n> - a\n> - b\n> ```\n>\n> Zed",
+      "start": 8,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock leaves the blank quoted lines below a list out, pressed twice",
+    "button": "codeBlock",
+    "text": "> - a\n> - b\n>\n> Zed",
+    "start": 2,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n> - b\n>\n> Zed",
+      "start": 2,
+      "end": 11
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around indented code that the list above would take in",
+    "button": "codeBlock",
+    "text": "- a\n\n```\n    npm\n```\n\nZed",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- a\n\n```\n    npm\n```\n\nZed",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around indented code that the list above would take in, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n\n```\n    npm\n```\n\nZed",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n```\n    npm\n```\n\nZed",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock keeps words out of the paragraph of a list item above",
+    "button": "codeBlock",
+    "text": "- a\n```\nnpm\n```",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "- a\n\nnpm",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock keeps words out of the paragraph of a list item above, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n```\nnpm\n```",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n```\nnpm\n```",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around the address of a link elsewhere",
+    "button": "codeBlock",
+    "text": "See [Zed][g].\n\n```\n[g]: a.md\n```",
+    "start": 25,
+    "end": 25,
+    "expected": {
+      "text": "See [Zed][g].\n\n```\n[g]: a.md\n```",
+      "start": 25,
+      "end": 25
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around the address of a link elsewhere, pressed twice",
+    "button": "codeBlock",
+    "text": "See [Zed][g].\n\n```\n[g]: a.md\n```",
+    "start": 25,
+    "end": 25,
+    "presses": 2,
+    "expected": {
+      "text": "See [Zed][g].\n\n```\n[g]: a.md\n```",
+      "start": 25,
+      "end": 25
+    }
+  },
+  {
     "name": "codeBlock in an empty list item",
     "button": "codeBlock",
     "text": "- ",

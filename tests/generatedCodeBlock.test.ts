@@ -91,3 +91,83 @@ describe('a code block on generated texts', () => {
     expect(wrong).toEqual([]);
   });
 });
+
+const aboveCode = [
+  '',
+  'Zed',
+  '- a',
+  '- a\n  - b',
+  '1. a',
+  '> a',
+  '> - a',
+  '    x',
+  'See [Zed][g].',
+];
+const codes = [
+  'npm',
+  '  npm',
+  '    npm',
+  '     npm',
+  'npm\n\n    ci',
+  '\n  npm',
+  '[g]: a.md',
+  '---',
+  '===',
+];
+const belowCode = ['', 'Zed', '===', '  more', '    x', '- a', '> a', 'See [Zed][g].'];
+
+const fencedTexts = aboveCode.flatMap((above) =>
+  codes.flatMap((code) =>
+    belowCode.flatMap((below) =>
+      ['\n', '\n\n'].map((apart) => {
+        const start = `${above}${apart}\`\`\`\n`.length;
+        const text = `${above}${apart}\`\`\`\n${code}\n\`\`\`${apart}${below}`;
+        return { text, start, end: start + code.length };
+      }),
+    ),
+  ),
+);
+
+const unfenced = fencedTexts
+  .map((before) => ({ before, after: press('codeBlock', before) }))
+  .filter(({ before, after }) => after.text !== before.text);
+
+/** The names of the quotes and list items around the first block of code with fences. */
+function holdersOfCode(text: string): readonly string[] | null {
+  let holders: string[] = [];
+  let found: readonly string[] | null = null;
+  contentTree(text).tree.iterate({
+    enter: ({ name }) => {
+      if (name === 'FencedCode') {
+        found ??= [...holders];
+      }
+      holders.push(name);
+    },
+    leave: () => {
+      holders = holders.slice(0, -1);
+    },
+  });
+  return found;
+}
+
+describe('code that loses its fences between other blocks', () => {
+  it('goes back in the same place on the second press', () => {
+    const wrong = unfenced.filter(
+      ({ before, after }) =>
+        JSON.stringify(holdersOfCode(press('codeBlock', after).text)) !==
+        JSON.stringify(holdersOfCode(before.text)),
+    );
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('never becomes the address of a link', () => {
+    const wrong = unfenced.filter(({ after }) => contentTree(after.text).addresses.length > 0);
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('loses them in hundreds of texts', () => {
+    expect(unfenced.length).toBeGreaterThan(700);
+  });
+});
