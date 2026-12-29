@@ -23683,5 +23683,305 @@
       "start": 0,
       "end": 0
     }
+  },
+  {
+    "name": "task list leaves a blank line in a quote alone",
+    "button": "taskList",
+    "text": "> a\n>\n> b",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "> - [ ] a\n>\n> - [ ] b",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "task list leaves a blank line in a quote alone, pressed twice",
+    "button": "taskList",
+    "text": "> a\n>\n> b",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n>\n> b",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "task list goes away from the tasks of a quote with a blank line",
+    "button": "taskList",
+    "text": "> - [x] a\n>\n> - [ ] b",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "> a\n>\n> b",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "task list goes away from the tasks of a quote with a blank line, pressed twice",
+    "button": "taskList",
+    "text": "> - [x] a\n>\n> - [ ] b",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "> - [ ] a\n>\n> - [ ] b",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "bulletedList leaves a blank line in a quote beside the words of a task alone",
+    "button": "bulletedList",
+    "text": "> - [ ] a\n>\n> b",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "> - a\n>\n> - b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "bulletedList leaves a blank line in a quote beside the words of a task alone, pressed twice",
+    "button": "bulletedList",
+    "text": "> - [ ] a\n>\n> b",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n>\n> b",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "numberedList leaves a blank line in a quote beside the words of a task alone",
+    "button": "numberedList",
+    "text": "> - [ ] a\n>\n> b",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "> 1. a\n>\n> 2. b",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "numberedList leaves a blank line in a quote beside the words of a task alone, pressed twice",
+    "button": "numberedList",
+    "text": "> - [ ] a\n>\n> b",
+    "start": 0,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n>\n> b",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "task list takes many spaces behind a box away with it",
+    "button": "taskList",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list takes many spaces behind a box away with it, pressed twice",
+    "button": "taskList",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] a",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "bulletedList takes many spaces behind the box of a task away with it",
+    "button": "bulletedList",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- a",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bulletedList takes many spaces behind the box of a task away with it, pressed twice",
+    "button": "bulletedList",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "numberedList takes many spaces behind the box of a task away with it",
+    "button": "numberedList",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "1. a",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "numberedList takes many spaces behind the box of a task away with it, pressed twice",
+    "button": "numberedList",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "heading takes many spaces behind the box of a task away with it",
+    "button": "heading",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "## a",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "heading takes many spaces behind the box of a task away with it, pressed twice",
+    "button": "heading",
+    "text": "- [ ]     a",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind two bullets with two spaces between them",
+    "button": "taskList",
+    "text": "-  - [x] a\n\n     more",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "- [x] a\n\n  more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list keeps a done task done behind two bullets with two spaces between them, pressed twice",
+    "button": "taskList",
+    "text": "-  - [x] a\n\n     more",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n  more",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list takes the place of two bullets with two spaces between them",
+    "button": "taskList",
+    "text": "-  - a\n\n     more",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- [ ] a\n\n  more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list takes the place of two bullets with two spaces between them, pressed twice",
+    "button": "taskList",
+    "text": "-  - a\n\n     more",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n  more",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list takes the place of a number and a bullet with two spaces between them",
+    "button": "taskList",
+    "text": "1.  - a\n\n      more",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- [ ] a\n\n  more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list takes the place of a number and a bullet with two spaces between them, pressed twice",
+    "button": "taskList",
+    "text": "1.  - a\n\n      more",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n  more",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list takes the place of a bullet and a heading marker with two spaces between them",
+    "button": "taskList",
+    "text": "-  # a",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- [ ] a",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list takes the place of a bullet and a heading marker with two spaces between them, pressed twice",
+    "button": "taskList",
+    "text": "-  # a",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "a",
+      "start": 0,
+      "end": 0
+    }
   }
 ]

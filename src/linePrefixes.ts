@@ -38,7 +38,7 @@ export function prefixLines(selection: TextSelection, prefix: Prefix): TextSelec
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
     .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
-    .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '')
+    .filter((line) => isOneLine || line.markers + line.words.trim() !== '')
     .filter((line) => !isUnderline(text, line))
     .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine))
     .map((line) => (isTaskList && markerKind(line.markers) !== kind ? withAllMarkers(line) : line))

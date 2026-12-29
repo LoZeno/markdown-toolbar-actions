@@ -8,13 +8,16 @@ const markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?
 
 const endsInListMarker = /[-*+.)] $/;
 
-/** The box of a task, which counts as a part of the list marker before it. */
-const boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]|(?=\r?$))/;
+/**
+ * The box of a task, which counts as a part of the list marker before it. So do all the spaces behind it: without the box
+ * they could make code of the words.
+ */
+const boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]+|(?=\r?$))/;
 
 /** A list marker with the box of a task after it. */
-const taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]|$)/;
+const taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]+|$)/;
 
-const markersAfterMarker = /^(?:(?:[-*+]|\d{1,9}[.)]) )*(?:#{1,6} )?/;
+const markersAfterMarker = /^(?: {0,3}(?:[-*+]|\d{1,9}[.)]) )*(?: {0,3}#{1,6} )?/;
 
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
