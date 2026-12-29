@@ -23983,5 +23983,30 @@
       "start": 0,
       "end": 0
     }
+  },
+  {
+    "name": "heading takes the place of the marker and the box of a done task",
+    "button": "heading",
+    "text": "- [x] Ask Zed",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "## Ask Zed",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "heading takes the place of the marker and the box of a done task, pressed twice",
+    "button": "heading",
+    "text": "- [x] Ask Zed",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Ask Zed",
+      "start": 4,
+      "end": 4
+    }
   }
 ]

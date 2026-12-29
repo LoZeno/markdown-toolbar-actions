@@ -150,6 +150,9 @@ wiring.
   - a list line can come back with fewer spaces before it;
   - Task list twice on tasks brings every box back empty, so it no longer tells which ones were done, and twice on words
     that start with a box, as in `[x] Zed`, takes that box away;
+  - Bulleted list, Numbered list and Heading twice on a task leave only its words, as they take the place of its marker
+    and its box: Numbered list twice on `- [x] Zed` gives `Zed`. The same goes for a
+    list button or Heading that takes the place of any other marker, as in `- Zed` or `# Zed`;
   - marks around a box right after a list marker come back behind the box: Bold twice on `- **[ ] Zed**` gives
     `- [ ] **Zed**`, and the same goes for Italic, Strikethrough, Inline code, Link and Image. Around a box without words,
     as in `- **[ ]**`, they do not come back;
