@@ -13,7 +13,7 @@ function repeatableNumbers(seed: number): () => number {
 
 const next = repeatableNumbers(9);
 const oneOf = (choices: readonly string[]) => choices[Math.floor(next() * choices.length)] ?? '';
-const prefixes = ['', '', '', '- ', '2. ', '> ', '> - ', '  ', '    ', '- > '];
+const prefixes = ['', '', '', '- ', '2. ', '> ', '> - ', '  ', '    ', '- > ', '>\t', '>\t- '];
 const lineWords = [
   'Zed ',
   'pays  ',
@@ -121,6 +121,9 @@ const codes = [
   '  npm\n\nci',
   '\n\nnpm',
   'npm\n',
+  '',
+  '\n',
+  '~~~js\nnpm',
 ];
 const belowCode = [
   '',
@@ -159,6 +162,8 @@ const heldTexts = [
   '1. a\n\n    ',
   '  ',
   '- >   ',
+  '> - a\n>\n>\t',
+  '>\t- a\n>\n>\t  ',
 ].flatMap((marker) =>
   codes.flatMap((code) =>
     ['', '\nZed', '\n\nZed'].map((below) => {

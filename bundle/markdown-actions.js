@@ -4222,6 +4222,7 @@ var MarkdownActions = (() => {
   var backtick = "`".charCodeAt(0);
   var backslash = "\\".charCodeAt(0);
   var tilde = "~".charCodeAt(0);
+  var greaterThan = ">".charCodeAt(0);
   var strikethrough = { resolve: "Strikethrough", mark: "StrikethroughMark" };
   var noLists = { stack: [] };
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
@@ -4242,12 +4243,24 @@ var MarkdownActions = (() => {
       endLeafBlock: endLeafBlock.filter((rule) => !endsAt("<div>", rule)).map((rule) => isForLists(rule) ? (_, line) => rule(noLists, line) : rule)
     });
   }
+  function moveIntoQuote(line, marker, column) {
+    const hasSpace = " 	".includes(line.text.charAt(marker + 1)) && marker + 1 < line.text.length;
+    line.moveBase(marker + (hasSpace ? 2 : 1));
+    line.baseIndent = column + (hasSpace ? 2 : 1);
+  }
   function withBlockContinuations(parser2) {
     const { skipContextMarkup } = parser2;
     const typeOf = (block) => parser2.nodeSet.types.find(({ name: name2 }) => name2 === block)?.id ?? -1;
     const quote = typeOf("Blockquote");
     const item = typeOf("ListItem");
-    const continuesQuote = (block, context, line) => line.indent <= line.baseIndent + widestIndent && skipContextMarkup[quote]?.(block, context, line) === true;
+    const continuesQuote = (block, context, line) => {
+      const { pos, indent } = line;
+      const goesOn = indent <= line.baseIndent + widestIndent && skipContextMarkup[quote]?.(block, context, line) === true;
+      if (goesOn) {
+        moveIntoQuote(line, pos, indent);
+      }
+      return goesOn;
+    };
     const continuesItem = (block, context, line) => {
       if (block.isContinued !== true) {
         block.isContinued = true;
@@ -4348,6 +4361,21 @@ var MarkdownActions = (() => {
         remove: ["HTMLBlock"],
         defineNodes: ["Strikethrough", "StrikethroughMark", "TaskMarker"],
         parseBlock: [
+          {
+            // The parser's own rule leaves a tab right after the marker to the words, with the wrong indent.
+            name: "Blockquote",
+            parse(context, line) {
+              if (line.next !== greaterThan) {
+                return false;
+              }
+              const { pos, indent } = line;
+              const start = context.lineStart + pos;
+              context.startComposite("Blockquote", pos);
+              context.addElement(context.elt("QuoteMark", start, start + 1));
+              moveIntoQuote(line, pos, indent);
+              return null;
+            }
+          },
           {
             // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
             // the paragraph of a quote or of a list item that the line is not in, which the parser misses.
@@ -5317,7 +5345,7 @@ var MarkdownActions = (() => {
       const misplaced = misplacedIn(text, unfenced, after, move);
       if (changed2.length === 0 && misplaced.length === 0) {
         const lines = codes.map((code) => movedLines(text, code, move));
-        return givesAddress(result, lines) || startsLongerCode(result, lines) ? null : { text: result, ...selectionOfCode(selection, codes, result, move) };
+        return givesAddress(result, lines) || startsLongerCode(result, lines) || isOnlyOpenCode(after, lines) ? null : { text: result, ...selectionOfCode(selection, codes, result, move) };
       }
       if (!keepApart(text, unfenced, changed2, misplaced)) {
         return null;
@@ -5369,6 +5397,11 @@ var MarkdownActions = (() => {
     });
     return isLonger;
   }
+  function isOnlyOpenCode({ leaves }, codes) {
+    const all = { start: codes[0]?.start ?? 0, end: codes.at(-1)?.end ?? 0 };
+    const inside = leaves.filter((leaf) => touches(leaf, all));
+    return inside.every(({ name: name2 }) => name2 === "FencedCode") && inside.some((leaf) => !hasClosingFence(leaf));
+  }
   function keepApart(text, unfenced, changed2, misplaced) {
     const starts = new Set(changed2.map(({ start }) => startOfLine(text, start)));
     const ends = new Set(changed2.map(({ end }) => endOfLine(text, end)));
@@ -5389,6 +5422,21 @@ var MarkdownActions = (() => {
   }
   function isNextLine(text, end, start) {
     return endOfLine(text, end) + 1 === startOfLine(text, start);
+  }
+  function hasClosingFence({ node }) {
+    return node.getChildren("CodeMark").length > 1;
+  }
+  function isEmptyInItem(text, { holders }, lines) {
+    if (holders.every(({ item }) => item === null)) {
+      return false;
+    }
+    for (let line = lines.start; line <= lines.end; line = endOfLine(text, line) + 1) {
+      const { position } = lineStartIn(text, line, holders);
+      if (!blank.test(text.slice(position, endOfLine(text, line)))) {
+        return false;
+      }
+    }
+    return true;
   }
   function codeLines(text, { node, start, end }) {
     const [, close] = node.getChildren("CodeMark");
@@ -5427,6 +5475,12 @@ var MarkdownActions = (() => {
       }
     }
     const closing = { start: lines.end, end: codeEnd, text: below, isBehind: true };
+    if (isEmptyInItem(text, code, lines)) {
+      const line = isOnItemLine ? "" : prefixOf(holders);
+      const above = isApartAbove && !isOnItemLine ? separator + lineBreak : "";
+      const from = isOnItemLine ? outer.position : openLine;
+      return [{ start: from, end: lines.end, text: above + line }, closing];
+    }
     return [opening, ...outdented, closing];
   }
   function editsWithoutIndent(text, lineStart, holders, indent) {

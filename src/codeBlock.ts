@@ -579,7 +579,9 @@ function withoutFences(
     const misplaced = misplacedIn(text, unfenced, after, move);
     if (changed.length === 0 && misplaced.length === 0) {
       const lines = codes.map((code) => movedLines(text, code, move));
-      return givesAddress(result, lines) || startsLongerCode(result, lines)
+      return givesAddress(result, lines) ||
+        startsLongerCode(result, lines) ||
+        isOnlyOpenCode(after, lines)
         ? null
         : { text: result, ...selectionOfCode(selection, codes, result, move) };
     }
@@ -655,6 +657,19 @@ function startsLongerCode(text: string, codes: readonly Range[]): boolean {
   return isLonger;
 }
 
+/**
+ * Whether lines that were code are now only blocks of code, one of them without a closing fence. A second press would
+ * take away the line that starts it instead of bringing the fences back.
+ */
+function isOnlyOpenCode({ leaves }: Blocks, codes: readonly Range[]): boolean {
+  const all = { start: codes[0]?.start ?? 0, end: codes.at(-1)?.end ?? 0 };
+  const inside = leaves.filter((leaf) => touches(leaf, all));
+  return (
+    inside.every(({ name }) => name === 'FencedCode') &&
+    inside.some((leaf) => !hasClosingFence(leaf))
+  );
+}
+
 /** Asks for a blank line between the code and each changed block right beside it, and tells whether that is new. */
 function keepApart(
   text: string,
@@ -682,6 +697,24 @@ function keepApart(
 
 function isNextLine(text: string, end: number, start: number): boolean {
   return endOfLine(text, end) + 1 === startOfLine(text, start);
+}
+
+function hasClosingFence({ node }: Leaf): boolean {
+  return node.getChildren('CodeMark').length > 1;
+}
+
+/** Whether a list item holds a block whose lines have no words, so that only their indent keeps them in the item. */
+function isEmptyInItem(text: string, { holders }: Leaf, lines: Range): boolean {
+  if (holders.every(({ item }) => item === null)) {
+    return false;
+  }
+  for (let line = lines.start; line <= lines.end; line = endOfLine(text, line) + 1) {
+    const { position } = lineStartIn(text, line, holders);
+    if (!blank.test(text.slice(position, endOfLine(text, line)))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** The lines of a block between its fences, or nothing when there are none. */
@@ -728,6 +761,12 @@ function editsWithoutFences(
     }
   }
   const closing = { start: lines.end, end: codeEnd, text: below, isBehind: true };
+  if (isEmptyInItem(text, code, lines)) {
+    const line = isOnItemLine ? '' : prefixOf(holders);
+    const above = isApartAbove && !isOnItemLine ? separator + lineBreak : '';
+    const from = isOnItemLine ? outer.position : openLine;
+    return [{ start: from, end: lines.end, text: above + line }, closing];
+  }
   return [opening, ...outdented, closing];
 }
 

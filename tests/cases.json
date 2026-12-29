@@ -26208,5 +26208,205 @@
       "start": 4,
       "end": 19
     }
+  },
+  {
+    "name": "codeBlock leaves blank lines at the start of code out on the second press",
+    "button": "codeBlock",
+    "text": "```\n\nnpm\n```",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "\nnpm",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock leaves blank lines at the start of code out on the second press, pressed twice",
+    "button": "codeBlock",
+    "text": "```\n\nnpm\n```",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "\n```\nnpm\n```",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock leaves blank lines at the end of code out on the second press",
+    "button": "codeBlock",
+    "text": "```\nnpm\n\n```\n\nZed",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "npm\n\n\nZed",
+      "start": 0,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock leaves blank lines at the end of code out on the second press, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nnpm\n\n```\n\nZed",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm\n```\n\n\nZed",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "codeBlock takes fences away in a quoted item with a tab after the quote marker",
+    "button": "codeBlock",
+    "text": "> - ```\n>\tnpm\n>\t```",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "> - npm",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "codeBlock takes fences away in a quoted item with a tab after the quote marker, pressed twice",
+    "button": "codeBlock",
+    "text": "> - ```\n>\tnpm\n>\t```",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> - ```\n>   npm\n>   ```",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock takes fences away in a later paragraph of a quoted item with tabs",
+    "button": "codeBlock",
+    "text": "> - a\n>\n>\t```\n>\tnpm\n>\t```",
+    "start": 19,
+    "end": 19,
+    "expected": {
+      "text": "> - a\n>\n>\tnpm",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock takes fences away in a later paragraph of a quoted item with tabs, pressed twice",
+    "button": "codeBlock",
+    "text": "> - a\n>\n>\t```\n>\tnpm\n>\t```",
+    "start": 19,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>\n>   ```\n>\tnpm\n>   ```",
+      "start": 21,
+      "end": 21
+    }
+  },
+  {
+    "name": "codeBlock with a tab after a quote marker goes in the quoted item",
+    "button": "codeBlock",
+    "text": "> - a\n>\tz",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "> - a\n>   ```\n>\tz\n>   ```",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock with a tab after a quote marker goes in the quoted item, pressed twice",
+    "button": "codeBlock",
+    "text": "> - a\n>\tz",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>\tz",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock takes an empty block without an indent in an item away",
+    "button": "codeBlock",
+    "text": "- a\n\n  ```\n\n  ```\n",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "- a\n\n  \n",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "codeBlock takes an empty block without an indent in an item away, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n\n  ```\n\n  ```\n",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n  ```\n  \n  ```\n",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around only an open code block",
+    "button": "codeBlock",
+    "text": "Use:\n\n```\n~~~js\nfoo()\n```",
+    "start": 21,
+    "end": 21,
+    "expected": {
+      "text": "Use:\n\n```\n~~~js\nfoo()\n```",
+      "start": 21,
+      "end": 21
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around only an open code block, pressed twice",
+    "button": "codeBlock",
+    "text": "Use:\n\n```\n~~~js\nfoo()\n```",
+    "start": 21,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "Use:\n\n```\n~~~js\nfoo()\n```",
+      "start": 21,
+      "end": 21
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around only an open code block in an item",
+    "button": "codeBlock",
+    "text": "- a\n\n  ```\n  ~~~\n  foo\n  ```\n\nZed",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "- a\n\n  ```\n  ~~~\n  foo\n  ```\n\nZed",
+      "start": 22,
+      "end": 22
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around only an open code block in an item, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n\n  ```\n  ~~~\n  foo\n  ```\n\nZed",
+    "start": 22,
+    "end": 22,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n  ```\n  ~~~\n  foo\n  ```\n\nZed",
+      "start": 22,
+      "end": 22
+    }
   }
 ]

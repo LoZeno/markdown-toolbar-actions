@@ -136,9 +136,9 @@ wiring.
 - When all the selected lines are in blocks with fences, of backticks or tildes, Code block takes those fences away. At
   a caret, or with only some of the lines selected, it selects all lines of the code. The words are then read as
   Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them. The
-  fences stay where that is not enough, as around a line that starts another code block, around indented lines that the
-  list above would take in or that would leave their own list item, and around the address of a link
-  elsewhere, which a reader would no longer see.
+  fences stay where that is not enough, as around a line that starts another code block when the text below would go in
+  it or the code holds nothing else, around indented lines that the list above would take in or that would leave their
+  own list item, and around the address of a link elsewhere, which a reader would no longer see.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the
@@ -188,12 +188,13 @@ wiring.
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
   - Code block twice on code that had fences before writes fences of backticks without a language or an indent of their
-    own, and one block instead of several. Code that is one list item or quote comes back inside that item or quote,
-    without its marker in the code. When the first line of code right after a list marker starts with spaces, those
-    count for the marker once the fences are gone, so the indent of the lines can come back different. On other words it
-    can select more lines than before, writes a tab that stands before words as spaces, gives unindented lines inside a
-    list item or a quote the indent or the marker of the others, and leaves a blank line it put in. Where the lines hold
-    fences themselves, the second press can take those away too;
+    own, and one block instead of several. Blank lines at the start or the end of the code come back outside the fences,
+    and code of only blank lines can come back with one of them. Code that is one list item or quote comes back inside
+    that item or quote, without its marker in the code. When the first line of code right after a list marker starts
+    with spaces, those count for the marker once the fences are gone, so the indent of the lines can come back
+    different. On other words it can select more lines than before, writes a tab that stands before words as spaces,
+    gives unindented lines inside a list item or a quote the indent or the marker of the others, and leaves a blank line
+    it put in. Where the lines hold fences themselves, the second press can take those away too;
   - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings
     tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines inside a
     list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no spaces
