@@ -197,8 +197,9 @@ wiring.
     different. On other words it can select more lines than before, writes a tab that stands before words as spaces,
     gives lines inside a list item or a quote that lack its indent or its marker the whole of it, before any spaces they
     have, and leaves a blank line it put in. A line of `=` that gains it, as in `> a` with `===` right below, then makes
-    a heading of the words above it, and rows such as `| a |` above `| - |` make a table. Where the lines hold fences
-    themselves, the second press can take those away too;
+    a heading of the words above it, and rows such as `| a |` above `| - |` make a table. So can an indented line below
+    a list item in a quote become a block of its own when more than that item is selected, as in `> Zed`, `> - a` and
+    `    - b`. Where the lines hold fences themselves, the second press can take those away too;
   - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings
     tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines inside a
     list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no spaces

@@ -27408,5 +27408,205 @@
       "start": 3,
       "end": 3
     }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text behind a tab in an item in a quote",
+    "button": "codeBlock",
+    "text": "> - a\n\t> y",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> - a\n>   ```\n>       > y\n>   ```",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text behind a tab in an item in a quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> - a\n\t> y",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>       > y",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text behind a tab in a quote",
+    "button": "codeBlock",
+    "text": "> Zed\n\t> y",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> ```\n> Zed\n>     > y\n> ```",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text behind a tab in a quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n\t> y",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>     > y",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock keeps words behind a tab in a quote",
+    "button": "codeBlock",
+    "text": "> a\n\t- x",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "> ```\n> a\n>     - x\n> ```",
+      "start": 6,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock keeps words behind a tab in a quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> a\n\t- x",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n>     - x",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock keeps words like a heading behind a tab in a quote",
+    "button": "codeBlock",
+    "text": "> a\n\t# h",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "> a\n> ```\n>     # h\n> ```",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "codeBlock keeps words like a heading behind a tab in a quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> a\n\t# h",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n>     # h",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote above apart from an empty quoted line at the start of the code",
+    "button": "codeBlock",
+    "text": "> Zed\n```\n>\npays\n```",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "> Zed\n\n>\npays",
+      "start": 7,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote above apart from an empty quoted line at the start of the code, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n```\n>\npays\n```",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n\n```\n>\npays\n```",
+      "start": 11,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock keeps a line with only a quote marker that is text",
+    "button": "codeBlock",
+    "text": "> Zed\n    >",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "> Zed\n> ```\n>     >\n> ```",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock keeps a line with only a quote marker that is text, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n    >",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>     >",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote in a quote above apart from an empty quoted line at the start of the code",
+    "button": "codeBlock",
+    "text": "> > Zed\n```\n>\npays\n```",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "> > Zed\n\n>\npays",
+      "start": 9,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote in a quote above apart from an empty quoted line at the start of the code, pressed twice",
+    "button": "codeBlock",
+    "text": "> > Zed\n```\n>\npays\n```",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "> > Zed\n\n```\n>\npays\n```",
+      "start": 13,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around a marker that would take in words below its item",
+    "button": "codeBlock",
+    "text": "- ```\n  \tnpm\n  -\n  ```\n\tZed",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "- ```\n  \tnpm\n  -\n  ```\n\tZed",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around a marker that would take in words below its item, pressed twice",
+    "button": "codeBlock",
+    "text": "- ```\n  \tnpm\n  -\n  ```\n\tZed",
+    "start": 12,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n  \tnpm\n  -\n  ```\n\tZed",
+      "start": 12,
+      "end": 12
+    }
   }
 ]

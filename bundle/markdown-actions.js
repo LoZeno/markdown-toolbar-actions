@@ -5319,7 +5319,7 @@ var MarkdownActions = (() => {
         }
       } else {
         for (let count = 0; count < widestIndent2 && step(); count += 1) ;
-        if (text[position] !== ">") {
+        if (spare > 0 || text[position] !== ">") {
           return before;
         }
         position += 1;
@@ -5405,7 +5405,7 @@ var MarkdownActions = (() => {
     if (hidesUsedAddress(text, lines)) {
       return null;
     }
-    const isEmpty = blankOrQuoted.test(text.slice(lines.start, lines.end));
+    const isEmpty = blankOrQuoted.test(text.slice(lines.start, lines.end)) && !blocks.leaves.some((leaf) => leaf.name !== emptyContainer && touches(leaf, lines));
     const held = { start: lines.start, end: endOfHeldLines(text, blocks.containers, lines) };
     const holders = isEmpty ? holdersOfEmptyLine(text, lines) : blocks.containers.filter((one) => holdsLines(text, one, held));
     const prefix = prefixOf(holders);
@@ -5414,7 +5414,8 @@ var MarkdownActions = (() => {
     const edits = [];
     let codeStart = lines.start;
     for (let start = lines.start; start <= lines.end; start = endOfLine(text, start) + 1) {
-      const { position, spare, depth } = lineStartIn(text, start, holders);
+      const lineStart = lineStartIn(text, start, holders);
+      const { position, spare, depth } = lineStart;
       const isFirst = start === lines.start;
       if (isFirst && holders.some(({ item }) => item?.lineStart === start)) {
         const from = spare > 0 ? position - 1 : position;
@@ -5429,7 +5430,8 @@ var MarkdownActions = (() => {
       }
       const isBlank = blank.test(text.slice(position, endOfLine(text, position)));
       if (depth < holders.length && (isEmpty || !isBlank)) {
-        edits.push({ start, end: position, text: prefix + " ".repeat(spare) });
+        const words = wordsAfterIndent(text, lineStart);
+        edits.push({ start, end: words.start, text: prefix + words.spaces });
       }
     }
     const closing = `${lineBreak}${prefix}${fence}`;
@@ -5447,6 +5449,14 @@ var MarkdownActions = (() => {
     }
     const inLines = (position) => move(Math.min(Math.max(position, codeStart), lines.end));
     return { text: result, start: inLines(selection.start), end: inLines(selection.end) };
+  }
+  function wordsAfterIndent(text, { position, column, spare }) {
+    let start = position;
+    while (start < text.length && " 	".includes(text.charAt(start))) {
+      start += 1;
+    }
+    const width = columnAt(text, start, { position, column }) - column + spare;
+    return { start, spaces: " ".repeat(width) };
   }
   function hidesUsedAddress(text, lines) {
     return contentTree(text).addresses.some(
@@ -5496,7 +5506,7 @@ var MarkdownActions = (() => {
       }
       const found = after.leaves[next];
       const isInPlace = found !== void 0 && (mayGrow && leaf.name === "Paragraph" ? contains(found, { start, end }) && hasSameTable(before.text, leaf, after.text, found, move) && (found.start === start || canStartParagraph(after.text, start, found.holders)) : found.start === start && found.end === end);
-      return !isInPlace || found.name !== leaf.name || !hasSameHolders(found.holders, leaf.holders);
+      return !isInPlace || found.name !== leaf.name || !hasSameHolders(found.holders, leaf.holders) || mayGrow && !hasSameItems(found.holders, leaf.holders, move);
     });
   }
   function canStartParagraph(text, start, holders) {
@@ -5516,6 +5526,12 @@ var MarkdownActions = (() => {
     }
     return table.start === startOfLine(textAfter, move(own.start)) && table.end === move(own.end);
   }
+  function hasSameItems(after, before, move) {
+    return after.every(({ item, start }, index) => {
+      const own = before[index];
+      return item === null || own !== void 0 && start === move(own.start);
+    });
+  }
   function hasSameHolders(some, others) {
     return some.length === others.length && some.every(({ name: name2 }, index) => name2 === others[index]?.name);
   }
@@ -5531,6 +5547,9 @@ var MarkdownActions = (() => {
     const quoteStarts = new Map(
       quotesOf(blocks).map(({ start }) => [startOfLine(text, start), start]).reverse()
     );
+    const quotesAbove = new Map(
+      quotesOf(blocks).map(({ start, end }) => [endOfLine(text, end), start]).reverse()
+    );
     for (; ; ) {
       const edits = unfenced.flatMap((one) => [
         ...blankLineAboveItem(text, one),
@@ -5540,8 +5559,18 @@ var MarkdownActions = (() => {
       const move = moverAfter(edits);
       const after = blocksOf(result);
       const changed2 = changedLeaves(others, blocks, after, move, true);
-      const misplaced = misplacedIn(text, unfenced, after, move);
-      const quotesAfter = new Set(quotesOf(after).map(({ start }) => start));
+      const quotesAfter = new Map(
+        quotesOf(after).map(({ start, end }) => [start, end])
+      );
+      const misplaced = [
+        ...misplacedIn(text, unfenced, after, move),
+        // An empty quoted line of the code can go in the quote above, and is no block of its own there.
+        ...unfenced.filter(({ code }) => {
+          const above = quotesAbove.get(startOfLine(text, code.start) - 1);
+          const end = above === void 0 ? void 0 : quotesAfter.get(move(above));
+          return end !== void 0 && end >= movedLines(text, code, move).start;
+        })
+      ];
       const joined2 = unfenced.filter(({ code }) => {
         const below = quoteStarts.get(endOfLine(text, code.end) + 1);
         return below !== void 0 && !quotesAfter.has(move(below));

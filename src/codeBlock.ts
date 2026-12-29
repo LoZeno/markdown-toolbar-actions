@@ -286,7 +286,7 @@ function lineStartIn(text: string, lineStart: number, holders: readonly Containe
     } else {
       // Behind more spaces, Markdown reads a `>` as words of the paragraph above.
       for (let count = 0; count < widestIndent && step(); count += 1);
-      if (text[position] !== '>') {
+      if (spare > 0 || text[position] !== '>') {
         return before;
       }
       position += 1;
@@ -402,7 +402,10 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
   if (hidesUsedAddress(text, lines)) {
     return null;
   }
-  const isEmpty = blankOrQuoted.test(text.slice(lines.start, lines.end));
+  // A `>` far enough in is text of the paragraph above, though the line looks like an empty quoted one.
+  const isEmpty =
+    blankOrQuoted.test(text.slice(lines.start, lines.end)) &&
+    !blocks.leaves.some((leaf) => leaf.name !== emptyContainer && touches(leaf, lines));
   const held = { start: lines.start, end: endOfHeldLines(text, blocks.containers, lines) };
   const holders = isEmpty
     ? holdersOfEmptyLine(text, lines)
@@ -413,7 +416,8 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
   const edits: Edit[] = [];
   let codeStart = lines.start;
   for (let start = lines.start; start <= lines.end; start = endOfLine(text, start) + 1) {
-    const { position, spare, depth } = lineStartIn(text, start, holders);
+    const lineStart = lineStartIn(text, start, holders);
+    const { position, spare, depth } = lineStart;
     const isFirst = start === lines.start;
     if (isFirst && holders.some(({ item }) => item?.lineStart === start)) {
       // A tab after the marker would put the fence further in than the lines below it.
@@ -429,7 +433,8 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
     }
     const isBlank = blank.test(text.slice(position, endOfLine(text, position)));
     if (depth < holders.length && (isEmpty || !isBlank)) {
-      edits.push({ start, end: position, text: prefix + ' '.repeat(spare) });
+      const words = wordsAfterIndent(text, lineStart);
+      edits.push({ start, end: words.start, text: prefix + words.spaces });
     }
   }
   const closing = `${lineBreak}${prefix}${fence}`;
@@ -455,6 +460,19 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
   }
   const inLines = (position: number) => move(Math.min(Math.max(position, codeStart), lines.end));
   return { text: result, start: inLines(selection.start), end: inLines(selection.end) };
+}
+
+/** Where the words of a line start, with its indent as spaces: a tab would get another width behind a new marker. */
+function wordsAfterIndent(
+  text: string,
+  { position, column, spare }: LineStart,
+): { readonly start: number; readonly spaces: string } {
+  let start = position;
+  while (start < text.length && ' \t'.includes(text.charAt(start))) {
+    start += 1;
+  }
+  const width = columnAt(text, start, { position, column }) - column + spare;
+  return { start, spaces: ' '.repeat(width) };
 }
 
 /** Whether the lines hold the address of a link or picture outside them, which would lose it. */
@@ -534,7 +552,12 @@ function changedLeaves(
           hasSameTable(before.text, leaf, after.text, found, move) &&
           (found.start === start || canStartParagraph(after.text, start, found.holders))
         : found.start === start && found.end === end);
-    return !isInPlace || found.name !== leaf.name || !hasSameHolders(found.holders, leaf.holders);
+    return (
+      !isInPlace ||
+      found.name !== leaf.name ||
+      !hasSameHolders(found.holders, leaf.holders) ||
+      (mayGrow && !hasSameItems(found.holders, leaf.holders, move))
+    );
   });
 }
 
@@ -568,6 +591,18 @@ function hasSameTable(
   return table.start === startOfLine(textAfter, move(own.start)) && table.end === move(own.end);
 }
 
+/** Whether each list item is the one from before, and not one that a line of the code started. */
+function hasSameItems(
+  after: readonly Container[],
+  before: readonly Container[],
+  move: Move,
+): boolean {
+  return after.every(({ item, start }, index) => {
+    const own = before[index];
+    return item === null || (own !== undefined && start === move(own.start));
+  });
+}
+
 function hasSameHolders(some: readonly Container[], others: readonly Container[]): boolean {
   return (
     some.length === others.length && some.every(({ name }, index) => name === others[index]?.name)
@@ -587,10 +622,15 @@ function withoutFences(
   });
   const pressed = new Set(codes);
   const others = blocks.leaves.filter((leaf) => !pressed.has(leaf));
-  // The outermost of the quotes that start on a line comes last here, so that it stays.
+  // The outermost of the quotes that start or end on a line comes last here, so that it stays.
   const quoteStarts = new Map(
     quotesOf(blocks)
       .map(({ start }): [number, number] => [startOfLine(text, start), start])
+      .reverse(),
+  );
+  const quotesAbove = new Map(
+    quotesOf(blocks)
+      .map(({ start, end }): [number, number] => [endOfLine(text, end), start])
       .reverse(),
   );
   for (;;) {
@@ -602,8 +642,18 @@ function withoutFences(
     const move = moverAfter(edits);
     const after = blocksOf(result);
     const changed = changedLeaves(others, blocks, after, move, true);
-    const misplaced = misplacedIn(text, unfenced, after, move);
-    const quotesAfter = new Set(quotesOf(after).map(({ start }) => start));
+    const quotesAfter = new Map(
+      quotesOf(after).map(({ start, end }): [number, number] => [start, end]),
+    );
+    const misplaced = [
+      ...misplacedIn(text, unfenced, after, move),
+      // An empty quoted line of the code can go in the quote above, and is no block of its own there.
+      ...unfenced.filter(({ code }) => {
+        const above = quotesAbove.get(startOfLine(text, code.start) - 1);
+        const end = above === undefined ? undefined : quotesAfter.get(move(above));
+        return end !== undefined && end >= movedLines(text, code, move).start;
+      }),
+    ];
     const joined = unfenced.filter(({ code }) => {
       const below = quoteStarts.get(endOfLine(text, code.end) + 1);
       return below !== undefined && !quotesAfter.has(move(below));

@@ -316,11 +316,18 @@ describe('code that loses its fences between other blocks', () => {
   });
 });
 
-/** Quoted words with a `>` on the next line, which is text when more than three spaces stand before it. */
+const indents = [
+  ...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((count) => ' '.repeat(count)),
+  '\t',
+  ' \t',
+  '\t\t',
+];
+
+/** Quoted words with a `>` on the next line, which is text when more than three columns of spaces stand before it. */
 const quotedLines = ['> ', '> - ', '- > ', '> > ', '1. > '].flatMap((marker) =>
   ['', '> '].flatMap((outer) =>
-    [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((count) => {
-      const text = `${marker}Zed\n${outer}${' '.repeat(count)}> pays`;
+    indents.flatMap((indent) => {
+      const text = `${marker}Zed\n${outer}${indent}> pays`;
       return [text.indexOf('Zed'), text.indexOf('pays')].map((caret) => ({
         text,
         start: caret,
@@ -393,6 +400,54 @@ const aboveWords = ['- ', '-   ', '1. ', '> - '].flatMap((marker) =>
     ),
   ),
 );
+
+/** Quoted words with a line below that only its tab keeps from being a block of its own. */
+const belowQuotes = ['- x', '1. x', '## x', '***', '> x', '>'].flatMap((words) =>
+  ['\t', ' \t', '   \t', '\t\t'].flatMap((indent) =>
+    ['> ', '> > '].map((quote) => {
+      const text = `${quote}Zed\n${indent}${words}`;
+      return { text, start: 0, end: text.length };
+    }),
+  ),
+);
+
+/** Code that starts with a line without words, right below another block. */
+const belowBlocks = ['> Zed', '> > Zed', '- Zed', '- > Zed', 'Zed'].flatMap((above) =>
+  ['>', '  >', '> >', '-', '1.', ''].flatMap((first) =>
+    ['npm', '> npm', '## npm', '\tnpm'].map((second) => {
+      const text = `${above}\n\`\`\`\n${first}\n${second}\n\`\`\``;
+      const caret = text.indexOf('npm');
+      return { text, start: caret, end: caret };
+    }),
+  ),
+);
+
+describe('a code block pressed twice beside a quote', () => {
+  it('leaves lines indented with a tab in their paragraph', () => {
+    const wrong = belowQuotes.filter((before) => {
+      const { text } = press('codeBlock', press('codeBlock', before));
+      const names: string[] = [];
+      contentTree(text).tree.iterate({
+        enter: ({ name }) => {
+          names.push(name);
+        },
+      });
+      return (
+        names.filter((name) => !/^(Document|Blockquote|QuoteMark)$/.test(name)).join() !==
+        'Paragraph'
+      );
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it('never takes in the words above the code', () => {
+    const wrong = belowBlocks.filter((before) => {
+      const { text } = press('codeBlock', press('codeBlock', before));
+      return text.indexOf('```') < text.indexOf('Zed');
+    });
+    expect(wrong).toEqual([]);
+  });
+});
 
 /** Fences between quotes and list items, some of which have an empty line right beside them. */
 const betweenBlocks = ['Zed', '> Zed\n>', '- Zed\n-', '> - Zed\n>', '- > Zed\n  >'].flatMap(
