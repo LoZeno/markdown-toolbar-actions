@@ -385,8 +385,12 @@ function endOfHeldLines(text: string, containers: readonly Container[], lines: R
     end = Math.max(lines.start, startOfLine(text, end) - 1);
   }
   const held = { start: lines.start, end };
+  // A quote that ends or starts in the blank lines is a block of its own, which the item does not hold.
   const cutsQuote = containers.some(
-    (one) => one.item === null && holdsLines(text, one, held) && !holdsLines(text, one, lines),
+    (one) =>
+      one.item === null &&
+      ((holdsLines(text, one, held) && !holdsLines(text, one, lines)) ||
+        (one.start > end && one.start <= lines.end)),
   );
   return cutsQuote ? lines.end : end;
 }
@@ -570,6 +574,12 @@ function withoutFences(
   });
   const pressed = new Set(codes);
   const others = blocks.leaves.filter((leaf) => !pressed.has(leaf));
+  // The outermost of the quotes that start on a line comes last here, so that it stays.
+  const quoteStarts = new Map(
+    quotesOf(blocks)
+      .map(({ start }): [number, number] => [startOfLine(text, start), start])
+      .reverse(),
+  );
   for (;;) {
     const edits = unfenced.flatMap((one) => editsWithoutFences(text, one));
     const result = edited(text, edits);
@@ -577,7 +587,12 @@ function withoutFences(
     const after = blocksOf(result);
     const changed = changedLeaves(others, blocks, after, move, true);
     const misplaced = misplacedIn(text, unfenced, after, move);
-    if (changed.length === 0 && misplaced.length === 0) {
+    const quotesAfter = new Set(quotesOf(after).map(({ start }) => start));
+    const joined = unfenced.filter(({ code }) => {
+      const below = quoteStarts.get(endOfLine(text, code.end) + 1);
+      return below !== undefined && !quotesAfter.has(move(below));
+    });
+    if (changed.length === 0 && misplaced.length === 0 && joined.length === 0) {
       const lines = codes.map((code) => movedLines(text, code, move));
       return givesAddress(result, lines) ||
         startsLongerCode(result, lines) ||
@@ -585,10 +600,14 @@ function withoutFences(
         ? null
         : { text: result, ...selectionOfCode(selection, codes, result, move) };
     }
-    if (!keepApart(text, unfenced, changed, misplaced)) {
+    if (!keepApart(text, unfenced, changed, misplaced, joined)) {
       return null;
     }
   }
+}
+
+function quotesOf({ containers }: Blocks): readonly Container[] {
+  return containers.filter(({ item }) => item === null);
 }
 
 /** Where the lines of a block are once its fences are gone. */
@@ -670,12 +689,16 @@ function isOnlyOpenCode({ leaves }: Blocks, codes: readonly Range[]): boolean {
   );
 }
 
-/** Asks for a blank line between the code and each changed block right beside it, and tells whether that is new. */
+/**
+ * Asks for a blank line between the code and each changed block right beside it, or a quote below that quoted lines of the
+ * code would join, and tells whether that is new.
+ */
 function keepApart(
   text: string,
   unfenced: readonly Unfenced[],
   changed: readonly Leaf[],
   misplaced: readonly Unfenced[],
+  joined: readonly Unfenced[],
 ): boolean {
   const starts = new Set(changed.map(({ start }) => startOfLine(text, start)));
   const ends = new Set(changed.map(({ end }) => endOfLine(text, end)));
@@ -687,7 +710,8 @@ function keepApart(
       one.isApartAbove = true;
       isNew = true;
     }
-    if (!one.isApartBelow && starts.has(endOfLine(text, one.code.end) + 1)) {
+    const isBesideChange = starts.has(endOfLine(text, one.code.end) + 1) || joined.includes(one);
+    if (!one.isApartBelow && isBesideChange) {
       one.isApartBelow = true;
       isNew = true;
     }

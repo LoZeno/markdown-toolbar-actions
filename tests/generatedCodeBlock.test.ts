@@ -124,6 +124,7 @@ const codes = [
   '',
   '\n',
   '~~~js\nnpm',
+  'npm\n> ci',
 ];
 const belowCode = [
   '',
@@ -136,6 +137,7 @@ const belowCode = [
   '    x',
   '- a',
   '> a',
+  '> > a',
   'See [Zed][g].',
 ];
 

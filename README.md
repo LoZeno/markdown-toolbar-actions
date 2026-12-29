@@ -135,10 +135,11 @@ wiring.
   change, as with indented code below an empty list item.
 - When all the selected lines are in blocks with fences, of backticks or tildes, Code block takes those fences away. At
   a caret, or with only some of the lines selected, it selects all lines of the code. The words are then read as
-  Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them. The
-  fences stay where that is not enough, as around a line that starts another code block when the text below would go in
-  it or the code holds nothing else, around indented lines that the list above would take in or that would leave their
-  own list item, and around the address of a link elsewhere, which a reader would no longer see.
+  Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them, or join a
+  quote below. The fences stay where that is not enough, as around a line that starts another code block when the text
+  below would go in it or the code holds nothing else, around indented lines that the list above would take in or that
+  would leave their own list item, and around the address of a link elsewhere, which a reader would no longer see. They
+  also stay around a link or picture that would be the first to use an address elsewhere.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the

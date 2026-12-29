@@ -5209,7 +5209,7 @@ var MarkdownActions = (() => {
     }
     const held = { start: lines.start, end };
     const cutsQuote = containers3.some(
-      (one) => one.item === null && holdsLines(text, one, held) && !holdsLines(text, one, lines)
+      (one) => one.item === null && (holdsLines(text, one, held) && !holdsLines(text, one, lines) || one.start > end && one.start <= lines.end)
     );
     return cutsQuote ? lines.end : end;
   }
@@ -5336,6 +5336,9 @@ var MarkdownActions = (() => {
     });
     const pressed = new Set(codes);
     const others = blocks.leaves.filter((leaf) => !pressed.has(leaf));
+    const quoteStarts = new Map(
+      quotesOf(blocks).map(({ start }) => [startOfLine(text, start), start]).reverse()
+    );
     for (; ; ) {
       const edits = unfenced.flatMap((one) => editsWithoutFences(text, one));
       const result = edited(text, edits);
@@ -5343,14 +5346,22 @@ var MarkdownActions = (() => {
       const after = blocksOf(result);
       const changed2 = changedLeaves(others, blocks, after, move, true);
       const misplaced = misplacedIn(text, unfenced, after, move);
-      if (changed2.length === 0 && misplaced.length === 0) {
+      const quotesAfter = new Set(quotesOf(after).map(({ start }) => start));
+      const joined2 = unfenced.filter(({ code }) => {
+        const below = quoteStarts.get(endOfLine(text, code.end) + 1);
+        return below !== void 0 && !quotesAfter.has(move(below));
+      });
+      if (changed2.length === 0 && misplaced.length === 0 && joined2.length === 0) {
         const lines = codes.map((code) => movedLines(text, code, move));
         return givesAddress(result, lines) || startsLongerCode(result, lines) || isOnlyOpenCode(after, lines) ? null : { text: result, ...selectionOfCode(selection, codes, result, move) };
       }
-      if (!keepApart(text, unfenced, changed2, misplaced)) {
+      if (!keepApart(text, unfenced, changed2, misplaced, joined2)) {
         return null;
       }
     }
+  }
+  function quotesOf({ containers: containers3 }) {
+    return containers3.filter(({ item }) => item === null);
   }
   function movedLines(text, code, move) {
     const lines = codeLines(text, code) ?? { start: code.start, end: code.start };
@@ -5402,7 +5413,7 @@ var MarkdownActions = (() => {
     const inside = leaves.filter((leaf) => touches(leaf, all));
     return inside.every(({ name: name2 }) => name2 === "FencedCode") && inside.some((leaf) => !hasClosingFence(leaf));
   }
-  function keepApart(text, unfenced, changed2, misplaced) {
+  function keepApart(text, unfenced, changed2, misplaced, joined2) {
     const starts = new Set(changed2.map(({ start }) => startOfLine(text, start)));
     const ends = new Set(changed2.map(({ end }) => endOfLine(text, end)));
     let isNew = false;
@@ -5413,7 +5424,8 @@ var MarkdownActions = (() => {
         one.isApartAbove = true;
         isNew = true;
       }
-      if (!one.isApartBelow && starts.has(endOfLine(text, one.code.end) + 1)) {
+      const isBesideChange = starts.has(endOfLine(text, one.code.end) + 1) || joined2.includes(one);
+      if (!one.isApartBelow && isBesideChange) {
         one.isApartBelow = true;
         isNew = true;
       }

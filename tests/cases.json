@@ -26408,5 +26408,105 @@
       "start": 22,
       "end": 22
     }
+  },
+  {
+    "name": "codeBlock keeps the fences around the only link that uses an address",
+    "button": "codeBlock",
+    "text": "```\nsee [x][g]\n```\n\n[g]: a.md",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "```\nsee [x][g]\n```\n\n[g]: a.md",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around the only link that uses an address, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nsee [x][g]\n```\n\n[g]: a.md",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "```\nsee [x][g]\n```\n\n[g]: a.md",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock takes in an item and an empty quote below it",
+    "button": "codeBlock",
+    "text": "- a\n>",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "```\n- a\n>\n```",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock takes in an item and an empty quote below it, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n>",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n>",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "codeBlock takes in an item and an empty quote inside its list",
+    "button": "codeBlock",
+    "text": "- a\n>\n\n  b",
+    "start": 0,
+    "end": 5,
+    "expected": {
+      "text": "```\n- a\n>\n```\n\n  b",
+      "start": 4,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock takes in an item and an empty quote inside its list, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\n>\n\n  b",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n>\n\n  b",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote below apart from quoted lines of the code",
+    "button": "codeBlock",
+    "text": "```\nReply:\n> yes\n```\n> Kira wrote this.\n\nZed",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "Reply:\n> yes\n\n> Kira wrote this.\n\nZed",
+      "start": 0,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote below apart from quoted lines of the code, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nReply:\n> yes\n```\n> Kira wrote this.\n\nZed",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "```\nReply:\n> yes\n```\n\n> Kira wrote this.\n\nZed",
+      "start": 4,
+      "end": 16
+    }
   }
 ]
