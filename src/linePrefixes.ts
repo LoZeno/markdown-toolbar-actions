@@ -4,6 +4,7 @@ import {
   columnIn,
   firstMarker,
   indentedTo,
+  listMarkerWidths,
   markedLine,
   markerKind,
   markerWidth,
@@ -139,14 +140,12 @@ function changedLines(
 ): ChangedText {
   const { selected, lines } = change;
   const items = marksOf(text).others.filter(({ name }) => name === 'ListItem');
-  const itemsByLine = new Map(
-    items
-      .map((item) => [startOfLine(text, item.start), item] as const)
-      .filter(([start]) => lines.has(start))
-      .reverse(),
-  );
+  const itemsByLine = new Map<number, NamedRange[]>([...lines.keys()].map((start) => [start, []]));
+  for (const item of items) {
+    itemsByLine.get(startOfLine(text, item.start))?.push(item);
+  }
   const holders = [wholeOf(0), ...itemsAround(text, items, selected.start)];
-  const last = [...itemsByLine.values()].reduce((end, item) => Math.max(end, item.end), 0);
+  const last = [...itemsByLine.values()].flat().reduce((end, item) => Math.max(end, item.end), 0);
   const end = endOfLine(text, Math.max(selected.end, last));
   let result = text.slice(0, selected.start);
   const changed: ChangedLine[] = [];
@@ -156,7 +155,7 @@ function changedLines(
     const head =
       line === undefined
         ? movedLine(markedLine(text, before), holders)
-        : prefixedLine(line, change, holders, itemsByLine.get(start)?.end ?? 0, widest.get(start));
+        : prefixedLine(line, change, holders, itemsByLine.get(start) ?? [], widest.get(start));
     const after = { start: result.length, end: result.length + head.written.length };
     changed.push({
       before,
@@ -181,7 +180,7 @@ function prefixedLine(
   line: MarkedLine,
   { kind, prefix }: Change,
   holders: Holder[],
-  end: number,
+  items: readonly Range[],
   widest = Infinity,
 ): WrittenLine {
   const depth = line.quotes.length;
@@ -205,14 +204,17 @@ function prefixedLine(
   const movedColumn = column + holder.newColumn - holder.column;
   const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent);
   const width = markerWidth(marker, line.words);
-  const oldWidth = /^[^#[]/.test(old) ? markerWidth(old, line.words) : width;
-  holders.push({
-    depth,
-    column: column + oldWidth,
-    newColumn: newColumn + width,
-    end,
-    items: 0,
-  });
+  // The items of all the markers that go become one, so what each of them held moves to the words of the new one.
+  const oldWidths = kept === '' ? listMarkerWidths(line) : [markerWidth(old, line.words)];
+  for (const [index, oldWidth] of (oldWidths.length > 0 ? oldWidths : [width]).entries()) {
+    holders.push({
+      depth,
+      column: column + oldWidth,
+      newColumn: newColumn + width,
+      end: items[index]?.end ?? 0,
+      items: 0,
+    });
+  }
   return writtenLine(indentedTo(moved, depth, newColumn), marker + kept);
 }
 

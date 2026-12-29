@@ -273,6 +273,8 @@ so a second press may not give the original text back.
   further up or down, as above a code block between lines of `~~~~`.
 - Words that start with `[ ] ` or `[x] ` become a task when Bulleted list or Numbered list puts a marker before them, and
   a second press on the first of those leaves `- ` and takes the box away.
+- Task list on only the first item of a numbered list that starts right after another marker, as in `- 1. a`, then
+  `  2. b`, makes `2. b` words of the task, since only the number 1 can start a list right below words.
 - A tab right after a list marker hides that marker from the list buttons and Heading, though Markdown knows it. With a
   tab after the `-`, Bulleted list on `-  a` puts a second `- ` before it, and Task list puts a second box before the
   one of a task. A second press takes them away again.

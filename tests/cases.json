@@ -23508,5 +23508,180 @@
       "start": 0,
       "end": 11
     }
+  },
+  {
+    "name": "task list moves a paragraph held by an item behind a bullet and a number",
+    "button": "taskList",
+    "text": "- 10. a\n\n      more",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- [ ] a\n\n  more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list moves a paragraph held by an item behind a bullet and a number, pressed twice",
+    "button": "taskList",
+    "text": "- 10. a\n\n      more",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n  more",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list moves a paragraph held by an item behind three bullets",
+    "button": "taskList",
+    "text": "- - - a\n\n      more",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "- [ ] a\n\n  more",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "task list moves a paragraph held by an item behind three bullets, pressed twice",
+    "button": "taskList",
+    "text": "- - - a\n\n      more",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "- [ ] a\n\n  - [ ] more",
+      "start": 0,
+      "end": 21
+    }
+  },
+  {
+    "name": "task list moves a paragraph held by an item behind three bullets, at a caret",
+    "button": "taskList",
+    "text": "- - - a\n\n      more",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- [ ] a\n\n  more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list moves a paragraph held by an item behind three bullets, at a caret, pressed twice",
+    "button": "taskList",
+    "text": "- - - a\n\n      more",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n  more",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list moves a nested list held by an item behind a bullet and a number",
+    "button": "taskList",
+    "text": "- 10. a\n      - sub",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- [ ] a\n  - sub",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list moves a nested list held by an item behind a bullet and a number, pressed twice",
+    "button": "taskList",
+    "text": "- 10. a\n      - sub",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n  - sub",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list keeps the next item of a list that starts behind a bullet nested",
+    "button": "taskList",
+    "text": "- - a\n  - b\n\n    more",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- [ ] a\n  - b\n\n    more",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "task list keeps the next item of a list that starts behind a bullet nested, pressed twice",
+    "button": "taskList",
+    "text": "- - a\n  - b\n\n    more",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "a\n  - b\n\n    more",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "task list on every item of a numbered list behind a bullet keeps the later ones nested",
+    "button": "taskList",
+    "text": "- 1. a\n  2. b",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "- [ ] a\n  - [ ] b",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "task list on every item of a numbered list behind a bullet keeps the later ones nested, pressed twice",
+    "button": "taskList",
+    "text": "- 1. a\n  2. b",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "a\n  b",
+      "start": 0,
+      "end": 5
+    }
+  },
+  {
+    "name": "numberedList in place of the bullets of a task moves the paragraph it holds",
+    "button": "numberedList",
+    "text": "- - [x] a\n\n    more",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "1. a\n\n   more",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "numberedList in place of the bullets of a task moves the paragraph it holds, pressed twice",
+    "button": "numberedList",
+    "text": "- - [x] a\n\n    more",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n   more",
+      "start": 0,
+      "end": 0
+    }
   }
 ]

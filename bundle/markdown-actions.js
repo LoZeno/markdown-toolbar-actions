@@ -6522,6 +6522,11 @@ var MarkdownActions = (() => {
     const more = words.length - words.replace(/^ +/, "").length;
     return marker.length + (more < widestGap ? more : 0);
   }
+  function listMarkerWidths({ markers: markers3, words }) {
+    const listed = /^[^#[]*/.exec(markers3)?.[0] ?? "";
+    const ends = [...listed.matchAll(/\S+ +/g)].map(({ index, 0: marker }) => index + marker.length);
+    return listed === markers3 && ends.length > 0 ? [...ends.slice(0, -1), markerWidth(listed, words)] : ends;
+  }
   function columnIn(line, depth) {
     const before = widthOf(line.quotes.slice(0, depth).join(""));
     return widthOf(spacesIn(line, depth), before);
@@ -6605,18 +6610,19 @@ var MarkdownActions = (() => {
   function changedLines(text, change, widest) {
     const { selected, lines } = change;
     const items = marksOf(text).others.filter(({ name: name2 }) => name2 === "ListItem");
-    const itemsByLine = new Map(
-      items.map((item) => [startOfLine(text, item.start), item]).filter(([start]) => lines.has(start)).reverse()
-    );
+    const itemsByLine = new Map([...lines.keys()].map((start) => [start, []]));
+    for (const item of items) {
+      itemsByLine.get(startOfLine(text, item.start))?.push(item);
+    }
     const holders = [wholeOf2(0), ...itemsAround(text, items, selected.start)];
-    const last = [...itemsByLine.values()].reduce((end2, item) => Math.max(end2, item.end), 0);
+    const last = [...itemsByLine.values()].flat().reduce((end2, item) => Math.max(end2, item.end), 0);
     const end = endOfLine2(text, Math.max(selected.end, last));
     let result = text.slice(0, selected.start);
     const changed2 = [];
     for (let start = selected.start; start <= end; ) {
       const before = { start, end: endOfLine2(text, start) };
       const line = lines.get(start);
-      const head = line === void 0 ? movedLine(markedLine(text, before), holders) : prefixedLine(line, change, holders, itemsByLine.get(start)?.end ?? 0, widest.get(start));
+      const head = line === void 0 ? movedLine(markedLine(text, before), holders) : prefixedLine(line, change, holders, itemsByLine.get(start) ?? [], widest.get(start));
       const after = { start: result.length, end: result.length + head.written.length };
       changed2.push({
         before,
@@ -6630,7 +6636,7 @@ var MarkdownActions = (() => {
     }
     return { text: result + text.slice(end + 1), change, lines: changed2 };
   }
-  function prefixedLine(line, { kind, prefix }, holders, end, widest = Infinity) {
+  function prefixedLine(line, { kind, prefix }, holders, items, widest = Infinity) {
     const depth = line.quotes.length;
     leaveHolders(line, holders);
     const moved = movedWith(line, holders);
@@ -6652,14 +6658,16 @@ var MarkdownActions = (() => {
     const movedColumn = column + holder.newColumn - holder.column;
     const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent2);
     const width = markerWidth(marker, line.words);
-    const oldWidth = /^[^#[]/.test(old) ? markerWidth(old, line.words) : width;
-    holders.push({
-      depth,
-      column: column + oldWidth,
-      newColumn: newColumn + width,
-      end,
-      items: 0
-    });
+    const oldWidths = kept === "" ? listMarkerWidths(line) : [markerWidth(old, line.words)];
+    for (const [index, oldWidth] of (oldWidths.length > 0 ? oldWidths : [width]).entries()) {
+      holders.push({
+        depth,
+        column: column + oldWidth,
+        newColumn: newColumn + width,
+        end: items[index]?.end ?? 0,
+        items: 0
+      });
+    }
     return writtenLine(indentedTo(moved, depth, newColumn), marker + kept);
   }
   function headingLine(line, holder, marker) {

@@ -96,6 +96,15 @@ export function markerWidth(marker: string, words: string): number {
   return marker.length + (more < widestGap ? more : 0);
 }
 
+/** For each list marker at the start of a line, how far the lines that its item holds are indented. */
+export function listMarkerWidths({ markers, words }: MarkedLine): readonly number[] {
+  const listed = /^[^#[]*/.exec(markers)?.[0] ?? '';
+  const ends = [...listed.matchAll(/\S+ +/g)].map(({ index, 0: marker }) => index + marker.length);
+  return listed === markers && ends.length > 0
+    ? [...ends.slice(0, -1), markerWidth(listed, words)]
+    : ends;
+}
+
 /** How far a line is indented inside a number of its quotes. */
 export function columnIn(line: MarkedLine, depth: number): number {
   const before = widthOf(line.quotes.slice(0, depth).join(''));
