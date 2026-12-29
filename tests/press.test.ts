@@ -68,6 +68,7 @@ describe('press', () => {
       'image',
       'strikethrough',
       'taskList',
+      'codeBlock',
     ]);
   });
 });

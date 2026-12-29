@@ -1,4 +1,5 @@
 import { noticeTildesAround } from './contentTree.js';
+import { toggleCodeBlock } from './codeBlock.js';
 import { toggleDivider } from './divider.js';
 import { wrap } from './emphasis.js';
 import { toggleInlineCode } from './inlineCode.js';
@@ -29,6 +30,7 @@ export const buttons = [
   'image',
   'strikethrough',
   'taskList',
+  'codeBlock',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -52,6 +54,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   image: toggleImage,
   strikethrough: (selection) => wrap(selection, '~~'),
   taskList: (selection) => prefixLines(selection, (_, markers) => taskMarkerOf(markers)),
+  codeBlock: toggleCodeBlock,
 };
 
 /**

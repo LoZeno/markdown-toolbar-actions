@@ -432,3 +432,31 @@ describe('image in thousands of quotes or list items inside each other', () => {
     expect(result.text).toBe(`${text}![Zed](url)`);
   });
 });
+
+describe('code block on thousands of blocks with fences', () => {
+  it('takes all their fences away', { timeout: 30_000 }, () => {
+    const text = '```\nnpm ci\n```\n\n'.repeat(5000);
+
+    const result = press('codeBlock', { text, start: 0, end: text.length });
+
+    expect(result.text).toBe('npm ci\n\n'.repeat(5000));
+  });
+
+  it('takes the others away when one has to stay', { timeout: 30_000 }, () => {
+    const others = '```\nnpm ci\n```\n\n'.repeat(1000);
+    const text = `${others}\`\`\`\n~~~\n\`\`\`\n\n${others}Zed`;
+
+    const result = press('codeBlock', { text, start: 0, end: text.length - 4 });
+
+    expect(result.text.match(/^```$/gm)).toHaveLength(2);
+  });
+});
+
+describe('code block in thousands of quotes or list items inside each other', () => {
+  it.each(nested)('comes back out: $marker', { timeout: 30_000 }, ({ marker, depth }) => {
+    const text = `${marker.repeat(depth)}Zed`;
+    const once = press('codeBlock', { text, start: text.length, end: text.length });
+
+    expect(press('codeBlock', once).text).toBe(text);
+  });
+});
