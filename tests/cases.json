@@ -24860,6 +24860,106 @@
     }
   },
   {
+    "name": "codeBlock keeps words below a table apart without its fences",
+    "button": "codeBlock",
+    "text": "```\n| a | b |\n| - | - |\n| 1 | 2 |\n```\nThen pay.",
+    "start": 30,
+    "end": 30,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n\nThen pay.",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "codeBlock keeps words below a table apart without its fences, pressed twice",
+    "button": "codeBlock",
+    "text": "```\n| a | b |\n| - | - |\n| 1 | 2 |\n```\nThen pay.",
+    "start": 30,
+    "end": 30,
+    "presses": 2,
+    "expected": {
+      "text": "```\n| a | b |\n| - | - |\n| 1 | 2 |\n```\n\nThen pay.",
+      "start": 4,
+      "end": 33
+    }
+  },
+  {
+    "name": "codeBlock keeps a line above apart that would become the first row of a table",
+    "button": "codeBlock",
+    "text": "a | b\n```\n-|-\n```",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "a | b\n\n-|-",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "codeBlock keeps a line above apart that would become the first row of a table, pressed twice",
+    "button": "codeBlock",
+    "text": "a | b\n```\n-|-\n```",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "a | b\n\n```\n-|-\n```",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "codeBlock joins words to the paragraph above a table again",
+    "button": "codeBlock",
+    "text": "```\nZed:\n```\n| a |\n| - |",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed:\n| a |\n| - |",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock joins words to the paragraph above a table again, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nZed:\n```\n| a |\n| - |",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "```\nZed:\n```\n| a |\n| - |",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences where later lines would leave the list item",
+    "button": "codeBlock",
+    "text": "- ```\n    foo()\n\n  bar()\n  ```",
+    "start": 24,
+    "end": 24,
+    "expected": {
+      "text": "- ```\n    foo()\n\n  bar()\n  ```",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences where later lines would leave the list item, pressed twice",
+    "button": "codeBlock",
+    "text": "- ```\n    foo()\n\n  bar()\n  ```",
+    "start": 24,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n    foo()\n\n  bar()\n  ```",
+      "start": 24,
+      "end": 24
+    }
+  },
+  {
     "name": "codeBlock in an empty list item",
     "button": "codeBlock",
     "text": "- ",

@@ -47,6 +47,7 @@ interface Leaf extends Range {
 }
 
 interface Blocks {
+  readonly text: string;
   readonly containers: readonly Container[];
   readonly leaves: readonly Leaf[];
   /** Links, styled phrases and the like that go on over more than one line. */
@@ -150,7 +151,7 @@ function blocksOf(text: string): Blocks {
       }
     },
   });
-  return { containers, leaves, phrases };
+  return { text, containers, leaves, phrases };
 }
 
 /**
@@ -380,7 +381,7 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
   const expected = blocks.leaves.flatMap((leaf) => partsBeside(text, leaf, lines));
   const isRight =
     after.leaves.length === expected.length + 1 &&
-    changedLeaves(expected, after, move, false).length === 0 &&
+    changedLeaves(expected, blocks, after, move, false).length === 0 &&
     after.leaves.some(
       (leaf) =>
         leaf.name === 'FencedCode' &&
@@ -449,6 +450,7 @@ function partsBeside(text: string, leaf: Leaf, lines: Range): readonly Leaf[] {
 /** The blocks that a press changed; where they may grow, a paragraph can have taken in words beside it. */
 function changedLeaves(
   leaves: readonly Leaf[],
+  before: Blocks,
   after: Blocks,
   move: Move,
   mayGrow: boolean,
@@ -464,10 +466,31 @@ function changedLeaves(
     const isInPlace =
       found !== undefined &&
       (mayGrow && leaf.name === 'Paragraph'
-        ? contains(found, { start, end })
+        ? contains(found, { start, end }) &&
+          hasSameTable(before.text, leaf, after.text, found, move)
         : found.start === start && found.end === end);
     return !isInPlace || found.name !== leaf.name || !hasSameHolders(found.holders, leaf.holders);
   });
+}
+
+/** Whether the words of a paragraph that may have grown are in no table, or in the one they were in before. */
+function hasSameTable(
+  textBefore: string,
+  before: Range,
+  textAfter: string,
+  after: Range,
+  move: Move,
+): boolean {
+  const words = { start: move(before.start), end: move(before.end) };
+  if (words.start === after.start && words.end === after.end) {
+    return true;
+  }
+  const table = tableIn(textAfter, after);
+  const own = tableIn(textBefore, before);
+  if (table === null || own === null) {
+    return own === null && (table === null || !touches(table, words));
+  }
+  return table.start === startOfLine(textAfter, move(own.start)) && table.end === move(own.end);
 }
 
 function hasSameHolders(some: readonly Container[], others: readonly Container[]): boolean {
@@ -494,9 +517,9 @@ function withoutFences(
     const result = edited(text, edits);
     const move = moverAfter(edits);
     const after = blocksOf(result);
-    const changed = changedLeaves(others, after, move, true);
-    const taken = takenIn(text, unfenced, after, move);
-    if (changed.length === 0 && taken.length === 0) {
+    const changed = changedLeaves(others, blocks, after, move, true);
+    const misplaced = misplacedIn(text, unfenced, after, move);
+    if (changed.length === 0 && misplaced.length === 0) {
       return givesAddress(
         result,
         codes.map((code) => movedLines(text, code, move)),
@@ -504,7 +527,7 @@ function withoutFences(
         ? null
         : { text: result, ...selectionOfCode(selection, codes, move) };
     }
-    if (!keepApart(text, unfenced, changed, taken)) {
+    if (!keepApart(text, unfenced, changed, misplaced)) {
       return null;
     }
   }
@@ -516,8 +539,11 @@ function movedLines(text: string, code: Leaf, move: Move): Range {
   return { start: move(lines.start), end: move(lines.end) };
 }
 
-/** The code whose words went into a quote or list item above it, as indented words below a list do. */
-function takenIn(
+/**
+ * The code whose words went into a quote or list item above it, as indented words below a list do, or out of the one it
+ * is in, as they can where the spaces before the first of them widen the indent of the item.
+ */
+function misplacedIn(
   text: string,
   unfenced: readonly Unfenced[],
   { leaves }: Blocks,
@@ -526,14 +552,18 @@ function takenIn(
   let next = 0;
   return unfenced.filter(({ code }) => {
     const lines = movedLines(text, code, move);
+    const inside = lineStartIn(text, codeLines(text, code)?.start ?? code.start, code.holders);
+    const wordsStart = codeLines(text, code) === null ? lines.start : move(inside.position);
     while ((leaves[next]?.end ?? Infinity) < lines.start) {
       next += 1;
     }
-    const first = leaves[next];
-    if (first === undefined || first.start > lines.end) {
-      return false;
+    for (let index = next; (leaves[index]?.start ?? Infinity) <= lines.end; index += 1) {
+      const around = leaves[index]?.holders.filter(({ start }) => start < wordsStart) ?? [];
+      if (around.length !== code.holders.length) {
+        return true;
+      }
     }
-    return first.holders.filter(({ start }) => start < lines.start).length > code.holders.length;
+    return false;
   });
 }
 
@@ -552,7 +582,7 @@ function keepApart(
   text: string,
   unfenced: readonly Unfenced[],
   changed: readonly Leaf[],
-  taken: readonly Unfenced[],
+  misplaced: readonly Unfenced[],
 ): boolean {
   const starts = new Set(changed.map(({ start }) => startOfLine(text, start)));
   const ends = new Set(changed.map(({ end }) => endOfLine(text, end)));
@@ -560,7 +590,7 @@ function keepApart(
   for (const one of unfenced) {
     const above = startOfLine(text, one.code.start) - 1;
     const isBelowWords = !blankOrQuoted.test(text.slice(startOfLine(text, above), above));
-    if (!one.isApartAbove && (ends.has(above) || (taken.includes(one) && isBelowWords))) {
+    if (!one.isApartAbove && (ends.has(above) || (misplaced.includes(one) && isBelowWords))) {
       one.isApartAbove = true;
       isNew = true;
     }

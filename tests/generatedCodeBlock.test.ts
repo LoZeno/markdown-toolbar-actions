@@ -113,6 +113,9 @@ const codes = [
   '[g]: a.md',
   '---',
   '===',
+  '| a |\n| - |',
+  '  npm\n\nci',
+  '\n\nnpm',
 ];
 const belowCode = ['', 'Zed', '===', '  more', '    x', '- a', '> a', 'See [Zed][g].'];
 
@@ -128,7 +131,20 @@ const fencedTexts = aboveCode.flatMap((above) =>
   ),
 );
 
-const unfenced = fencedTexts
+/** The same code in a quote or a list item, whose marker stands before the first fence. */
+const heldTexts = ['> ', '- ', '1. ', '> - ', '- a\n\n  '].flatMap((marker) =>
+  codes.flatMap((code) =>
+    ['', '\nZed', '\n\nZed'].map((below) => {
+      const held = marker.replace(/^.*\n/s, '').replaceAll(/[^>\s]/g, ' ');
+      const lines = `\`\`\`\n${code}\n\`\`\`${below}`.split('\n');
+      const text = marker + lines.join(`\n${held}`);
+      const start = text.indexOf('```') + 4 + held.length;
+      return { text, start, end: text.lastIndexOf('```') - 1 - held.length };
+    }),
+  ),
+);
+
+const unfenced = [...fencedTexts, ...heldTexts]
   .map((before) => ({ before, after: press('codeBlock', before) }))
   .filter(({ before, after }) => after.text !== before.text);
 
