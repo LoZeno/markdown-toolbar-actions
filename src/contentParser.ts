@@ -303,6 +303,18 @@ export const contentParser = withBlockContinuations(
           },
         },
         {
+          // The parser counts a `\r` after a marker and four spaces as one more space, and so starts a code block there.
+          name: 'BlankAfterMarker',
+          before: 'IndentedCode',
+          parse(context, line) {
+            if (line.pos < line.text.length) {
+              return false;
+            }
+            context.nextLine();
+            return true;
+          },
+        },
+        {
           // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
           // the paragraph of a quote or of a list item that the line is not in, which the parser misses.
           name: 'ItemBelowContainer',

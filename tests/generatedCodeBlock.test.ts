@@ -315,3 +315,54 @@ describe('code that loses its fences between other blocks', () => {
     expect(unfenced.length).toBeGreaterThan(1400);
   });
 });
+
+const spaces = [0, 1, 2, 3, 4, 5, 6].map((count) => ' '.repeat(count));
+
+/** Texts with only spaces after a list or quote marker, with the caret there and in words further down. */
+const emptyMarkers = ['-', '1.', '>', '- >', '> -'].flatMap((marker) =>
+  spaces.flatMap((gap) =>
+    ['Zed', '\nZed', '\n```\nZed\n```'].flatMap((below) => {
+      const text = `- a\n${marker}${gap}\n${below}`;
+      return [text.indexOf('\n', 4), text.indexOf('Zed')].map((caret) => ({
+        text,
+        start: caret,
+        end: caret,
+      }));
+    }),
+  ),
+);
+
+/** Code on the line of a list marker, with words right below it in the same item. */
+const aboveWords = ['- ', '-   ', '1. ', '> - '].flatMap((marker) =>
+  ['', '\n'].flatMap((blankLine) =>
+    spaces.flatMap((codeIndent) =>
+      spaces.slice(0, 4).map((indent) => {
+        const held = marker.replaceAll(/[^>\s]/g, ' ');
+        const code = `${blankLine === '' ? '' : `${held}\n`}${held}${codeIndent}npm`;
+        const text = `${marker}\`\`\`\n${code}\n${held}\`\`\`\n${held}${indent}Zed`;
+        const caret = text.indexOf('npm');
+        return { text, start: caret, end: caret };
+      }),
+    ),
+  ),
+);
+
+describe('a code block in list items and quotes with more spaces', () => {
+  it('is the same with Windows line ends below an empty marker', () => {
+    const wrong = emptyMarkers.filter((before) => {
+      const after = withWindowsLineEnds(press('codeBlock', before));
+      const { text, start, end } = press('codeBlock', withWindowsLineEnds(before));
+      return text !== after.text || start !== after.start || end !== after.end;
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it('never takes in the words right below it on a second press', () => {
+    const wrong = aboveWords.filter((before) => {
+      const { text } = press('codeBlock', press('codeBlock', before));
+      const code = fencedCode(text);
+      return code === null || code.to > text.indexOf('Zed');
+    });
+    expect(wrong).toEqual([]);
+  });
+});

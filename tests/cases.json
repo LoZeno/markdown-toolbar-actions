@@ -26833,5 +26833,205 @@
       "start": 8,
       "end": 14
     }
+  },
+  {
+    "name": "codeBlock goes around words below an empty list item with four spaces and a Windows line break",
+    "button": "codeBlock",
+    "text": "- a\r\n-    \r\n\r\nword\r\n\r\nQed",
+    "start": 23,
+    "end": 23,
+    "expected": {
+      "text": "- a\r\n-    \r\n\r\nword\r\n\r\n```\r\nQed\r\n```",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "codeBlock goes around words below an empty list item with four spaces and a Windows line break, pressed twice",
+    "button": "codeBlock",
+    "text": "- a\r\n-    \r\n\r\nword\r\n\r\nQed",
+    "start": 23,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "- a\r\n-    \r\n\r\nword\r\n\r\nQed",
+      "start": 23,
+      "end": 23
+    }
+  },
+  {
+    "name": "codeBlock goes around words below an empty quote with four spaces and a Windows line break",
+    "button": "codeBlock",
+    "text": ">    \r\n\r\nQed",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": ">    \r\n\r\n```\r\nQed\r\n```",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock goes around words below an empty quote with four spaces and a Windows line break, pressed twice",
+    "button": "codeBlock",
+    "text": ">    \r\n\r\nQed",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": ">    \r\n\r\nQed",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "codeBlock goes in an empty list item with four spaces and a Windows line break",
+    "button": "codeBlock",
+    "text": "-    \r\n\r\nQed",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "- ```\r\n     \r\n  ```\r\n\r\nQed",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock goes in an empty list item with four spaces and a Windows line break, pressed twice",
+    "button": "codeBlock",
+    "text": "-    \r\n\r\nQed",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "- \r\n\r\nQed",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "codeBlock goes in an empty quote with four spaces and a Windows line break",
+    "button": "codeBlock",
+    "text": ">    \r\n\r\nQed",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "> ```\r\n>    \r\n> ```\r\n\r\nQed",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock goes in an empty quote with four spaces and a Windows line break, pressed twice",
+    "button": "codeBlock",
+    "text": ">    \r\n\r\nQed",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": ">    \r\n\r\nQed",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "codeBlock takes fences away below an empty list item with four spaces and a Windows line break",
+    "button": "codeBlock",
+    "text": "-    \r\n\r\n```\r\nQed\r\n```",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "-    \r\n\r\nQed",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "codeBlock takes fences away below an empty list item with four spaces and a Windows line break, pressed twice",
+    "button": "codeBlock",
+    "text": "-    \r\n\r\n```\r\nQed\r\n```",
+    "start": 15,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "-    \r\n\r\n```\r\nQed\r\n```",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around indented code in a list item above more words",
+    "button": "codeBlock",
+    "text": "- ```\n    npm ci\n  ```\n  Then run it.",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "- ```\n    npm ci\n  ```\n  Then run it.",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around indented code in a list item above more words, pressed twice",
+    "button": "codeBlock",
+    "text": "- ```\n    npm ci\n  ```\n  Then run it.",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "- ```\n    npm ci\n  ```\n  Then run it.",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around indented code in a numbered item above more words",
+    "button": "codeBlock",
+    "text": "1. ```\n     npm ci\n   ```\n   Then run it.",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "1. ```\n     npm ci\n   ```\n   Then run it.",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around indented code in a numbered item above more words, pressed twice",
+    "button": "codeBlock",
+    "text": "1. ```\n     npm ci\n   ```\n   Then run it.",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "1. ```\n     npm ci\n   ```\n   Then run it.",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences where words below would get too far in for a list item that gets less wide",
+    "button": "codeBlock",
+    "text": "-    ```\n\n     npm\n     ```\n      Then",
+    "start": 18,
+    "end": 18,
+    "expected": {
+      "text": "-    ```\n\n     npm\n     ```\n      Then",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences where words below would get too far in for a list item that gets less wide, pressed twice",
+    "button": "codeBlock",
+    "text": "-    ```\n\n     npm\n     ```\n      Then",
+    "start": 18,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "-    ```\n\n     npm\n     ```\n      Then",
+      "start": 18,
+      "end": 18
+    }
   }
 ]

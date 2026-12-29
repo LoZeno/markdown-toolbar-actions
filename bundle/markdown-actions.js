@@ -4426,6 +4426,18 @@ var MarkdownActions = (() => {
             }
           },
           {
+            // The parser counts a `\r` after a marker and four spaces as one more space, and so starts a code block there.
+            name: "BlankAfterMarker",
+            before: "IndentedCode",
+            parse(context, line) {
+              if (line.pos < line.text.length) {
+                return false;
+              }
+              context.nextLine();
+              return true;
+            }
+          },
+          {
             // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
             // the paragraph of a quote or of a list item that the line is not in, which the parser misses.
             name: "ItemBelowContainer",
@@ -5482,9 +5494,14 @@ var MarkdownActions = (() => {
         next += 1;
       }
       const found = after.leaves[next];
-      const isInPlace = found !== void 0 && (mayGrow && leaf.name === "Paragraph" ? contains(found, { start, end }) && hasSameTable(before.text, leaf, after.text, found, move) : found.start === start && found.end === end);
+      const isInPlace = found !== void 0 && (mayGrow && leaf.name === "Paragraph" ? contains(found, { start, end }) && hasSameTable(before.text, leaf, after.text, found, move) && (found.start === start || canStartParagraph(after.text, start, found.holders)) : found.start === start && found.end === end);
       return !isInPlace || found.name !== leaf.name || !hasSameHolders(found.holders, leaf.holders);
     });
+  }
+  function canStartParagraph(text, start, holders) {
+    const line = lineStartIn(text, startOfLine(text, start), holders);
+    const indent = columnAt(text, start, line) - line.column + line.spare;
+    return line.depth === holders.length && indent < 4;
   }
   function hasSameTable(textBefore, before, textAfter, after, move) {
     const words = { start: move(before.start), end: move(before.end) };

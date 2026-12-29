@@ -527,10 +527,21 @@ function changedLeaves(
       found !== undefined &&
       (mayGrow && leaf.name === 'Paragraph'
         ? contains(found, { start, end }) &&
-          hasSameTable(before.text, leaf, after.text, found, move)
+          hasSameTable(before.text, leaf, after.text, found, move) &&
+          (found.start === start || canStartParagraph(after.text, start, found.holders))
         : found.start === start && found.end === end);
     return !isInPlace || found.name !== leaf.name || !hasSameHolders(found.holders, leaf.holders);
   });
+}
+
+/**
+ * Whether words that went into the paragraph above them would still be a paragraph in the same containers without it. In a
+ * list item that got wider they would not, and the next press would take them into the code.
+ */
+function canStartParagraph(text: string, start: number, holders: readonly Container[]): boolean {
+  const line = lineStartIn(text, startOfLine(text, start), holders);
+  const indent = columnAt(text, start, line) - line.column + line.spare;
+  return line.depth === holders.length && indent < 4;
 }
 
 /** Whether the words of a paragraph that may have grown are in no table, or in the one they were in before. */

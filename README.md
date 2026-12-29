@@ -138,7 +138,8 @@ wiring.
   Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them, or join a
   quote below. The fences stay where that is not enough, as around a line that starts another code block when the text
   below would go in it or the code holds nothing else, around indented lines that the list above would take in or that
-  would leave their own list item, and around the address of a link elsewhere, which a reader would no longer see. They
+  would leave their own list item, around indented lines right after a list marker when words below them in the item
+  would no longer have its indent, and around the address of a link elsewhere, which a reader would no longer see. They
   also stay around a link or picture that would be the first to use an address elsewhere.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
