@@ -117,7 +117,19 @@ const codes = [
   '  npm\n\nci',
   '\n\nnpm',
 ];
-const belowCode = ['', 'Zed', '===', '  more', '    x', '- a', '> a', 'See [Zed][g].'];
+const belowCode = [
+  '',
+  '- ',
+  '1. ',
+  '- \n- b',
+  'Zed',
+  '===',
+  '  more',
+  '    x',
+  '- a',
+  '> a',
+  'See [Zed][g].',
+];
 
 const fencedTexts = aboveCode.flatMap((above) =>
   codes.flatMap((code) =>
@@ -141,6 +153,7 @@ const heldTexts = [
   '- a\n\n    ',
   '1. a\n\n    ',
   '  ',
+  '- >   ',
 ].flatMap((marker) =>
   codes.flatMap((code) =>
     ['', '\nZed', '\n\nZed'].map((below) => {
@@ -204,6 +217,24 @@ describe('code that loses its fences between other blocks', () => {
       ({ before, after }) =>
         JSON.stringify(holdersOfCode(press('codeBlock', after).text)) !==
         JSON.stringify(holdersOfCode(before.text)),
+    );
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('keeps every list item around it', () => {
+    const markersIn = (text: string) => {
+      let count = 0;
+      contentTree(text).tree.iterate({
+        enter: ({ name }) => {
+          count += name === 'ListMark' ? 1 : 0;
+        },
+      });
+      return count;
+    };
+
+    const wrong = unfenced.filter(
+      ({ before, after }) => markersIn(after.text) < markersIn(before.text),
     );
 
     expect(wrong).toEqual([]);

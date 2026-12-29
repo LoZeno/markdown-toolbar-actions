@@ -12,6 +12,9 @@ const blankOrQuoted = /^[ \t\r>]*$/;
 const lists = new Set(['Document', 'BulletList', 'OrderedList']);
 const markers = new Set(['ListMark', 'QuoteMark']);
 
+/** The name of a quote or list item without any words among the other blocks. */
+const emptyContainer = 'Empty';
+
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
 
@@ -26,7 +29,11 @@ interface Container extends Range {
 }
 
 /** A container whose end is not known yet. */
-type OpenContainer = Container & { end: number };
+type OpenContainer = Container & {
+  end: number;
+  /** How many blocks came before it, which tells whether it has any itself. */
+  readonly leavesBefore: number;
+};
 
 interface ItemStart {
   readonly lineStart: number;
@@ -39,7 +46,7 @@ interface ItemStart {
   readonly width: number;
 }
 
-/** A paragraph, heading, code block, divider or line with an address. */
+/** A paragraph, heading, code block, divider or line with an address, or a quote or list item with none of these. */
 interface Leaf extends Range {
   readonly name: string;
   readonly holders: readonly Container[];
@@ -132,6 +139,7 @@ function blocksOf(text: string): Blocks {
           start: from,
           end: from,
           item: name === 'ListItem' ? itemStart(text, node, holders) : null,
+          leavesBefore: leaves.length,
         };
         containers.push(container);
         holders = [...holders, container];
@@ -144,7 +152,7 @@ function blocksOf(text: string): Blocks {
         phrases.push({ start: from, end: to });
       }
     },
-    leave: ({ name }) => {
+    leave: ({ name, node }) => {
       if (name === 'ListItem' || name === 'Blockquote') {
         const [closed] = holders.slice(-1);
         if (closed !== undefined) {
@@ -152,6 +160,15 @@ function blocksOf(text: string): Blocks {
         }
         holders = holders.slice(0, -1);
         quotes = name === 'Blockquote' ? quotes.slice(0, -1) : quotes;
+        if (closed?.leavesBefore === leaves.length) {
+          leaves.push({
+            name: emptyContainer,
+            start: closed.start,
+            end: closed.end,
+            holders,
+            node,
+          });
+        }
         const around = holders.at(-1);
         if (closed !== undefined && around !== undefined) {
           around.end = Math.max(around.end, closed.end);
@@ -313,7 +330,9 @@ function wholeBlocks(
 ): Range {
   const partial = new Set<Range>(containers);
   const whole = [
-    ...leaves.filter(({ name }) => withParagraphs || name !== 'Paragraph'),
+    ...leaves.filter(
+      ({ name }) => name !== emptyContainer && (withParagraphs || name !== 'Paragraph'),
+    ),
     ...phrases,
     ...leaves.flatMap((leaf) => (leaf.name === 'Paragraph' ? (tableIn(text, leaf) ?? []) : [])),
   ];
@@ -386,7 +405,10 @@ function withFences(selection: TextSelection, blocks: Blocks, lines: Range): Tex
   const result = edited(text, edits);
   const move = moverAfter(edits);
   const after = blocksOf(result);
-  const expected = blocks.leaves.flatMap((leaf) => partsBeside(text, leaf, lines));
+  const filled = new Set(holders.map(({ start }) => start));
+  const expected = blocks.leaves
+    .filter(({ name, start }) => name !== emptyContainer || !filled.has(start))
+    .flatMap((leaf) => partsBeside(text, leaf, lines));
   const isRight =
     after.leaves.length === expected.length + 1 &&
     changedLeaves(expected, blocks, after, move, false).length === 0 &&
@@ -421,12 +443,13 @@ function holdersOfEmptyLine(text: string, line: Range): readonly Container[] {
   const holders = blocksOf(typed).containers.filter((one) => touches(one, line));
   const { depth } = lineStartIn(typed, line.start, holders);
   // With the letter, words right below the line would be in the item too, so the text itself tells what goes on there.
-  const goingOn = new Set(
-    blocksOf(text)
-      .containers.filter(({ end }) => end > line.end)
-      .map(({ start }) => start),
+  const around = blocksOf(text).containers.filter(
+    ({ start, end }) => start < line.start && end > line.end,
   );
-  return holders.filter(({ start }, index) => index < depth || goingOn.has(start));
+  const goingOn = new Set(around.map(({ start }) => start));
+  const found = holders.filter(({ start }, index) => index < depth || goingOn.has(start));
+  // Below a heading, code or another blank line, the letter would be outside an item that goes on further down.
+  return around.length > found.length ? around : found;
 }
 
 /** The fence for some code: longer than any row of backticks in it. */
@@ -566,7 +589,10 @@ function misplacedIn(
       next += 1;
     }
     for (let index = next; (leaves[index]?.start ?? Infinity) <= lines.end; index += 1) {
-      const around = leaves[index]?.holders.filter(({ start }) => start < wordsStart) ?? [];
+      const leaf = leaves[index];
+      const holders =
+        leaf?.name === emptyContainer ? [...leaf.holders, leaf] : (leaf?.holders ?? []);
+      const around = holders.filter(({ start }) => start < wordsStart);
       if (around.length !== code.holders.length) {
         return true;
       }
@@ -647,7 +673,7 @@ function editsWithoutFences(
   }
   const { position, spare } = lineStartIn(text, lines.start, holders);
   const opening = holders.some(({ item }) => item?.lineStart === openLine)
-    ? { start, end: position, text: ' '.repeat(spare) }
+    ? { start: outer.position, end: position, text: ' '.repeat(spare) }
     : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : '' };
   const outdented: Edit[] = [];
   if (indent > 0) {

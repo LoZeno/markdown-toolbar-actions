@@ -4937,6 +4937,7 @@ var MarkdownActions = (() => {
   var blankOrQuoted = /^[ \t\r>]*$/;
   var lists = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList"]);
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
+  var emptyContainer = "Empty";
   var widestGap = 4;
   var mostCharacters = 1e7;
   function toggleCodeBlock(selection) {
@@ -4981,7 +4982,8 @@ var MarkdownActions = (() => {
             name: `${node.parent?.name} ${name2}`,
             start: from,
             end: from,
-            item: name2 === "ListItem" ? itemStart(text, node, holders) : null
+            item: name2 === "ListItem" ? itemStart(text, node, holders) : null,
+            leavesBefore: leaves.length
           };
           containers3.push(container);
           holders = [...holders, container];
@@ -4994,7 +4996,7 @@ var MarkdownActions = (() => {
           phrases2.push({ start: from, end: to });
         }
       },
-      leave: ({ name: name2 }) => {
+      leave: ({ name: name2, node }) => {
         if (name2 === "ListItem" || name2 === "Blockquote") {
           const [closed] = holders.slice(-1);
           if (closed !== void 0) {
@@ -5002,6 +5004,15 @@ var MarkdownActions = (() => {
           }
           holders = holders.slice(0, -1);
           quotes = name2 === "Blockquote" ? quotes.slice(0, -1) : quotes;
+          if (closed?.leavesBefore === leaves.length) {
+            leaves.push({
+              name: emptyContainer,
+              start: closed.start,
+              end: closed.end,
+              holders,
+              node
+            });
+          }
           const around = holders.at(-1);
           if (closed !== void 0 && around !== void 0) {
             around.end = Math.max(around.end, closed.end);
@@ -5126,7 +5137,9 @@ var MarkdownActions = (() => {
   function wholeBlocks(text, { containers: containers3, leaves, phrases: phrases2 }, lines, withParagraphs) {
     const partial = new Set(containers3);
     const whole = [
-      ...leaves.filter(({ name: name2 }) => withParagraphs || name2 !== "Paragraph"),
+      ...leaves.filter(
+        ({ name: name2 }) => name2 !== emptyContainer && (withParagraphs || name2 !== "Paragraph")
+      ),
       ...phrases2,
       ...leaves.flatMap((leaf) => leaf.name === "Paragraph" ? tableIn(text, leaf) ?? [] : [])
     ];
@@ -5191,7 +5204,8 @@ var MarkdownActions = (() => {
     const result = edited(text, edits);
     const move = moverAfter(edits);
     const after = blocksOf(result);
-    const expected = blocks.leaves.flatMap((leaf) => partsBeside(text, leaf, lines));
+    const filled = new Set(holders.map(({ start }) => start));
+    const expected = blocks.leaves.filter(({ name: name2, start }) => name2 !== emptyContainer || !filled.has(start)).flatMap((leaf) => partsBeside(text, leaf, lines));
     const isRight = after.leaves.length === expected.length + 1 && changedLeaves(expected, blocks, after, move, false).length === 0 && after.leaves.some(
       (leaf) => leaf.name === "FencedCode" && leaf.end === move(lines.end) + closing.length && hasSameHolders(leaf.holders, holders)
     );
@@ -5210,10 +5224,12 @@ var MarkdownActions = (() => {
     const typed = `${text.slice(0, line.end)}x${text.slice(line.end)}`;
     const holders = blocksOf(typed).containers.filter((one) => touches(one, line));
     const { depth } = lineStartIn(typed, line.start, holders);
-    const goingOn = new Set(
-      blocksOf(text).containers.filter(({ end }) => end > line.end).map(({ start }) => start)
+    const around = blocksOf(text).containers.filter(
+      ({ start, end }) => start < line.start && end > line.end
     );
-    return holders.filter(({ start }, index) => index < depth || goingOn.has(start));
+    const goingOn = new Set(around.map(({ start }) => start));
+    const found = holders.filter(({ start }, index) => index < depth || goingOn.has(start));
+    return around.length > found.length ? around : found;
   }
   function fenceFor(code) {
     const longest = (code.match(/`+/g) ?? []).reduce((most, { length }) => Math.max(most, length), 2);
@@ -5306,7 +5322,9 @@ var MarkdownActions = (() => {
         next += 1;
       }
       for (let index = next; (leaves[index]?.start ?? Infinity) <= lines.end; index += 1) {
-        const around = leaves[index]?.holders.filter(({ start }) => start < wordsStart) ?? [];
+        const leaf = leaves[index];
+        const holders = leaf?.name === emptyContainer ? [...leaf.holders, leaf] : leaf?.holders ?? [];
+        const around = holders.filter(({ start }) => start < wordsStart);
         if (around.length !== code.holders.length) {
           return true;
         }
@@ -5368,7 +5386,7 @@ var MarkdownActions = (() => {
       return [...outdented2, { start, end: codeEnd, text: below, isBehind: true }];
     }
     const { position, spare } = lineStartIn(text, lines.start, holders);
-    const opening = holders.some(({ item }) => item?.lineStart === openLine) ? { start, end: position, text: " ".repeat(spare) } : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : "" };
+    const opening = holders.some(({ item }) => item?.lineStart === openLine) ? { start: outer.position, end: position, text: " ".repeat(spare) } : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : "" };
     const outdented = [];
     if (indent > 0) {
       for (let line = lines.start; line <= lines.end; line = endOfLine(text, line) + 1) {
