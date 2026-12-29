@@ -5098,13 +5098,20 @@ var MarkdownActions = (() => {
     ];
     const byStart3 = [...whole, ...containers3].sort((one, other) => one.start - other.start);
     const byEnd = [...byStart3].sort((one, other) => other.end - one.end);
-    const grown = (range2, one) => !touches(one, range2) || partial.has(one) && holdsLines(text, one, range2) ? range2 : {
-      start: Math.min(range2.start, startOfLine(text, one.start)),
-      end: Math.max(range2.end, endOfWords(text, one.end))
+    const grownOver = (range2, blocks) => {
+      let { start, end } = range2;
+      for (const one of blocks) {
+        const current = { start, end };
+        if (touches(one, current) && !(partial.has(one) && holdsLines(text, one, current))) {
+          start = Math.min(start, startOfLine(text, one.start));
+          end = Math.max(end, endOfWords(text, one.end));
+        }
+      }
+      return { start, end };
     };
     let range = lines;
     for (; ; ) {
-      const next = byEnd.reduce(grown, byStart3.reduce(grown, range));
+      const next = grownOver(grownOver(range, byStart3), byEnd);
       if (next.start === range.start && next.end === range.end) {
         return range;
       }

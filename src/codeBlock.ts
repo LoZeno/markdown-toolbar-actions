@@ -309,16 +309,20 @@ function wholeBlocks(
   // Growing by one block at a time would search all of them for each line of a long paragraph.
   const byStart = [...whole, ...containers].sort((one, other) => one.start - other.start);
   const byEnd = [...byStart].sort((one, other) => other.end - one.end);
-  const grown = (range: Range, one: Range) =>
-    !touches(one, range) || (partial.has(one) && holdsLines(text, one, range))
-      ? range
-      : {
-          start: Math.min(range.start, startOfLine(text, one.start)),
-          end: Math.max(range.end, endOfWords(text, one.end)),
-        };
+  const grownOver = (range: Range, blocks: readonly Range[]) => {
+    let { start, end } = range;
+    for (const one of blocks) {
+      const current = { start, end };
+      if (touches(one, current) && !(partial.has(one) && holdsLines(text, one, current))) {
+        start = Math.min(start, startOfLine(text, one.start));
+        end = Math.max(end, endOfWords(text, one.end));
+      }
+    }
+    return { start, end };
+  };
   let range = lines;
   for (;;) {
-    const next = byEnd.reduce(grown, byStart.reduce(grown, range));
+    const next = grownOver(grownOver(range, byStart), byEnd);
     if (next.start === range.start && next.end === range.end) {
       return range;
     }
