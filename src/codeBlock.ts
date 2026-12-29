@@ -1,5 +1,6 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree, contentTreeAsShown } from './contentTree.js';
+import { type Edit, edited, type Move, moverAfter } from './edits.js';
 import {
   endOfLine,
   endOfWords,
@@ -10,6 +11,7 @@ import {
 } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
+import { widthOf } from './markedLine.js';
 import { contains, firstFrom, touches } from './ranges.js';
 import { tableIn } from './tables.js';
 import type { TextSelection } from './textSelection.js';
@@ -67,15 +69,6 @@ interface Blocks {
   /** Links, styled phrases and the like that go on over more than one line. */
   readonly phrases: readonly Range[];
 }
-
-/** Part of a text that a press replaces. */
-interface Edit extends Range {
-  readonly text: string;
-  /** Whether a position right at it stays before the new text. */
-  readonly isBehind?: boolean;
-}
-
-type Move = (position: number) => number;
 
 /** Where the words of a line start inside the containers around it. */
 interface LineStart {
@@ -241,11 +234,7 @@ function columnAt(
   position: number,
   from: { readonly position: number; readonly column: number },
 ): number {
-  let { column } = from;
-  for (let at = from.position; at < position; at += 1) {
-    column += text[at] === '\t' ? 4 - (column % 4) : 1;
-  }
-  return column;
+  return from.column + widthOf(text.slice(from.position, position), from.column);
 }
 
 /** Follows the markers and the indent of the containers on a line, as far as it has them. */
@@ -859,36 +848,4 @@ function selectionOfCode(
   // Without the indent of the fences, an end in front of the last line's words can be at the start of that line.
   const losesLine = lastPosition({ text: result, ...moved }) < moved.end;
   return losesLine ? { start: move(first), end: move(last) } : moved;
-}
-
-function edited(text: string, edits: readonly Edit[]): string {
-  let result = '';
-  let position = 0;
-  for (const edit of edits) {
-    result += text.slice(position, edit.start) + edit.text;
-    position = edit.end;
-  }
-  return result + text.slice(position);
-}
-
-/** Tells where a position of the text is after the edits, without going through all of them for each. */
-function moverAfter(edits: readonly Edit[]): Move {
-  const starts = edits.map(({ start }) => start);
-  let shift = 0;
-  const shifts = edits.map(({ start, end, text }) => {
-    const before = shift;
-    shift += text.length - (end - start);
-    return { before, after: shift };
-  });
-  return (position) => {
-    let index = firstFrom(starts, position + 1) - 1;
-    while (edits[index]?.start === position && edits[index]?.isBehind === true) {
-      index -= 1;
-    }
-    const edit = edits[index];
-    const { before, after } = shifts[index] ?? { before: 0, after: 0 };
-    return edit !== undefined && position < edit.end
-      ? edit.start + before + (edit.isBehind === true ? 0 : edit.text.length)
-      : position + after;
-  };
 }

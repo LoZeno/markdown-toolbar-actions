@@ -1,6 +1,7 @@
 import type { SyntaxNode } from '@lezer/common';
 import { withWholeCharacters } from './characters.js';
 import { contentTree, hasPairedParentheses } from './contentTree.js';
+import { type Edit, edited, moverOver } from './edits.js';
 import { endOfWordsAbove, startOfLine, wordsFinder } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import { marksOf, type NamedRange, type Range, withoutNewBoxes } from './markdownTree.js';
@@ -73,11 +74,6 @@ interface Link extends Range {
   /** What stays of it when it goes: its words, or its address when the words are still to be typed. */
   readonly kept: Range;
   readonly keeps: 'words' | 'address' | 'nothing' | 'everything';
-}
-
-/** A part of a text and what takes its place. */
-interface Edit extends Range {
-  readonly written: string;
 }
 
 /**
@@ -421,34 +417,9 @@ function innermost(nodes: readonly NamedRange[]): readonly NamedRange[] {
 /** What goes with a link, before and after what stays of it. */
 function editsOf({ start, end, kept }: Link): readonly Edit[] {
   return [
-    { start, end: kept.start, written: '' },
-    { start: kept.end, end, written: '' },
+    { start, end: kept.start, text: '' },
+    { start: kept.end, end, text: '' },
   ];
-}
-
-function edited(text: string, edits: readonly Edit[]): string {
-  let result = '';
-  let position = 0;
-  for (const { start, end, written } of edits) {
-    result += text.slice(position, start) + written;
-    position = end;
-  }
-  return result + text.slice(position);
-}
-
-/** Tells where a position of a text goes with the edits; one inside an edit goes to its end. */
-function moverOver(edits: readonly Edit[]): (position: number) => number {
-  const starts = edits.map(({ start }) => start);
-  let shift = 0;
-  const shifts = edits.map(({ start, end, written }) => {
-    shift += written.length - (end - start);
-    return shift;
-  });
-  return (position) => {
-    const count = firstFrom(starts, position);
-    const last = edits[count - 1];
-    return last === undefined ? position : Math.max(position, last.end) + (shifts[count - 1] ?? 0);
-  };
 }
 
 /** Whether Markdown finds the same in a text with links as in the text without them, apart from the links. */
@@ -469,7 +440,7 @@ interface Readings {
 
 function readingsOf(linked: string, links: readonly Link[], plain: string): Readings {
   const edits = links.flatMap((link): readonly Edit[] =>
-    link.keeps === 'nothing' ? [{ start: link.start, end: link.end, written: ',' }] : editsOf(link),
+    link.keeps === 'nothing' ? [{ start: link.start, end: link.end, text: ',' }] : editsOf(link),
   );
   const typed = links.some(({ keeps }) => keeps === 'nothing') ? edited(linked, edits) : plain;
   const moved = moverOver(edits);

@@ -26708,5 +26708,30 @@
       "start": 5,
       "end": 22
     }
+  },
+  {
+    "name": "codeBlock gives rows right below a list item its indent",
+    "button": "codeBlock",
+    "text": "- y\n| a | b |\n| - | - |\n| 1 | 2 |",
+    "start": 28,
+    "end": 28,
+    "expected": {
+      "text": "- y\n  ```\n  | a | b |\n  | - | - |\n  | 1 | 2 |\n  ```",
+      "start": 40,
+      "end": 40
+    }
+  },
+  {
+    "name": "codeBlock gives rows right below a list item its indent, pressed twice",
+    "button": "codeBlock",
+    "text": "- y\n| a | b |\n| - | - |\n| 1 | 2 |",
+    "start": 28,
+    "end": 28,
+    "presses": 2,
+    "expected": {
+      "text": "- y\n  | a | b |\n  | - | - |\n  | 1 | 2 |",
+      "start": 4,
+      "end": 39
+    }
   }
 ]

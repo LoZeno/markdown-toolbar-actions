@@ -4643,6 +4643,106 @@ var MarkdownActions = (() => {
     return text.slice(from + 1, to - 1).trim().replace(/\s+/g, " ").toLowerCase();
   }
 
+  // src/ranges.ts
+  function isFilled({ start, end }) {
+    return start < end;
+  }
+  function overlaps(one, other) {
+    return one.start < other.end && other.start < one.end;
+  }
+  function contains(outer, inner) {
+    return outer.start <= inner.start && inner.end <= outer.end;
+  }
+  function overlapOf(one, other) {
+    return { start: Math.max(one.start, other.start), end: Math.min(one.end, other.end) };
+  }
+  function spanOf(range, others) {
+    return others.reduce(
+      (span, { start, end }) => ({
+        start: Math.min(span.start, start),
+        end: Math.max(span.end, end)
+      }),
+      range
+    );
+  }
+  function cut(range, { start, end }) {
+    return [
+      { start: range.start, end: Math.min(range.end, start) },
+      { start: Math.max(range.start, end), end: range.end }
+    ].filter(isFilled);
+  }
+  function finderOfThoseBeside(ranges) {
+    let furthest = 0;
+    const furthestEnds = ranges.map(({ end }) => {
+      furthest = Math.max(furthest, end);
+      return furthest;
+    });
+    const starts = ranges.map(({ start }) => start);
+    return ({ start, end }) => ranges.slice(firstFrom(furthestEnds, start), firstFrom(starts, end + 1));
+  }
+  function finderOfThoseOver(ranges) {
+    const beside = finderOfThoseBeside(ranges);
+    return (range) => beside(range).filter((one) => overlaps(one, range));
+  }
+  function firstFrom(numbers, least) {
+    let low = 0;
+    let high = numbers.length;
+    while (low < high) {
+      const middle = low + high >> 1;
+      if ((numbers[middle] ?? 0) < least) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
+  }
+  function touches(one, other) {
+    return one.start <= other.end && other.start <= one.end;
+  }
+
+  // src/edits.ts
+  function edited(text, edits) {
+    let result = "";
+    let position = 0;
+    for (const edit of edits) {
+      result += text.slice(position, edit.start) + edit.text;
+      position = edit.end;
+    }
+    return result + text.slice(position);
+  }
+  function moverOver(edits) {
+    const starts = edits.map(({ start }) => start);
+    let shift = 0;
+    const shifts = edits.map(({ start, end, text }) => {
+      shift += text.length - (end - start);
+      return shift;
+    });
+    return (position) => {
+      const count = firstFrom(starts, position);
+      const last = edits[count - 1];
+      return last === void 0 ? position : Math.max(position, last.end) + (shifts[count - 1] ?? 0);
+    };
+  }
+  function moverAfter(edits) {
+    const starts = edits.map(({ start }) => start);
+    let shift = 0;
+    const shifts = edits.map(({ start, end, text }) => {
+      const before = shift;
+      shift += text.length - (end - start);
+      return { before, after: shift };
+    });
+    return (position) => {
+      let index = firstFrom(starts, position + 1) - 1;
+      while (edits[index]?.start === position && edits[index]?.isBehind === true) {
+        index -= 1;
+      }
+      const edit = edits[index];
+      const { before, after } = shifts[index] ?? { before: 0, after: 0 };
+      return edit !== void 0 && position < edit.end ? edit.start + before + (edit.isBehind === true ? 0 : edit.text.length) : position + after;
+    };
+  }
+
   // src/markdownTree.ts
   function characterOf(marker) {
     return marker === "~~" ? "~" : "*";
@@ -4881,62 +4981,91 @@ var MarkdownActions = (() => {
     return pressedInHalves(lines.slice(half), pressAll, first);
   }
 
-  // src/ranges.ts
-  function isFilled({ start, end }) {
-    return start < end;
-  }
-  function overlaps(one, other) {
-    return one.start < other.end && other.start < one.end;
-  }
-  function contains(outer, inner) {
-    return outer.start <= inner.start && inner.end <= outer.end;
-  }
-  function overlapOf(one, other) {
-    return { start: Math.max(one.start, other.start), end: Math.min(one.end, other.end) };
-  }
-  function spanOf(range, others) {
-    return others.reduce(
-      (span, { start, end }) => ({
-        start: Math.min(span.start, start),
-        end: Math.max(span.end, end)
-      }),
-      range
-    );
-  }
-  function cut(range, { start, end }) {
-    return [
-      { start: range.start, end: Math.min(range.end, start) },
-      { start: Math.max(range.start, end), end: range.end }
-    ].filter(isFilled);
-  }
-  function finderOfThoseBeside(ranges) {
-    let furthest = 0;
-    const furthestEnds = ranges.map(({ end }) => {
-      furthest = Math.max(furthest, end);
-      return furthest;
-    });
-    const starts = ranges.map(({ start }) => start);
-    return ({ start, end }) => ranges.slice(firstFrom(furthestEnds, start), firstFrom(starts, end + 1));
-  }
-  function finderOfThoseOver(ranges) {
-    const beside = finderOfThoseBeside(ranges);
-    return (range) => beside(range).filter((one) => overlaps(one, range));
-  }
-  function firstFrom(numbers, least) {
-    let low = 0;
-    let high = numbers.length;
-    while (low < high) {
-      const middle = low + high >> 1;
-      if ((numbers[middle] ?? 0) < least) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
+  // src/markedLine.ts
+  var quoteMarker = /^[^\S\r\n]*> ?/;
+  var spacesBefore = /^[^\S\r\n]*/;
+  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
+  var endsInListMarker = /[-*+.)] $/;
+  var boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]+|(?=\r?$))/;
+  var taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]+|$)/;
+  var markersAfterMarker = /^(?: {0,3}(?:[-*+]|\d{1,9}[.)]) )*(?: {0,3}#{1,6} )?/;
+  var widestGap = 4;
+  function markedLine(text, { start, end }) {
+    const quotes = [];
+    let rest = text.slice(start, end);
+    for (let quote = quoteMarker.exec(rest); quote !== null; quote = quoteMarker.exec(rest)) {
+      quotes.push(quote[0]);
+      rest = rest.slice(quote[0].length);
     }
-    return low;
+    const indent = spacesBefore.exec(rest)?.[0] ?? "";
+    const marked = rest.slice(indent.length);
+    const listed = markersOfLine.exec(marked)?.[0] ?? "";
+    const box2 = endsInListMarker.test(listed) ? boxAfterMarker.exec(marked.slice(listed.length)) : null;
+    const markers4 = listed + (box2?.[0] ?? "");
+    return { start, end, quotes, indent, markers: markers4, words: marked.slice(markers4.length) };
   }
-  function touches(one, other) {
-    return one.start <= other.end && other.start <= one.end;
+  function withAllMarkers(line) {
+    const isInItem = endsInListMarker.test(line.markers);
+    const more = isInItem ? markersAfterMarker.exec(line.words)?.[0] ?? "" : "";
+    const box2 = boxAfterMarker.exec(line.words.slice(more.length))?.[0] ?? "";
+    const added = more + box2;
+    return { ...line, markers: line.markers + added, words: line.words.slice(added.length) };
+  }
+  function startsWithQuote({ markers: markers4, words }) {
+    return endsInListMarker.test(markers4) && quoteMarker.test(words);
+  }
+  function taskMarkerOf(markers4) {
+    return `- [${/\[([xX])\]/.exec(markers4)?.[1] ?? " "}] `;
+  }
+  function markerKind(markers4) {
+    if (taskMarker.test(markers4)) {
+      return taskMarkerOf("");
+    }
+    return firstMarker(markers4).replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
+  }
+  function firstMarker(markers4) {
+    return taskMarker.exec(markers4)?.[0] ?? markers4.slice(0, markers4.indexOf(" ") + 1);
+  }
+  function markerWidth(marker, words) {
+    const beforeBox = taskMarker.exec(marker)?.[1];
+    if (beforeBox !== void 0) {
+      return beforeBox.length;
+    }
+    const more = words.length - words.replace(/^ +/, "").length;
+    return marker.length + (more < widestGap ? more : 0);
+  }
+  function listMarkerWidths({ markers: markers4, words }) {
+    const listed = /^[^#[]*/.exec(markers4)?.[0] ?? "";
+    const ends = [...listed.matchAll(/ (?! )/g)].map(({ index }) => index + 1);
+    return listed === markers4 && ends.length > 0 ? [...ends.slice(0, -1), markerWidth(listed, words)] : ends;
+  }
+  function columnIn(line, depth) {
+    const before = widthOf(line.quotes.slice(0, depth).join(""));
+    return widthOf(spacesIn(line, depth), before);
+  }
+  function indentedTo(line, depth, column) {
+    const spaces = spacesIn(line, depth);
+    if (columnIn(line, depth) === column) {
+      return line;
+    }
+    const widened = " ".repeat(column);
+    const quote = line.quotes[depth];
+    if (quote === void 0) {
+      return { ...line, indent: widened };
+    }
+    const quotes = [...line.quotes];
+    quotes[depth] = widened + quote.slice(spaces.length);
+    return { ...line, quotes };
+  }
+  function spacesIn({ quotes, indent }, depth) {
+    return spacesBefore.exec(quotes[depth] ?? indent)?.[0] ?? "";
+  }
+  function widthOf(part, before = 0) {
+    let column = before;
+    for (const character of part) {
+      column += character === "	" ? 4 - column % 4 : 1;
+    }
+    return column - before;
   }
 
   // src/tables.ts
@@ -4969,7 +5098,7 @@ var MarkdownActions = (() => {
   var lists = /* @__PURE__ */ new Set(["Document", "BulletList", "OrderedList"]);
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
   var emptyContainer = "Empty";
-  var widestGap = 4;
+  var widestGap2 = 4;
   var mostCharacters = 1e7;
   function toggleCodeBlock(selection) {
     const { text } = selection;
@@ -5082,7 +5211,7 @@ var MarkdownActions = (() => {
     const wordsColumn2 = columnAt(text, words, marker);
     const gap = wordsColumn2 - markerColumn;
     const isEmpty = words === endOfWords(text, words);
-    if (gap > 0 && gap <= widestGap && !isEmpty) {
+    if (gap > 0 && gap <= widestGap2 && !isEmpty) {
       return { lineStart, words, spare: 0, column: wordsColumn2, width: wordsColumn2 - outerColumn };
     }
     const first = Math.min(words, markerEnd + 1);
@@ -5091,11 +5220,7 @@ var MarkdownActions = (() => {
     return { lineStart, words: first, spare, column, width: markerColumn + 1 - outerColumn };
   }
   function columnAt(text, position, from) {
-    let { column } = from;
-    for (let at = from.position; at < position; at += 1) {
-      column += text[at] === "	" ? 4 - column % 4 : 1;
-    }
-    return column;
+    return from.column + widthOf(text.slice(from.position, position), from.column);
   }
   function lineStartIn(text, lineStart, holders) {
     let position = lineStart;
@@ -5536,33 +5661,6 @@ var MarkdownActions = (() => {
     const moved = { start: move(from), end: move(to) };
     const losesLine = lastPosition({ text: result, ...moved }) < moved.end;
     return losesLine ? { start: move(first), end: move(last) } : moved;
-  }
-  function edited(text, edits) {
-    let result = "";
-    let position = 0;
-    for (const edit of edits) {
-      result += text.slice(position, edit.start) + edit.text;
-      position = edit.end;
-    }
-    return result + text.slice(position);
-  }
-  function moverAfter(edits) {
-    const starts = edits.map(({ start }) => start);
-    let shift = 0;
-    const shifts = edits.map(({ start, end, text }) => {
-      const before = shift;
-      shift += text.length - (end - start);
-      return { before, after: shift };
-    });
-    return (position) => {
-      let index = firstFrom(starts, position + 1) - 1;
-      while (edits[index]?.start === position && edits[index]?.isBehind === true) {
-        index -= 1;
-      }
-      const edit = edits[index];
-      const { before, after } = shifts[index] ?? { before: 0, after: 0 };
-      return edit !== void 0 && position < edit.end ? edit.start + before + (edit.isBehind === true ? 0 : edit.text.length) : position + after;
-    };
   }
 
   // src/divider.ts
@@ -7126,93 +7224,6 @@ var MarkdownActions = (() => {
     return [...text.matchAll(/\\[^]|`+/g)].filter(([run]) => run.startsWith("`")).map(({ index, 0: run }) => ({ start: index, end: index + run.length })).filter((run) => codesAt(run).length === 0);
   }
 
-  // src/markedLine.ts
-  var quoteMarker = /^[^\S\r\n]*> ?/;
-  var spacesBefore = /^[^\S\r\n]*/;
-  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
-  var endsInListMarker = /[-*+.)] $/;
-  var boxAfterMarker = /^ {0,3}\[[ xX]\](?:[ \t]+|(?=\r?$))/;
-  var taskMarker = /^([^\s#]+ {1,4})\[[ xX]\](?:[ \t]+|$)/;
-  var markersAfterMarker = /^(?: {0,3}(?:[-*+]|\d{1,9}[.)]) )*(?: {0,3}#{1,6} )?/;
-  var widestGap2 = 4;
-  function markedLine(text, { start, end }) {
-    const quotes = [];
-    let rest = text.slice(start, end);
-    for (let quote = quoteMarker.exec(rest); quote !== null; quote = quoteMarker.exec(rest)) {
-      quotes.push(quote[0]);
-      rest = rest.slice(quote[0].length);
-    }
-    const indent = spacesBefore.exec(rest)?.[0] ?? "";
-    const marked = rest.slice(indent.length);
-    const listed = markersOfLine.exec(marked)?.[0] ?? "";
-    const box2 = endsInListMarker.test(listed) ? boxAfterMarker.exec(marked.slice(listed.length)) : null;
-    const markers4 = listed + (box2?.[0] ?? "");
-    return { start, end, quotes, indent, markers: markers4, words: marked.slice(markers4.length) };
-  }
-  function withAllMarkers(line) {
-    const isInItem = endsInListMarker.test(line.markers);
-    const more = isInItem ? markersAfterMarker.exec(line.words)?.[0] ?? "" : "";
-    const box2 = boxAfterMarker.exec(line.words.slice(more.length))?.[0] ?? "";
-    const added = more + box2;
-    return { ...line, markers: line.markers + added, words: line.words.slice(added.length) };
-  }
-  function startsWithQuote({ markers: markers4, words }) {
-    return endsInListMarker.test(markers4) && quoteMarker.test(words);
-  }
-  function taskMarkerOf(markers4) {
-    return `- [${/\[([xX])\]/.exec(markers4)?.[1] ?? " "}] `;
-  }
-  function markerKind(markers4) {
-    if (taskMarker.test(markers4)) {
-      return taskMarkerOf("");
-    }
-    return firstMarker(markers4).replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
-  }
-  function firstMarker(markers4) {
-    return taskMarker.exec(markers4)?.[0] ?? markers4.slice(0, markers4.indexOf(" ") + 1);
-  }
-  function markerWidth(marker, words) {
-    const beforeBox = taskMarker.exec(marker)?.[1];
-    if (beforeBox !== void 0) {
-      return beforeBox.length;
-    }
-    const more = words.length - words.replace(/^ +/, "").length;
-    return marker.length + (more < widestGap2 ? more : 0);
-  }
-  function listMarkerWidths({ markers: markers4, words }) {
-    const listed = /^[^#[]*/.exec(markers4)?.[0] ?? "";
-    const ends = [...listed.matchAll(/ (?! )/g)].map(({ index }) => index + 1);
-    return listed === markers4 && ends.length > 0 ? [...ends.slice(0, -1), markerWidth(listed, words)] : ends;
-  }
-  function columnIn(line, depth) {
-    const before = widthOf(line.quotes.slice(0, depth).join(""));
-    return widthOf(spacesIn(line, depth), before);
-  }
-  function indentedTo(line, depth, column) {
-    const spaces = spacesIn(line, depth);
-    if (columnIn(line, depth) === column) {
-      return line;
-    }
-    const widened = " ".repeat(column);
-    const quote = line.quotes[depth];
-    if (quote === void 0) {
-      return { ...line, indent: widened };
-    }
-    const quotes = [...line.quotes];
-    quotes[depth] = widened + quote.slice(spaces.length);
-    return { ...line, quotes };
-  }
-  function spacesIn({ quotes, indent }, depth) {
-    return spacesBefore.exec(quotes[depth] ?? indent)?.[0] ?? "";
-  }
-  function widthOf(part, before = 0) {
-    let column = before;
-    for (const character of part) {
-      column += character === "	" ? 4 - column % 4 : 1;
-    }
-    return column - before;
-  }
-
   // src/linePrefixes.ts
   var widestIndent2 = 3;
   function prefixLines(selection, prefix) {
@@ -7627,7 +7638,7 @@ var MarkdownActions = (() => {
   function withoutLinks(selection, links) {
     const { text } = selection;
     const edits = links.flatMap((link) => editsOf(link));
-    const written2 = edited2(text, edits);
+    const written2 = edited(text, edits);
     const { before, after } = readingsOf(text, links, written2);
     const isRight = JSON.stringify(before) === JSON.stringify(withoutNewBoxes(after, before));
     if (!isRight || !isSameWithoutUntyped(text, links, written2)) {
@@ -7654,18 +7665,18 @@ var MarkdownActions = (() => {
     const others = links.slice(0, -1).flatMap(editsOf);
     const start = moverOver(others)(last.start);
     const link = { start, end: start + last.end - last.start };
-    return changesNothingAround(start, written2, link, edited2(text, others));
+    return changesNothingAround(start, written2, link, edited(text, others));
   }
   function linksToKeep(text, links) {
     const { before, after, typed, moved } = readingsOf(
       text,
       links,
-      edited2(text, links.flatMap(editsOf))
+      edited(text, links.flatMap(editsOf))
     );
     const starts = links.map(({ start }) => moved(start));
     const kept = new Set(lastUsesOfAddresses(text, links));
     const last = links.at(-1);
-    if (last !== void 0 && !isSameWithoutUntyped(text, [last], edited2(text, editsOf(last)))) {
+    if (last !== void 0 && !isSameWithoutUntyped(text, [last], edited(text, editsOf(last)))) {
       kept.add(last);
     }
     for (const { start } of innermost(differencesOf(before, withoutNewBoxes(after, before)))) {
@@ -7706,31 +7717,9 @@ var MarkdownActions = (() => {
   }
   function editsOf({ start, end, kept }) {
     return [
-      { start, end: kept.start, written: "" },
-      { start: kept.end, end, written: "" }
+      { start, end: kept.start, text: "" },
+      { start: kept.end, end, text: "" }
     ];
-  }
-  function edited2(text, edits) {
-    let result = "";
-    let position = 0;
-    for (const { start, end, written: written2 } of edits) {
-      result += text.slice(position, start) + written2;
-      position = end;
-    }
-    return result + text.slice(position);
-  }
-  function moverOver(edits) {
-    const starts = edits.map(({ start }) => start);
-    let shift = 0;
-    const shifts = edits.map(({ start, end, written: written2 }) => {
-      shift += written2.length - (end - start);
-      return shift;
-    });
-    return (position) => {
-      const count = firstFrom(starts, position);
-      const last = edits[count - 1];
-      return last === void 0 ? position : Math.max(position, last.end) + (shifts[count - 1] ?? 0);
-    };
   }
   function changesOnlyLinks(linked, links, plain) {
     const { before, after } = readingsOf(linked, links, plain);
@@ -7738,9 +7727,9 @@ var MarkdownActions = (() => {
   }
   function readingsOf(linked, links, plain) {
     const edits = links.flatMap(
-      (link) => link.keeps === "nothing" ? [{ start: link.start, end: link.end, written: "," }] : editsOf(link)
+      (link) => link.keeps === "nothing" ? [{ start: link.start, end: link.end, text: "," }] : editsOf(link)
     );
-    const typed = links.some(({ keeps }) => keeps === "nothing") ? edited2(linked, edits) : plain;
+    const typed = links.some(({ keeps }) => keeps === "nothing") ? edited(linked, edits) : plain;
     const moved = moverOver(edits);
     const isLink = finderOfHolders(links.map(({ start, end }) => ({ start, end })));
     const isInEdit = finderOfHolders(edits);
