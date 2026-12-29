@@ -738,13 +738,14 @@ function outdentedStart(
 ): Range & { readonly spaces: string; readonly isWhole: boolean } {
   const { position, spare, column, depth } = lineStartIn(text, lineStart, holders);
   const isWhole = depth === holders.length;
+  const removed = isWhole ? indent : 0;
   let end = position;
   let width = spare;
-  while (isWhole && width < indent && end < text.length && ' \t'.includes(text.charAt(end))) {
+  while (width < removed && end < text.length && ' \t'.includes(text.charAt(end))) {
     end += 1;
     width = columnAt(text, end, { position, column }) - column + spare;
   }
-  const spaces = ' '.repeat(Math.max(0, width - indent));
+  const spaces = ' '.repeat(Math.max(0, width - removed));
   return { start: position, end, spaces, isWhole };
 }
 
