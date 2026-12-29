@@ -5153,6 +5153,7 @@ var MarkdownActions = (() => {
   var markers = /* @__PURE__ */ new Set(["ListMark", "QuoteMark"]);
   var emptyContainer = "Empty";
   var widestGap2 = 4;
+  var widestIndent2 = 3;
   var mostCharacters = 1e7;
   function toggleCodeBlock(selection) {
     const { text } = selection;
@@ -5317,7 +5318,7 @@ var MarkdownActions = (() => {
           }
         }
       } else {
-        while (step()) ;
+        for (let count = 0; count < widestIndent2 && step(); count += 1) ;
         if (text[position] !== ">") {
           return before;
         }
@@ -7330,7 +7331,7 @@ var MarkdownActions = (() => {
   }
 
   // src/linePrefixes.ts
-  var widestIndent2 = 3;
+  var widestIndent3 = 3;
   function prefixLines(selection, prefix) {
     const { text, start, end } = selection;
     const firstLine = startOfLine(text, start);
@@ -7360,7 +7361,7 @@ var MarkdownActions = (() => {
     return markers4 === "" && (isDashes || /^=+\s*$/.test(words));
   }
   function isCodeOutsideItem(text, line, firstLine) {
-    if (line.markers !== "" || columnIn(line, line.quotes.length) <= widestIndent2) {
+    if (line.markers !== "" || columnIn(line, line.quotes.length) <= widestIndent3) {
       return false;
     }
     const isInSelectedItem = marksOf(text).others.some(
@@ -7429,7 +7430,7 @@ var MarkdownActions = (() => {
     holder.items += 1;
     const marker = prefix(holder.items, line.markers);
     const movedColumn = column + holder.newColumn - holder.column;
-    const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent2);
+    const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent3);
     const width = markerWidth(marker, line.words);
     const oldWidths = kept === "" ? listMarkerWidths(line) : [markerWidth(old, line.words)];
     for (const [index, oldWidth] of (oldWidths.length > 0 ? oldWidths : [width]).entries()) {
@@ -7445,7 +7446,7 @@ var MarkdownActions = (() => {
   }
   function headingLine(line, holder, marker) {
     const column = columnIn(line, line.quotes.length);
-    const isCode = column > holder.newColumn + widestIndent2;
+    const isCode = column > holder.newColumn + widestIndent3;
     const before = isCode ? " ".repeat(holder.newColumn) : line.indent;
     const spaces = isCode ? " ".repeat(column - holder.newColumn) : "";
     return writtenLine(

@@ -27283,5 +27283,130 @@
       "start": 13,
       "end": 13
     }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text in an item in a quote",
+    "button": "codeBlock",
+    "text": "> - a\n      > more",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "> - ```\n>   a\n>         > more\n>   ```",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text in an item in a quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> - a\n      > more",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>         > more",
+      "start": 4,
+      "end": 22
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text in a quote",
+    "button": "codeBlock",
+    "text": "> Zed\n    > more",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> ```\n> Zed\n>     > more\n> ```",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text in a quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n    > more",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>     > more",
+      "start": 0,
+      "end": 18
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text with the caret on its line",
+    "button": "codeBlock",
+    "text": "> Zed\n    > more",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "> Zed\n> ```\n>     > more\n> ```",
+      "start": 21,
+      "end": 21
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text with the caret on its line, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n    > more",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>     > more",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text with all lines selected",
+    "button": "codeBlock",
+    "text": "> Zed\n    > more",
+    "start": 2,
+    "end": 16,
+    "expected": {
+      "text": "> ```\n> Zed\n>     > more\n> ```",
+      "start": 8,
+      "end": 24
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker that is text with all lines selected, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n    > more",
+    "start": 2,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>     > more",
+      "start": 2,
+      "end": 18
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker behind three spaces in the quote",
+    "button": "codeBlock",
+    "text": "> Zed\n   > more",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> ```\n> Zed\n> ```\n   > more",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock keeps a quote marker behind three spaces in the quote, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n   > more",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n   > more",
+      "start": 3,
+      "end": 3
+    }
   }
 ]

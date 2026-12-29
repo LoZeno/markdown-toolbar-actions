@@ -316,6 +316,53 @@ describe('code that loses its fences between other blocks', () => {
   });
 });
 
+/** Quoted words with a `>` on the next line, which is text when more than three spaces stand before it. */
+const quotedLines = ['> ', '> - ', '- > ', '> > ', '1. > '].flatMap((marker) =>
+  ['', '> '].flatMap((outer) =>
+    [0, 1, 2, 3, 4, 5, 6, 7, 8].flatMap((count) => {
+      const text = `${marker}Zed\n${outer}${' '.repeat(count)}> pays`;
+      return [text.indexOf('Zed'), text.indexOf('pays')].map((caret) => ({
+        text,
+        start: caret,
+        end: caret,
+      }));
+    }),
+  ),
+);
+
+/** How many `>` a reader sees. */
+function shownMarks(text: string): number {
+  let count = text.split('>').length - 1;
+  contentTree(text).tree.iterate({
+    enter: ({ name }) => {
+      count -= name === 'QuoteMark' ? 1 : 0;
+    },
+  });
+  return count;
+}
+
+describe('a code block around quoted lines', () => {
+  it('is put into every one of them', () => {
+    const same = quotedLines.filter((before) => press('codeBlock', before).text === before.text);
+    expect(same).toEqual([]);
+  });
+
+  it('never loses a quote marker that is text', () => {
+    const wrong = [...quotedLines, ...selections].filter(
+      (before) => shownMarks(press('codeBlock', before).text) < shownMarks(before.text),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('never loses one on the second press', () => {
+    const wrong = quotedLines.filter((before) => {
+      const { text } = press('codeBlock', press('codeBlock', before));
+      return shownMarks(text) < shownMarks(before.text);
+    });
+    expect(wrong).toEqual([]);
+  });
+});
+
 const spaces = [0, 1, 2, 3, 4, 5, 6].map((count) => ' '.repeat(count));
 
 /** Texts with only spaces after a list or quote marker, with the caret there and in words further down. */

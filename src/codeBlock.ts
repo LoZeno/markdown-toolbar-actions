@@ -27,6 +27,9 @@ const emptyContainer = 'Empty';
 /** Markdown counts more spaces than these after a list marker as part of the item's words. */
 const widestGap = 4;
 
+/** Markdown takes no quote marker behind more spaces than these. */
+const widestIndent = 3;
+
 /** How many characters a press may read, all reads of the text together, to find the fences that have to stay. */
 const mostCharacters = 10_000_000;
 
@@ -281,7 +284,8 @@ function lineStartIn(text: string, lineStart: number, holders: readonly Containe
         }
       }
     } else {
-      while (step());
+      // Behind more spaces, Markdown reads a `>` as words of the paragraph above.
+      for (let count = 0; count < widestIndent && step(); count += 1);
       if (text[position] !== '>') {
         return before;
       }
