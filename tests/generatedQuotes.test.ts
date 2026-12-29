@@ -122,9 +122,7 @@ function typedIn({ text, start }: TextSelection): string {
 }
 
 /** The items by their first lines, the other blocks with all their words, and code also with its tabs, in or out of quotes. */
-function blocksOf(original: string): readonly string[] {
-  // The parser puts words after a quote marker and a tab one column too far left.
-  const text = original.replaceAll('>\t', '>   ');
+function blocksOf(text: string): readonly string[] {
   const blocks: string[] = [];
   contentTree(text).tree.iterate({
     enter: ({ name, from, to }) => {

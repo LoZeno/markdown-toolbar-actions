@@ -9,6 +9,7 @@ import {
   type Line,
   type MarkdownParser,
 } from '@lezer/markdown';
+import { isBelowHeader } from './tableRows.js';
 
 // `package.json` pins the exact version of `@lezer/markdown`: the interfaces below name fields that its types leave out,
 // which any release may change without an error. An update must first pass the shared cases here.
@@ -17,6 +18,7 @@ const lessThan = '<'.charCodeAt(0);
 const backtick = '`'.charCodeAt(0);
 const backslash = '\\'.charCodeAt(0);
 const tilde = '~'.charCodeAt(0);
+const greaterThan = '>'.charCodeAt(0);
 
 const strikethrough: DelimiterType = { resolve: 'Strikethrough', mark: 'StrikethroughMark' };
 
@@ -92,8 +94,19 @@ function withParagraphEnds(parser: MarkdownParser): MarkdownParser {
 }
 
 /**
- * Corrects two rules for lines that go on with a block, which `configure` cannot do. The parser takes a `>` as a quote
- * marker also with too many spaces before it, and an item as filled when only spaces or a `\r` follow its marker.
+ * Moves a line to its words in a quote, from the `>` at a column. One column of a tab right after it belongs to the marker,
+ * and the others are indent of the words, where the parser takes either the whole tab or nothing of it.
+ */
+function moveIntoQuote(line: Line, marker: number, column: number): void {
+  const hasSpace = ' \t'.includes(line.text.charAt(marker + 1)) && marker + 1 < line.text.length;
+  line.moveBase(marker + (hasSpace ? 2 : 1));
+  line.baseIndent = column + (hasSpace ? 2 : 1);
+}
+
+/**
+ * Corrects three rules for lines that go on with a block, which `configure` cannot do. The parser takes a `>` as a quote
+ * marker also with too many spaces before it, all of a tab after it as part of the marker, and an item as filled when
+ * only spaces or a `\r` follow its marker.
  */
 function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
   const { skipContextMarkup } = parser as unknown as BlockContinuations;
@@ -101,9 +114,16 @@ function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
     parser.nodeSet.types.find(({ name }) => name === block)?.id ?? -1;
   const quote = typeOf('Blockquote');
   const item = typeOf('ListItem');
-  const continuesQuote: ContinuesBlock = (block, context, line) =>
-    line.indent <= line.baseIndent + widestIndent &&
-    skipContextMarkup[quote]?.(block, context, line) === true;
+  const continuesQuote: ContinuesBlock = (block, context, line) => {
+    const { pos, indent } = line;
+    const goesOn =
+      indent <= line.baseIndent + widestIndent &&
+      skipContextMarkup[quote]?.(block, context, line) === true;
+    if (goesOn) {
+      moveIntoQuote(line, pos, indent);
+    }
+    return goesOn;
+  };
   const continuesItem: ContinuesBlock = (block, context, line) => {
     if (block.isContinued !== true) {
       block.isContinued = true;
@@ -160,6 +180,43 @@ const taskParser: LeafBlockParser = {
     return true;
   },
 };
+
+const divider = /^-{3,}[ \t\r]*$/;
+
+/**
+ * Ends a paragraph below the rows of a table in it. The parser has no tables, and lets lines go on with a paragraph that
+ * no words can be in once the paragraph is a table: any list item, code, a divider, and lines outside its quote or item.
+ */
+class TableEnd implements LeafBlockParser {
+  private above: string;
+  private hasTable = false;
+
+  constructor(firstLine: string) {
+    this.above = firstLine;
+  }
+
+  nextLine(context: BlockContext, line: Line, leaf: LeafBlock): boolean {
+    const words = line.text.slice(line.pos);
+    const canBeRow =
+      (line as HeldLine).depth >= context.depth && line.indent <= line.baseIndent + widestIndent;
+    if (!this.hasTable) {
+      this.hasTable = canBeRow && isBelowHeader(words, this.above);
+      this.above = words;
+      return false;
+    }
+    if (canBeRow && !itemMarker.test(words) && !divider.test(words)) {
+      return false;
+    }
+    const { start, content } = leaf;
+    const children = context.parser.parseInline(content, start);
+    context.addLeafElement(leaf, context.elt('Paragraph', start, start + content.length, children));
+    return true;
+  }
+
+  finish(): boolean {
+    return false;
+  }
+}
 
 function isAfterEscapedBacktick(context: InlineContext, position: number): boolean {
   if (context.char(position - 1) !== backtick) {
@@ -225,6 +282,38 @@ export const contentParser = withBlockContinuations(
       remove: ['HTMLBlock'],
       defineNodes: ['Strikethrough', 'StrikethroughMark', 'TaskMarker'],
       parseBlock: [
+        {
+          name: 'TableEnd',
+          before: 'SetextHeading',
+          leaf: (_, { content }) => (box.test(content) ? null : new TableEnd(content)),
+        },
+        {
+          // The parser's own rule leaves a tab right after the marker to the words, with the wrong indent.
+          name: 'Blockquote',
+          parse(context, line) {
+            if (line.next !== greaterThan) {
+              return false;
+            }
+            const { pos, indent } = line;
+            const start = context.lineStart + pos;
+            context.startComposite('Blockquote', pos);
+            context.addElement(context.elt('QuoteMark', start, start + 1));
+            moveIntoQuote(line, pos, indent);
+            return null;
+          },
+        },
+        {
+          // The parser counts a `\r` after a marker and four spaces as one more space, and so starts a code block there.
+          name: 'BlankAfterMarker',
+          before: 'IndentedCode',
+          parse(context, line) {
+            if (line.pos < line.text.length) {
+              return false;
+            }
+            context.nextLine();
+            return true;
+          },
+        },
         {
           // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
           // the paragraph of a quote or of a list item that the line is not in, which the parser misses.

@@ -1,9 +1,9 @@
 # markdown-toolbar-actions
 
 The actions of a Markdown formatting toolbar: Bold, Italic, Heading (levels 1 to 6), Bulleted list, Numbered list,
-Quote, Inline code, Divider, Link, Image, Strikethrough and Task list. Give it a text, its selection and a button; it gives back
-the new text and the selection to show. It knows nothing about browsers, React or any other user interface, so any text
-box can use it.
+Quote, Inline code, Divider, Link, Image, Strikethrough, Task list and Code block. Give it a text, its selection and a
+button; it gives back the new text and the selection to show. It knows nothing about browsers, React or any other user
+interface, so any text box can use it.
 
 It finds the marks already in the text with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser
 instead of guessing with regular expressions. It started in
@@ -26,8 +26,8 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 ```
 
 `buttons` lists the button names: `bold`, `italic`, `heading`, `heading1` to `heading6`, `bulletedList`, `numberedList`,
-`blockquote`, `inlineCode`, `divider`, `link`, `image`, `strikethrough` and `taskList`. `heading` does the same as `heading2`. A
-selection may be given backwards or past the end of the text.
+`blockquote`, `inlineCode`, `divider`, `link`, `image`, `strikethrough`, `taskList` and `codeBlock`. `heading` does the
+same as `heading2`. A selection may be given backwards or past the end of the text.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each, but not the phrases
 that are struck through. A host can compare it with what its own Markdown renderer shows.
@@ -123,6 +123,24 @@ wiring.
   text of the `>`. All list markers of a line go, so `- 1. Zed` gives `- [ ] Zed`. The other buttons mark the words
   after the box, and at a caret in the box they go after it; one without a space behind it they leave alone. The host's
   own Markdown renderer has to know task lists, which are no part of CommonMark.
+- `codeBlock` puts a line of three backticks above and below the selected lines, or around the caret on an empty line.
+  The lines show as they are written, with their markers, and the fences get more backticks when the lines hold three or
+  more in a row. The block goes inside the innermost quote or list item that holds all the selected lines, so `- npm ci`
+  stays a list item with code in it, while two selected items become code with their markers. Of a task only the list
+  marker stays outside: its box shows as text in the code.
+- The press takes in the whole of what fences would cut in two: a heading, indented code, a table, a link or a styled
+  phrase over more than one line, and list items and quotes selected in part. One line of a paragraph can become code by
+  itself, unless the lines left of the paragraph would then be something else. The text stays as it is where a link or a
+  picture elsewhere would lose its address, or a line with an address its last use, and where another block would
+  change, as with indented code below an empty list item.
+- When all the selected lines are in blocks with fences, of backticks or tildes, Code block takes those fences away. At
+  a caret, or with only some of the lines selected, it selects all lines of the code. The words are then read as
+  Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them, also in a
+  quote or list item whose first or last line is empty, or join a quote below. The fences stay where that is not enough, as around a line that starts another code block when the text
+  below would go in it or the code holds nothing else, around indented lines that the list above would take in or that
+  would leave their own list item, around indented lines right after a list marker when words below them in the item
+  would no longer have its indent, and around the address of a link elsewhere, which a reader would no longer see. They
+  also stay around a link or picture that would be the first to use an address elsewhere.
 - For Bold, Italic, Strikethrough, Heading and the list buttons, each line or paragraph is marked by itself. Pictures
   alone on their line, dividers and code blocks are left alone.
 - When no marks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, Strikethrough on the
@@ -171,6 +189,17 @@ wiring.
   - Inline code twice makes one piece of code of several, or of code and the words beside it, does not put the backticks
     back that it took away around a caret, and leaves the spaces at the ends of code out. It makes code of several lines
     one piece on each line;
+  - Code block twice on code that had fences before writes fences of backticks without a language or an indent of their
+    own, and one block instead of several. Blank lines at the start or the end of the code come back outside the fences,
+    and code of only blank lines can come back with one of them. Code that is one list item or quote comes back inside
+    that item or quote, without its marker in the code. When the first line of code right after a list marker starts
+    with spaces, those count for the marker once the fences are gone, so the indent of the lines can come back
+    different. On other words it can select more lines than before, writes a tab that stands before words as spaces,
+    gives lines inside a list item or a quote that lack its indent or its marker the whole of it, before any spaces they
+    have, and leaves a blank line it put in. A line of `=` that gains it, as in `> a` with `===` right below, then makes
+    a heading of the words above it, and rows such as `| a |` above `| - |` make a table. So can an indented line below
+    a list item in a quote become a block of its own when more than that item is selected, as in `> Zed`, `> - a` and
+    `    - b`. Where the lines hold fences themselves, the second press can take those away too;
   - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings
     tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines inside a
     list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no spaces
@@ -183,6 +212,9 @@ wiring.
 struck ones; code blocks, dividers and the underlines of headings; the closing `##` of a heading such as `## Title ##`;
 pictures; inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits; and
 everything else, such as links and phrases with underscores.
+
+The parser has no tables. A rule of the library's own finds where one ends, as GitHub does: at a blank line, a list item,
+indented code or a divider, or at a line outside the quote or list item that the table is in.
 
 A line such as `2. b` right below a quoted paragraph starts a list, as CommonMark says. Some renderers, such as Markdig,
 read it as words of the quote instead.
@@ -248,6 +280,8 @@ so a second press may not give the original text back.
   another list further down, since the quote stays whole.
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on
   such a line makes the next one code.
+- When Code block takes the fences away, the words can join a paragraph right above or below, as in `Zed` right above
+  the first fence, since the lines of one paragraph look the same when the press before put the fences there.
 - When Inline code takes the backticks away, Markdown reads the words again: `` `*now*` `` becomes italic, and
   `` `- a` `` at the start of a line becomes a list item. In ``# `*` a`` the asterisk then counts as a marker of the line,
   so a second press leaves it as text.
@@ -305,9 +339,11 @@ CI fails when the committed bundle does not match `src`. The bundle includes the
 Dependabot's included, also needs `npm run bundle` and the rebuilt file committed with it.
 
 `tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same as the
-`wellFormed` cases. The texts are the same in every run. `tests/generatedCode.test.ts` does the
-same for Inline code. `tests/longText.test.ts` presses Bold, Italic, Quote and Inline code on long texts, and checks
-how long that takes or how often the text is read.
+`wellFormed` cases. The texts are the same in every run. `tests/generatedCode.test.ts` does the same for Inline code,
+and `tests/generatedCodeBlock.test.ts` checks where Code block puts its fences. `tests/generatedTabs.test.ts` compares
+each button on lines with a tab right after a quote marker with the same lines written with spaces.
+`tests/longText.test.ts` presses many of the buttons on long texts, and checks how long that takes or how often the text
+is read.
 
 ## Release
 
