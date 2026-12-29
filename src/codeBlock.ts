@@ -1,5 +1,5 @@
 import type { SyntaxNode } from '@lezer/common';
-import { contentTree } from './contentTree.js';
+import { contentTree, contentTreeAsShown } from './contentTree.js';
 import {
   endOfLine,
   endOfWords,
@@ -559,10 +559,8 @@ function withoutFences(
     const changed = changedLeaves(others, blocks, after, move, true);
     const misplaced = misplacedIn(text, unfenced, after, move);
     if (changed.length === 0 && misplaced.length === 0) {
-      return givesAddress(
-        result,
-        codes.map((code) => movedLines(text, code, move)),
-      )
+      const lines = codes.map((code) => movedLines(text, code, move));
+      return givesAddress(result, lines) || startsLongerCode(result, lines)
         ? null
         : { text: result, ...selectionOfCode(selection, codes, move) };
     }
@@ -617,6 +615,25 @@ function givesAddress(text: string, codes: readonly Range[]): boolean {
       isInCode({ start: from, end: withoutReturn(text, to) }) &&
       uses.some((use) => !isInCode({ start: use.from, end: use.to })),
   );
+}
+
+/** Whether four tildes that were code now start a code block with the text below in it, which `contentTree` leaves out. */
+function startsLongerCode(text: string, codes: readonly Range[]): boolean {
+  const withTildes = codes.filter(({ start, end }) => text.slice(start, end).includes('~~~~'));
+  if (withTildes.length === 0) {
+    return false;
+  }
+  let isLonger = false;
+  contentTreeAsShown(text).tree.iterate({
+    enter: ({ name, from, to }) => {
+      isLonger ||=
+        name === 'FencedCode' &&
+        withTildes.some(
+          ({ start, end }) => start <= from && from <= end && end < endOfWordsAbove(text, to),
+        );
+    },
+  });
+  return isLonger;
 }
 
 /** Asks for a blank line between the code and each changed block right beside it, and tells whether that is new. */
@@ -679,13 +696,15 @@ function editsWithoutFences(
     const outdented = editsWithoutIndent(text, openLine, holders, indent);
     return [...outdented, { start, end: codeEnd, text: below, isBehind: true }];
   }
-  const { position, spare } = lineStartIn(text, lines.start, holders);
-  const opening = holders.some(({ item }) => item?.lineStart === openLine)
-    ? { start: outer.position, end: position, text: ' '.repeat(spare) }
+  const isOnItemLine = holders.some(({ item }) => item?.lineStart === openLine);
+  const first = outdentedStart(text, lines.start, holders, indent);
+  const opening = isOnItemLine
+    ? { start: outer.position, end: first.end, text: first.spaces }
     : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : '' };
   const outdented: Edit[] = [];
   if (indent > 0) {
-    for (let line = lines.start; line <= lines.end; line = endOfLine(text, line) + 1) {
+    const from = isOnItemLine ? endOfLine(text, lines.start) + 1 : lines.start;
+    for (let line = from; line <= lines.end; line = endOfLine(text, line) + 1) {
       outdented.push(...editsWithoutIndent(text, line, holders, indent));
     }
   }
@@ -700,21 +719,33 @@ function editsWithoutIndent(
   holders: readonly Container[],
   indent: number,
 ): readonly Edit[] {
-  const { position, spare, column, depth } = lineStartIn(text, lineStart, holders);
-  if (indent === 0 || depth < holders.length) {
+  const { start, end, spaces, isWhole } = outdentedStart(text, lineStart, holders, indent);
+  if (indent === 0 || !isWhole) {
     return [];
   }
-  let end = position;
-  let spaces = spare;
-  while (spaces < indent && end < text.length && ' \t'.includes(text.charAt(end))) {
-    end += 1;
-    spaces = columnAt(text, end, { position, column }) - column + spare;
-  }
-  const left = ' '.repeat(Math.max(0, spaces - indent));
   if (text.slice(lineStart, end).includes('\t')) {
-    return [{ start: lineStart, end, text: prefixOf(holders) + left }];
+    return [{ start: lineStart, end, text: prefixOf(holders) + spaces }];
   }
-  return end > position ? [{ start: position, end, text: left }] : [];
+  return end > start ? [{ start, end, text: spaces }] : [];
+}
+
+/** Where a line goes on after its containers and an indent, with the spaces that a tab there leaves over. */
+function outdentedStart(
+  text: string,
+  lineStart: number,
+  holders: readonly Container[],
+  indent: number,
+): Range & { readonly spaces: string; readonly isWhole: boolean } {
+  const { position, spare, column, depth } = lineStartIn(text, lineStart, holders);
+  const isWhole = depth === holders.length;
+  let end = position;
+  let width = spare;
+  while (isWhole && width < indent && end < text.length && ' \t'.includes(text.charAt(end))) {
+    end += 1;
+    width = columnAt(text, end, { position, column }) - column + spare;
+  }
+  const spaces = ' '.repeat(Math.max(0, width - indent));
+  return { start: position, end, spaces, isWhole };
 }
 
 /** The selection after the fences are gone, with all lines of the code, so that a second press brings those back. */

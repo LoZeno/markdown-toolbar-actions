@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { contentTree } from '../src/contentTree.js';
+import { contentTree, contentTreeAsShown } from '../src/contentTree.js';
 import { press, type TextSelection } from '../src/index.js';
 
 /** Numbers from 0 up to 1 that are the same in every run, so that a failure can be repeated. */
@@ -115,6 +115,8 @@ const codes = [
   '[g]: a.md',
   '---',
   '===',
+  '~~~~',
+  '~~~~\nnpm',
   '| a |\n| - |',
   '  npm\n\nci',
   '\n\nnpm',
@@ -260,6 +262,25 @@ describe('code that loses its fences between other blocks', () => {
       ({ before, after }) =>
         !isWiderMarker(after.text) &&
         shownCode(press('codeBlock', after).text) !== shownCode(before.text),
+    );
+
+    expect(wrong).toEqual([]);
+  });
+
+  it('never takes the text below into another block of code', () => {
+    const endsInCode = ({ text }: TextSelection) => {
+      let end = 0;
+      contentTreeAsShown(text).tree.iterate({
+        enter: ({ name, to }) => {
+          end = name === 'FencedCode' ? Math.max(end, to) : end;
+        },
+      });
+      return end;
+    };
+
+    const wrong = unfenced.filter(
+      ({ before, after }) =>
+        before.text.trimEnd().endsWith('Zed') && endsInCode(after) >= after.text.trimEnd().length,
     );
 
     expect(wrong).toEqual([]);

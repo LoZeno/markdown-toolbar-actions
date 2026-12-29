@@ -5302,10 +5302,8 @@ var MarkdownActions = (() => {
       const changed2 = changedLeaves(others, blocks, after, move, true);
       const misplaced = misplacedIn(text, unfenced, after, move);
       if (changed2.length === 0 && misplaced.length === 0) {
-        return givesAddress(
-          result,
-          codes.map((code) => movedLines(text, code, move))
-        ) ? null : { text: result, ...selectionOfCode(selection, codes, move) };
+        const lines = codes.map((code) => movedLines(text, code, move));
+        return givesAddress(result, lines) || startsLongerCode(result, lines) ? null : { text: result, ...selectionOfCode(selection, codes, move) };
       }
       if (!keepApart(text, unfenced, changed2, misplaced)) {
         return null;
@@ -5341,6 +5339,21 @@ var MarkdownActions = (() => {
     return contentTree(text).addresses.some(
       ({ from, to, uses }) => isInCode({ start: from, end: withoutReturn(text, to) }) && uses.some((use) => !isInCode({ start: use.from, end: use.to }))
     );
+  }
+  function startsLongerCode(text, codes) {
+    const withTildes = codes.filter(({ start, end }) => text.slice(start, end).includes("~~~~"));
+    if (withTildes.length === 0) {
+      return false;
+    }
+    let isLonger = false;
+    contentTreeAsShown(text).tree.iterate({
+      enter: ({ name: name2, from, to }) => {
+        isLonger ||= name2 === "FencedCode" && withTildes.some(
+          ({ start, end }) => start <= from && from <= end && end < endOfWordsAbove(text, to)
+        );
+      }
+    });
+    return isLonger;
   }
   function keepApart(text, unfenced, changed2, misplaced) {
     const starts = new Set(changed2.map(({ start }) => startOfLine(text, start)));
@@ -5389,11 +5402,13 @@ var MarkdownActions = (() => {
       const outdented2 = editsWithoutIndent(text, openLine, holders, indent);
       return [...outdented2, { start, end: codeEnd, text: below, isBehind: true }];
     }
-    const { position, spare } = lineStartIn(text, lines.start, holders);
-    const opening = holders.some(({ item }) => item?.lineStart === openLine) ? { start: outer.position, end: position, text: " ".repeat(spare) } : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : "" };
+    const isOnItemLine = holders.some(({ item }) => item?.lineStart === openLine);
+    const first = outdentedStart(text, lines.start, holders, indent);
+    const opening = isOnItemLine ? { start: outer.position, end: first.end, text: first.spaces } : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : "" };
     const outdented = [];
     if (indent > 0) {
-      for (let line = lines.start; line <= lines.end; line = endOfLine(text, line) + 1) {
+      const from = isOnItemLine ? endOfLine(text, lines.start) + 1 : lines.start;
+      for (let line = from; line <= lines.end; line = endOfLine(text, line) + 1) {
         outdented.push(...editsWithoutIndent(text, line, holders, indent));
       }
     }
@@ -5401,21 +5416,26 @@ var MarkdownActions = (() => {
     return [opening, ...outdented, closing];
   }
   function editsWithoutIndent(text, lineStart, holders, indent) {
-    const { position, spare, column, depth } = lineStartIn(text, lineStart, holders);
-    if (indent === 0 || depth < holders.length) {
+    const { start, end, spaces, isWhole } = outdentedStart(text, lineStart, holders, indent);
+    if (indent === 0 || !isWhole) {
       return [];
     }
-    let end = position;
-    let spaces = spare;
-    while (spaces < indent && end < text.length && " 	".includes(text.charAt(end))) {
-      end += 1;
-      spaces = columnAt(text, end, { position, column }) - column + spare;
-    }
-    const left = " ".repeat(Math.max(0, spaces - indent));
     if (text.slice(lineStart, end).includes("	")) {
-      return [{ start: lineStart, end, text: prefixOf(holders) + left }];
+      return [{ start: lineStart, end, text: prefixOf(holders) + spaces }];
     }
-    return end > position ? [{ start: position, end, text: left }] : [];
+    return end > start ? [{ start, end, text: spaces }] : [];
+  }
+  function outdentedStart(text, lineStart, holders, indent) {
+    const { position, spare, column, depth } = lineStartIn(text, lineStart, holders);
+    const isWhole = depth === holders.length;
+    let end = position;
+    let width = spare;
+    while (isWhole && width < indent && end < text.length && " 	".includes(text.charAt(end))) {
+      end += 1;
+      width = columnAt(text, end, { position, column }) - column + spare;
+    }
+    const spaces = " ".repeat(Math.max(0, width - indent));
+    return { start: position, end, spaces, isWhole };
   }
   function selectionOfCode({ text, start, end }, codes, move) {
     const lines = codes.map(
