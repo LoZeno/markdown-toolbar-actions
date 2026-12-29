@@ -4,10 +4,14 @@ import {
   columnIn,
   firstMarker,
   indentedTo,
+  listMarkerWidths,
   markedLine,
   markerKind,
   markerWidth,
+  taskMarkerOf,
   widthOf,
+  startsWithQuote,
+  withAllMarkers,
   type MarkedLine,
 } from './markedLine.js';
 import type { TextSelection } from './textSelection.js';
@@ -21,27 +25,27 @@ const widestIndent = 3;
  * selected ones, dividers and code blocks get no prefix. What a list item holds stays in it when its marker becomes
  * wider or narrower. Selected lines stay selected; a caret stays where it was in its words, so typing goes on.
  */
-export function prefixLines(
-  selection: TextSelection,
-  prefix: (position: number) => string,
-): TextSelection {
+export function prefixLines(selection: TextSelection, prefix: Prefix): TextSelection {
   const { text, start, end } = selection;
   const firstLine = startOfLine(text, start);
   const endsAfterLine = end > start && text[end - 1] === '\n';
   const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
   const isOneLine = !text.slice(firstLine, lastLineEnd).includes('\n');
   // A heading always takes the place of the item, so it leaves nothing to put back for the lines the item held.
-  const isHeading = prefix(1).startsWith('#');
+  const isHeading = prefix(1, '').startsWith('#');
+  const kind = markerKind(prefix(1, ''));
+  const isTaskList = kind === taskMarkerOf('');
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
     .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
-    .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '')
+    .filter((line) => isOneLine || line.markers + line.words.trim() !== '')
     .filter((line) => !isUnderline(text, line))
-    .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
+    .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine))
+    .map((line) => (isTaskList && markerKind(line.markers) !== kind ? withAllMarkers(line) : line))
+    .filter((line) => !isTaskList || !startsWithQuote(line));
   if (lines.length === 0) {
     return selection;
   }
-  const kind = markerKind(prefix(1));
   const change: Change = {
     selected: { start: firstLine, end: lastLineEnd },
     lines: new Map(lines.map((line) => [line.start, line])),
@@ -89,6 +93,9 @@ function startsParagraph(text: string, line: MarkedLine): boolean {
   return false;
 }
 
+/** The marker for a line, from its position in its list and the markers it has. */
+type Prefix = (position: number, markers: string) => string;
+
 interface Change {
   /** From the start of the first selected line to the end of the last one. */
   readonly selected: Range;
@@ -96,7 +103,7 @@ interface Change {
   readonly lines: ReadonlyMap<number, MarkedLine>;
   readonly kind: string;
   /** Null when the press takes the markers away. */
-  readonly prefix: ((position: number) => string) | null;
+  readonly prefix: Prefix | null;
 }
 
 /** A line before and after the change, with how much of it stands before its words. */
@@ -133,14 +140,12 @@ function changedLines(
 ): ChangedText {
   const { selected, lines } = change;
   const items = marksOf(text).others.filter(({ name }) => name === 'ListItem');
-  const itemsByLine = new Map(
-    items
-      .map((item) => [startOfLine(text, item.start), item] as const)
-      .filter(([start]) => lines.has(start))
-      .reverse(),
-  );
+  const itemsByLine = new Map<number, NamedRange[]>([...lines.keys()].map((start) => [start, []]));
+  for (const item of items) {
+    itemsByLine.get(startOfLine(text, item.start))?.push(item);
+  }
   const holders = [wholeOf(0), ...itemsAround(text, items, selected.start)];
-  const last = [...itemsByLine.values()].reduce((end, item) => Math.max(end, item.end), 0);
+  const last = [...itemsByLine.values()].flat().reduce((end, item) => Math.max(end, item.end), 0);
   const end = endOfLine(text, Math.max(selected.end, last));
   let result = text.slice(0, selected.start);
   const changed: ChangedLine[] = [];
@@ -150,7 +155,7 @@ function changedLines(
     const head =
       line === undefined
         ? movedLine(markedLine(text, before), holders)
-        : prefixedLine(line, change, holders, itemsByLine.get(start)?.end ?? 0, widest.get(start));
+        : prefixedLine(line, change, holders, itemsByLine.get(start) ?? [], widest.get(start));
     const after = { start: result.length, end: result.length + head.written.length };
     changed.push({
       before,
@@ -175,7 +180,7 @@ function prefixedLine(
   line: MarkedLine,
   { kind, prefix }: Change,
   holders: Holder[],
-  end: number,
+  items: readonly Range[],
   widest = Infinity,
 ): WrittenLine {
   const depth = line.quotes.length;
@@ -192,21 +197,24 @@ function prefixedLine(
     return writtenLine(indentedTo(line, depth, Math.min(column, widest)), kept);
   }
   if (kind.startsWith('#')) {
-    return headingLine(moved, holder, prefix(1) + kept);
+    return headingLine(moved, holder, prefix(1, line.markers) + kept);
   }
   holder.items += 1;
-  const marker = prefix(holder.items);
+  const marker = prefix(holder.items, line.markers);
   const movedColumn = column + holder.newColumn - holder.column;
   const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent);
   const width = markerWidth(marker, line.words);
-  const oldWidth = /^[^#]/.test(old) ? markerWidth(old, line.words) : width;
-  holders.push({
-    depth,
-    column: column + oldWidth,
-    newColumn: newColumn + width,
-    end,
-    items: 0,
-  });
+  // The items of all the markers that go become one, so what each of them held moves to the words of the new one.
+  const oldWidths = kept === '' ? listMarkerWidths(line) : [markerWidth(old, line.words)];
+  for (const [index, oldWidth] of (oldWidths.length > 0 ? oldWidths : [width]).entries()) {
+    holders.push({
+      depth,
+      column: column + oldWidth,
+      newColumn: newColumn + width,
+      end: items[index]?.end ?? 0,
+      items: 0,
+    });
+  }
   return writtenLine(indentedTo(moved, depth, newColumn), marker + kept);
 }
 

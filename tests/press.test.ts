@@ -67,6 +67,7 @@ describe('press', () => {
       'link',
       'image',
       'strikethrough',
+      'taskList',
     ]);
   });
 });

@@ -5,6 +5,7 @@ import { toggleInlineCode } from './inlineCode.js';
 import { prefixLines } from './linePrefixes.js';
 import { toggleImage, toggleLink } from './link.js';
 import { forgetMarks } from './markdownTree.js';
+import { taskMarkerOf } from './markedLine.js';
 import { toggleQuote } from './quotes.js';
 import type { TextSelection } from './textSelection.js';
 
@@ -27,6 +28,7 @@ export const buttons = [
   'link',
   'image',
   'strikethrough',
+  'taskList',
 ] as const;
 
 export type Button = (typeof buttons)[number];
@@ -49,6 +51,7 @@ const actions: Readonly<Record<Button, (selection: TextSelection) => TextSelecti
   link: toggleLink,
   image: toggleImage,
   strikethrough: (selection) => wrap(selection, '~~'),
+  taskList: (selection) => prefixLines(selection, (_, markers) => taskMarkerOf(markers)),
 };
 
 /**

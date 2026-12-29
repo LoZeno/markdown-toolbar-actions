@@ -9,6 +9,8 @@ const libraryDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 const bundlePath = join(libraryDirectory, 'bundle', 'markdown-actions.js');
 const banner =
   '// markdown-toolbar-actions, MIT licence. Built from src by `npm run bundle`; do not edit. It defines the global `MarkdownActions`.';
+/** Safari before 16.4 refuses the whole script when a regular expression in it looks back. */
+const lookbehind = /\(\?<[=!]/;
 const packageDirectory = /^node_modules\/((?:@[^/]+\/)?[^/]+)\//;
 
 async function bundle() {
@@ -50,6 +52,12 @@ async function licences(metafile) {
 }
 
 const built = await bundle();
+if (lookbehind.test(built)) {
+  error(
+    'A regular expression with a lookbehind keeps the bundle from loading in Safari before 16.4.',
+  );
+  process.exit(1);
+}
 if (process.argv.includes('--check')) {
   const committed = await readFile(bundlePath, 'utf8').catch(() => '');
   if (committed !== built) {

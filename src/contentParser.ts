@@ -1,7 +1,11 @@
 import {
   parser as markdownParser,
+  type BlockContext,
   type DelimiterType,
+  type Element,
   type InlineContext,
+  type LeafBlock,
+  type LeafBlockParser,
   type Line,
   type MarkdownParser,
 } from '@lezer/markdown';
@@ -59,6 +63,12 @@ interface BlockContinuations {
 /** Markdown counts more spaces than these before a marker as code, or as words of the paragraph above. */
 const widestIndent = 3;
 
+const box = /^\[[ xX]\](?=[ \t\r]|$)/;
+
+const markerBeforeWords = /(?:^|[ \t>])(?:\d{1,9}[.)]|[-*+])$/;
+
+const underlineOfHeading = /^(?:=+|-+)[ \t\r]*$/;
+
 const emptyItem = /^[ \t]*(?:\d{1,9}[.)]|[-*+])[ \t\r]*\n$/;
 
 function endsAt(text: string, endsParagraph: EndsParagraph): boolean {
@@ -105,6 +115,51 @@ function withBlockContinuations(parser: MarkdownParser): MarkdownParser {
     skipContextMarkup: { ...skipContextMarkup, [quote]: continuesQuote, [item]: continuesItem },
   });
 }
+
+function boxAndWords(context: BlockContext, { start, content }: LeafBlock): Element[] {
+  const wordsStart = '[ ]'.length;
+  return [
+    context.elt('TaskMarker', start, start + wordsStart),
+    ...context.parser.parseInline(content.slice(wordsStart), start + wordsStart),
+  ];
+}
+
+/**
+ * Reads the words of a task, whose box is no words and no link. GitHub shows the box as text when the words are an
+ * underlined heading, but there too marks around it would keep it from being one once the underline is gone.
+ */
+const taskParser: LeafBlockParser = {
+  nextLine(context, line, leaf) {
+    const underline = underlineOfHeading.exec(line.text.slice(line.pos))?.[0];
+    const isInItem = (line as HeldLine).depth >= context.depth;
+    if (underline === undefined || !isInItem || line.indent > line.baseIndent + widestIndent) {
+      return false;
+    }
+    const start = context.lineStart + line.pos;
+    const end = start + underline.length;
+    const heading = underline.startsWith('=') ? 'SetextHeading1' : 'SetextHeading2';
+    // The quote markers before the underline, which the parser clears when it goes on to the next line.
+    const markers = [...line.markers];
+    context.nextLine();
+    context.addLeafElement(
+      leaf,
+      context.elt(heading, leaf.start, end, [
+        ...boxAndWords(context, leaf),
+        ...markers,
+        context.elt('HeaderMark', start, end),
+      ]),
+    );
+    return true;
+  },
+  finish(context, leaf) {
+    const { start, content } = leaf;
+    context.addLeafElement(
+      leaf,
+      context.elt('Paragraph', start, start + content.length, boxAndWords(context, leaf)),
+    );
+    return true;
+  },
+};
 
 function isAfterEscapedBacktick(context: InlineContext, position: number): boolean {
   if (context.char(position - 1) !== backtick) {
@@ -168,7 +223,7 @@ export const contentParser = withBlockContinuations(
   withParagraphEnds(
     markdownParser.configure({
       remove: ['HTMLBlock'],
-      defineNodes: ['Strikethrough', 'StrikethroughMark'],
+      defineNodes: ['Strikethrough', 'StrikethroughMark', 'TaskMarker'],
       parseBlock: [
         {
           // A number other than 1, or a marker without words, cannot end a paragraph beside it. It does start a list below
@@ -176,6 +231,19 @@ export const contentParser = withBlockContinuations(
           name: 'ItemBelowContainer',
           endLeaf: (context, line) =>
             itemMarker.test(line.text.slice(line.pos)) && (line as HeldLine).depth < context.depth,
+        },
+        {
+          // The parser's own extension also finds a box in the later paragraphs of an item, which GitHub reads as text.
+          name: 'Task',
+          before: 'SetextHeading',
+          leaf(context, leaf) {
+            const { input, lineStart } = context as unknown as ReadingContext;
+            const isTask =
+              box.test(leaf.content) &&
+              context.parentType().name === 'ListItem' &&
+              markerBeforeWords.test(input.read(lineStart, leaf.start).trimEnd());
+            return isTask ? taskParser : null;
+          },
         },
       ],
       parseInline: [

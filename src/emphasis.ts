@@ -14,6 +14,7 @@ import { pressedWherePossible } from './linesPressed.js';
 import {
   characterOf,
   marksOf,
+  withoutNewBoxes,
   type MarkCharacter,
   type Marker,
   type NamedRange,
@@ -118,7 +119,10 @@ function pressedLines(
     if (selected !== null && hasStyles(units, after, intended) && keepsOther) {
       const result = written(plan, selected);
       const read = contentOf(result.text, content.character);
-      if (hasPhrasesOf(read, plan) && isSame(read.structure, content.structure)) {
+      const structure = removes
+        ? withoutNewBoxes(read.structure, content.structure)
+        : read.structure;
+      if (hasPhrasesOf(read, plan) && isSame(structure, content.structure)) {
         return result;
       }
     }
@@ -134,7 +138,11 @@ function failingLines(content: Content, lines: Spans, marker: Marker, removes: b
   const after = coverage(units, plan.spans[marker]);
   const planned = readingOfLines(plan);
   const { text } = written(plan, wholeOf(lines));
-  const read = readingOfLines(contentOf(text, content.character));
+  const reread = contentOf(text, content.character);
+  const structure = removes
+    ? withoutNewBoxes(reread.structure, content.structure)
+    : reread.structure;
+  const read = readingOfLines({ ...reread, structure });
   let lineNumber = 0;
   let position = 0;
   return lines.filter(({ start, end }) => {
@@ -196,9 +204,17 @@ function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
 function wrapCaretIn(selection: TextSelection, marker: Marker): TextSelection {
   const character = characterOf(marker);
   const text = withMarksAfterSpaces(selection.text, selection.end, character);
-  const { atoms, untouchable, addresses } = marksOf(text, character);
+  const { atoms, untouchable, addresses, others } = marksOf(text, character);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
-  const caret = atom?.end ?? selection.end;
+  const box = others.find(
+    ({ name, start, end }) =>
+      name === 'TaskMarker' && start <= selection.end && selection.end <= end,
+  );
+  // Without a space after it the box is no longer one when anything is typed there.
+  if (box !== undefined && !/[ \t]/.test(text.charAt(box.end))) {
+    return selection;
+  }
+  const caret = atom?.end ?? (box === undefined ? selection.end : box.end + 1);
   const isUntouchable = [...untouchable, ...addresses].some(
     (block) => block.start <= caret && caret <= block.end && !isEmptyPair(text, block, caret),
   );

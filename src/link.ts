@@ -3,7 +3,7 @@ import { withWholeCharacters } from './characters.js';
 import { contentTree, hasPairedParentheses } from './contentTree.js';
 import { endOfWordsAbove, startOfLine, wordsFinder } from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
-import { marksOf, type NamedRange, type Range } from './markdownTree.js';
+import { marksOf, type NamedRange, type Range, withoutNewBoxes } from './markdownTree.js';
 import { contains, firstFrom, overlaps } from './ranges.js';
 import type { TextSelection } from './textSelection.js';
 
@@ -324,7 +324,9 @@ function withoutLinks(selection: TextSelection, links: readonly Link[]): TextSel
   const { text } = selection;
   const edits = links.flatMap((link) => editsOf(link));
   const written = edited(text, edits);
-  if (!changesOnlyLinks(text, links, written) || !isSameWithoutUntyped(text, links, written)) {
+  const { before, after } = readingsOf(text, links, written);
+  const isRight = JSON.stringify(before) === JSON.stringify(withoutNewBoxes(after, before));
+  if (!isRight || !isSameWithoutUntyped(text, links, written)) {
     return null;
   }
   const moved = moverOver(edits);
@@ -369,7 +371,7 @@ function linksToKeep(text: string, links: readonly Link[]): readonly Link[] {
   if (last !== undefined && !isSameWithoutUntyped(text, [last], edited(text, editsOf(last)))) {
     kept.add(last);
   }
-  for (const { start } of innermost(differencesOf(before, after))) {
+  for (const { start } of innermost(differencesOf(before, withoutNewBoxes(after, before)))) {
     const next = firstFrom(starts, start + 1);
     const line = startOfLine(typed, start);
     const beside = [next - 1, next].find(

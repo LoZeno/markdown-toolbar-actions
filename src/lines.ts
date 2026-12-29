@@ -1,8 +1,11 @@
 import { marksOf, type Range } from './markdownTree.js';
 
-const markerNames = /^(?:ListMark|QuoteMark|HeaderMark)$/;
+const markerNames = /^(?:ListMark|QuoteMark|HeaderMark|TaskMarker)$/;
 
-/** Finds where the words of a line start, after its list, quote and heading markers and the spaces around them. */
+/**
+ * Finds where the words of a line start, after its list, quote and heading markers, the box of a task and the spaces
+ * around them.
+ */
 export function wordsFinder(text: string): (lineStart: number) => number {
   const ends = new Map(
     marksOf(text)
