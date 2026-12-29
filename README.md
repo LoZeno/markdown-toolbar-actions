@@ -135,8 +135,8 @@ wiring.
   change, as with indented code below an empty list item.
 - When all the selected lines are in blocks with fences, of backticks or tildes, Code block takes those fences away. At
   a caret, or with only some of the lines selected, it selects all lines of the code. The words are then read as
-  Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them, or join a
-  quote below. The fences stay where that is not enough, as around a line that starts another code block when the text
+  Markdown again. A blank line keeps them apart where they would change the kind of a block right beside them, also in a
+  quote or list item whose first or last line is empty, or join a quote below. The fences stay where that is not enough, as around a line that starts another code block when the text
   below would go in it or the code holds nothing else, around indented lines that the list above would take in or that
   would leave their own list item, around indented lines right after a list marker when words below them in the item
   would no longer have its indent, and around the address of a link elsewhere, which a reader would no longer see. They

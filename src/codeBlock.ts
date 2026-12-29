@@ -590,7 +590,10 @@ function withoutFences(
       .reverse(),
   );
   for (;;) {
-    const edits = unfenced.flatMap((one) => editsWithoutFences(text, one));
+    const edits = unfenced.flatMap((one) => [
+      ...blankLineAboveItem(text, one),
+      ...editsWithoutFences(text, one),
+    ]);
     const result = edited(text, edits);
     const move = moverAfter(edits);
     const after = blocksOf(result);
@@ -714,15 +717,20 @@ function keepApart(
   misplaced: readonly Unfenced[],
   joined: readonly Unfenced[],
 ): boolean {
-  const starts = new Set(changed.map(({ start }) => startOfLine(text, start)));
-  const ends = new Set(changed.map(({ end }) => endOfLine(text, end)));
+  // The first or last line of a quote or list item can be empty, with the changed block further from the code.
+  const around = [...changed, ...new Set(changed.flatMap(({ holders }) => holders))];
+  const starts = new Set(around.map(({ start }) => startOfLine(text, start)));
+  const ends = new Set(around.map(({ end }) => endOfLine(text, end)));
   let isNew = false;
   for (const one of unfenced) {
     const above = startOfLine(text, one.code.start) - 1;
-    const isBelowWords = !blankOrQuoted.test(text.slice(startOfLine(text, above), above));
+    const wordsAbove = lineStartIn(text, startOfLine(text, above), one.code.holders).position;
+    const isBelowWords = above >= 0 && !blank.test(text.slice(wordsAbove, above));
     if (!one.isApartAbove && (ends.has(above) || (misplaced.includes(one) && isBelowWords))) {
+      // That can be enough for the text below too, which a second blank line could take out of an empty list item.
       one.isApartAbove = true;
       isNew = true;
+      continue;
     }
     const isBesideChange = starts.has(endOfLine(text, one.code.end) + 1) || joined.includes(one);
     if (!one.isApartBelow && isBesideChange) {
@@ -767,6 +775,20 @@ function codeLines(text: string, { node, start, end }: Leaf): Range | null {
     start: first,
     end: close === undefined ? last : endOfWords(text, startOfLine(text, last)),
   };
+}
+
+/**
+ * The blank line that keeps code on the line of a list marker apart from the text above. An item without words on that line
+ * cannot start right below a paragraph.
+ */
+function blankLineAboveItem(text: string, { code, isApartAbove }: Unfenced): readonly Edit[] {
+  const openLine = startOfLine(text, code.start);
+  const first = code.holders.findIndex(({ item }) => item?.lineStart === openLine);
+  if (!isApartAbove || first < 0) {
+    return [];
+  }
+  const separator = prefixOf(code.holders.slice(0, first)).trimEnd();
+  return [{ start: openLine, end: openLine, text: separator + lineBreakOf(text) }];
 }
 
 function editsWithoutFences(

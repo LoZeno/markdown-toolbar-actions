@@ -5531,7 +5531,10 @@ var MarkdownActions = (() => {
       quotesOf(blocks).map(({ start }) => [startOfLine(text, start), start]).reverse()
     );
     for (; ; ) {
-      const edits = unfenced.flatMap((one) => editsWithoutFences(text, one));
+      const edits = unfenced.flatMap((one) => [
+        ...blankLineAboveItem(text, one),
+        ...editsWithoutFences(text, one)
+      ]);
       const result = edited(text, edits);
       const move = moverAfter(edits);
       const after = blocksOf(result);
@@ -5607,15 +5610,18 @@ var MarkdownActions = (() => {
     return inside.every(({ name: name2 }) => name2 === "FencedCode") && inside.some((leaf) => !hasClosingFence(leaf));
   }
   function keepApart(text, unfenced, changed2, misplaced, joined2) {
-    const starts = new Set(changed2.map(({ start }) => startOfLine(text, start)));
-    const ends = new Set(changed2.map(({ end }) => endOfLine(text, end)));
+    const around = [...changed2, ...new Set(changed2.flatMap(({ holders }) => holders))];
+    const starts = new Set(around.map(({ start }) => startOfLine(text, start)));
+    const ends = new Set(around.map(({ end }) => endOfLine(text, end)));
     let isNew = false;
     for (const one of unfenced) {
       const above = startOfLine(text, one.code.start) - 1;
-      const isBelowWords = !blankOrQuoted.test(text.slice(startOfLine(text, above), above));
+      const wordsAbove = lineStartIn(text, startOfLine(text, above), one.code.holders).position;
+      const isBelowWords = above >= 0 && !blank.test(text.slice(wordsAbove, above));
       if (!one.isApartAbove && (ends.has(above) || misplaced.includes(one) && isBelowWords)) {
         one.isApartAbove = true;
         isNew = true;
+        continue;
       }
       const isBesideChange = starts.has(endOfLine(text, one.code.end) + 1) || joined2.includes(one);
       if (!one.isApartBelow && isBesideChange) {
@@ -5654,6 +5660,15 @@ var MarkdownActions = (() => {
       start: first,
       end: close === void 0 ? last : endOfWords(text, startOfLine(text, last))
     };
+  }
+  function blankLineAboveItem(text, { code, isApartAbove }) {
+    const openLine = startOfLine(text, code.start);
+    const first = code.holders.findIndex(({ item }) => item?.lineStart === openLine);
+    if (!isApartAbove || first < 0) {
+      return [];
+    }
+    const separator = prefixOf(code.holders.slice(0, first)).trimEnd();
+    return [{ start: openLine, end: openLine, text: separator + lineBreakOf(text) }];
   }
   function editsWithoutFences(text, { code, isApartAbove, isApartBelow }) {
     const { holders, start, end } = code;

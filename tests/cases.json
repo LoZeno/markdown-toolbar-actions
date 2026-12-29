@@ -22403,6 +22403,31 @@
     }
   },
   {
+    "name": "divider goes below an empty list item with four spaces and a Windows line break",
+    "button": "divider",
+    "text": "- a\r\n-    ",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "- a\r\n-    \r\n\r\n---\r\n",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "divider goes below an empty list item with four spaces and a Windows line break, pressed twice",
+    "button": "divider",
+    "text": "- a\r\n-    ",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "- a\r\n-    \r\n\r\n",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
     "name": "bold on a whole task marks its words",
     "button": "bold",
     "text": "- [ ] Ask Zed",
@@ -23285,6 +23310,31 @@
     }
   },
   {
+    "name": "blockquote quotes only the numbered item right below a table",
+    "button": "blockquote",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x",
+    "start": 33,
+    "end": 33,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n> 2. x",
+      "start": 35,
+      "end": 35
+    }
+  },
+  {
+    "name": "blockquote quotes only the numbered item right below a table, pressed twice",
+    "button": "blockquote",
+    "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x",
+    "start": 33,
+    "end": 33,
+    "presses": 2,
+    "expected": {
+      "text": "| a | b |\n| - | - |\n| 1 | 2 |\n2. x",
+      "start": 33,
+      "end": 33
+    }
+  },
+  {
     "name": "link takes the words of a task in a quote that are an underlined heading",
     "button": "link",
     "text": "> - [x] a\n>   ---",
@@ -23335,6 +23385,31 @@
     }
   },
   {
+    "name": "link goes in an empty list item with four spaces and a Windows line break",
+    "button": "link",
+    "text": "-    \r\n- b",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "-    [text](url)\r\n- b",
+      "start": 6,
+      "end": 10
+    }
+  },
+  {
+    "name": "link goes in an empty list item with four spaces and a Windows line break, pressed twice",
+    "button": "link",
+    "text": "-    \r\n- b",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "-    \r\n- b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
     "name": "image takes the words of a task in a quote that are an underlined heading",
     "button": "image",
     "text": "> - [x] a\n>   ---",
@@ -23357,6 +23432,31 @@
       "text": "> - [x] a\n>   ---",
       "start": 8,
       "end": 9
+    }
+  },
+  {
+    "name": "image goes in an empty list item with four spaces and a Windows line break",
+    "button": "image",
+    "text": "-    \r\n- b",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "-    ![alt text](url)\r\n- b",
+      "start": 7,
+      "end": 15
+    }
+  },
+  {
+    "name": "image goes in an empty list item with four spaces and a Windows line break, pressed twice",
+    "button": "image",
+    "text": "-    \r\n- b",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "-    \r\n- b",
+      "start": 5,
+      "end": 5
     }
   },
   {
@@ -23407,6 +23507,31 @@
       "text": "- [ ] `a`",
       "start": 7,
       "end": 8
+    }
+  },
+  {
+    "name": "inlineCode goes on an empty quoted line with four spaces and a Windows line break",
+    "button": "inlineCode",
+    "text": ">    \r\n> b",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": ">    ``\r\n> b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "inlineCode goes on an empty quoted line with four spaces and a Windows line break, pressed twice",
+    "button": "inlineCode",
+    "text": ">    \r\n> b",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": ">    \r\n> b",
+      "start": 5,
+      "end": 5
     }
   },
   {
@@ -27032,6 +27157,131 @@
       "text": "-    ```\n\n     npm\n     ```\n      Then",
       "start": 18,
       "end": 18
+    }
+  },
+  {
+    "name": "codeBlock keeps a list item that starts with an empty line apart below",
+    "button": "codeBlock",
+    "text": "```\nnpm ci\n```\n-\n  Zed",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "npm ci\n\n-\n  Zed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock keeps a list item that starts with an empty line apart below, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nnpm ci\n```\n-\n  Zed",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm ci\n```\n\n-\n  Zed",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock keeps a numbered item that starts with an empty line apart below",
+    "button": "codeBlock",
+    "text": "```\nnpm ci\n```\n2.\n   Zed",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "npm ci\n\n2.\n   Zed",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "codeBlock keeps a numbered item that starts with an empty line apart below, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nnpm ci\n```\n2.\n   Zed",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm ci\n```\n\n2.\n   Zed",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "codeBlock keeps quoted code apart from a quote above that ends in an empty line",
+    "button": "codeBlock",
+    "text": "> Zed\n>\n```\n> pays\n```",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "> Zed\n>\n\n> pays",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock keeps quoted code apart from a quote above that ends in an empty line, pressed twice",
+    "button": "codeBlock",
+    "text": "> Zed\n>\n```\n> pays\n```",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "> Zed\n>\n\n> ```\n> pays\n> ```",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock keeps an item that gets an empty first line apart from words above",
+    "button": "codeBlock",
+    "text": "Zed\n- ```\n\n  npm\n  ```",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "Zed\n\n- \n  npm",
+      "start": 7,
+      "end": 13
+    }
+  },
+  {
+    "name": "codeBlock keeps an item that gets an empty first line apart from words above, pressed twice",
+    "button": "codeBlock",
+    "text": "Zed\n- ```\n\n  npm\n  ```",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n- ```\n  \n  npm\n  ```",
+      "start": 13,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock takes empty fences away in an item between words",
+    "button": "codeBlock",
+    "text": "Zed\n- ```\n\n  ```\n  pays",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "Zed\n\n- \n  pays",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "codeBlock takes empty fences away in an item between words, pressed twice",
+    "button": "codeBlock",
+    "text": "Zed\n- ```\n\n  ```\n  pays",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Zed\n\n- ```\n  \n  ```\n  pays",
+      "start": 13,
+      "end": 13
     }
   }
 ]

@@ -347,6 +347,25 @@ const aboveWords = ['- ', '-   ', '1. ', '> - '].flatMap((marker) =>
   ),
 );
 
+/** Fences between quotes and list items, some of which have an empty line right beside them. */
+const betweenBlocks = ['Zed', '> Zed\n>', '- Zed\n-', '> - Zed\n>', '- > Zed\n  >'].flatMap(
+  (above) =>
+    ['Zed', '-\n  Zed', '2.\n   Zed', '>\n> Zed', '- -\n    Zed', '> -\n>   Zed'].flatMap((below) =>
+      ['npm', '> npm', '- npm'].map((code) => {
+        const text = `${above}\n\`\`\`\n${code}\n\`\`\`\n${below}`;
+        const caret = text.indexOf('npm');
+        return { text, start: caret, end: caret };
+      }),
+    ),
+);
+
+describe('a code block between quotes and list items', () => {
+  it('loses its fences', () => {
+    const kept = betweenBlocks.filter((before) => press('codeBlock', before).text.includes('```'));
+    expect(kept).toEqual([]);
+  });
+});
+
 describe('a code block in list items and quotes with more spaces', () => {
   it('is the same with Windows line ends below an empty marker', () => {
     const wrong = emptyMarkers.filter((before) => {
