@@ -120,6 +120,7 @@ const codes = [
   '| a |\n| - |',
   '  npm\n\nci',
   '\n\nnpm',
+  'npm\n',
 ];
 const belowCode = [
   '',
@@ -180,8 +181,13 @@ function withWindowsLineEnds({ text, start, end }: TextSelection): TextSelection
 }
 
 /** Every selection that starts and ends in the lines of some code. */
-const partlySelected = ['a\nb\nc', 'a\n\nb', 'a\n  b\n'].flatMap((code) => {
-  const text = `Zed\n\n\`\`\`\n${code}\n\`\`\`\n\npays`;
+const partlySelected = [
+  { indent: '', code: 'a\nb\nc' },
+  { indent: '', code: 'a\n\nb' },
+  { indent: '', code: 'a\n  b\n' },
+  { indent: '  ', code: 'a\n  b\n  c' },
+].flatMap(({ indent, code }) => {
+  const text = `Zed\n\n${indent}\`\`\`\n${indent}${code}\n${indent}\`\`\`\n\npays`;
   const first = text.indexOf(code);
   const positions = Array.from({ length: code.length + 1 }, (_, index) => first + index);
   return positions.flatMap((start) =>

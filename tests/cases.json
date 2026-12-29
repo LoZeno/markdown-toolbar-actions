@@ -26133,5 +26133,80 @@
       "start": 2,
       "end": 2
     }
+  },
+  {
+    "name": "codeBlock takes the fences of quoted code that ends in a blank line in an item away",
+    "button": "codeBlock",
+    "text": "> - x\n>\n>   ```\n>   a\n>\n>   ```",
+    "start": 21,
+    "end": 21,
+    "expected": {
+      "text": "> - x\n>\n>   a\n>",
+      "start": 8,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock takes the fences of quoted code that ends in a blank line in an item away, pressed twice",
+    "button": "codeBlock",
+    "text": "> - x\n>\n>   ```\n>   a\n>\n>   ```",
+    "start": 21,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "> - x\n>\n>   ```\n>   a\n>\n>   ```",
+      "start": 16,
+      "end": 23
+    }
+  },
+  {
+    "name": "codeBlock keeps a blank quoted line at the end of the selection in the item",
+    "button": "codeBlock",
+    "text": "> - x\n>\n>   a\n>",
+    "start": 12,
+    "end": 15,
+    "expected": {
+      "text": "> - x\n>\n>   ```\n>   a\n>\n>   ```",
+      "start": 20,
+      "end": 23
+    }
+  },
+  {
+    "name": "codeBlock keeps a blank quoted line at the end of the selection in the item, pressed twice",
+    "button": "codeBlock",
+    "text": "> - x\n>\n>   a\n>",
+    "start": 12,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "> - x\n>\n>   a\n>",
+      "start": 12,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock selects all lines when fences with an indent go and the selection ended before the last words",
+    "button": "codeBlock",
+    "text": "  ```\n  npm ci\n  npm test\n  ```",
+    "start": 8,
+    "end": 17,
+    "expected": {
+      "text": "npm ci\nnpm test",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock selects all lines when fences with an indent go and the selection ended before the last words, pressed twice",
+    "button": "codeBlock",
+    "text": "  ```\n  npm ci\n  npm test\n  ```",
+    "start": 8,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm ci\nnpm test\n```",
+      "start": 4,
+      "end": 19
+    }
   }
 ]

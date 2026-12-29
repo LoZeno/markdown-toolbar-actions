@@ -346,11 +346,13 @@ function wholeBlocks(
   // Growing by one block at a time would search all of them for each line of a long paragraph.
   const byStart = [...whole, ...containers].sort((one, other) => one.start - other.start);
   const byEnd = [...byStart].sort((one, other) => other.end - one.end);
+  const heldEnd = endOfHeldLines(text, containers, lines);
   const grownOver = (range: Range, blocks: readonly Range[]) => {
     let { start, end } = range;
     for (const one of blocks) {
       const current = { start, end };
-      if (touches(one, current) && !(partial.has(one) && holdsLines(text, one, current))) {
+      const held = { start, end: end === lines.end ? heldEnd : end };
+      if (touches(one, current) && !(partial.has(one) && holdsLines(text, one, held))) {
         start = Math.min(start, startOfLine(text, one.start));
         end = Math.max(end, endOfWords(text, one.end));
       }
@@ -373,15 +375,32 @@ function holdsLines(text: string, container: Range, lines: Range): boolean {
   );
 }
 
+/**
+ * Where the lines end for the list items that could hold them. An item in a quote stops at its last words, though blank
+ * lines of the quote below them can go on in the item.
+ */
+function endOfHeldLines(text: string, containers: readonly Container[], lines: Range): number {
+  let { end } = lines;
+  while (end > lines.start && blankOrQuoted.test(text.slice(startOfLine(text, end), end))) {
+    end = Math.max(lines.start, startOfLine(text, end) - 1);
+  }
+  const held = { start: lines.start, end };
+  const cutsQuote = containers.some(
+    (one) => one.item === null && holdsLines(text, one, held) && !holdsLines(text, one, lines),
+  );
+  return cutsQuote ? lines.end : end;
+}
+
 function withFences(selection: TextSelection, blocks: Blocks, lines: Range): TextSelection | null {
   const { text } = selection;
   if (hidesUsedAddress(text, lines)) {
     return null;
   }
   const isEmpty = blankOrQuoted.test(text.slice(lines.start, lines.end));
+  const held = { start: lines.start, end: endOfHeldLines(text, blocks.containers, lines) };
   const holders = isEmpty
     ? holdersOfEmptyLine(text, lines)
-    : blocks.containers.filter((one) => holdsLines(text, one, lines));
+    : blocks.containers.filter((one) => holdsLines(text, one, held));
   const prefix = prefixOf(holders);
   const lineBreak = lineBreakOf(text);
   const fence = fenceFor(text.slice(lines.start, lines.end));
@@ -562,7 +581,7 @@ function withoutFences(
       const lines = codes.map((code) => movedLines(text, code, move));
       return givesAddress(result, lines) || startsLongerCode(result, lines)
         ? null
-        : { text: result, ...selectionOfCode(selection, codes, move) };
+        : { text: result, ...selectionOfCode(selection, codes, result, move) };
     }
     if (!keepApart(text, unfenced, changed, misplaced)) {
       return null;
@@ -753,6 +772,7 @@ function outdentedStart(
 function selectionOfCode(
   { text, start, end }: TextSelection,
   codes: readonly Leaf[],
+  result: string,
   move: Move,
 ): Range {
   const lines = codes.map(
@@ -764,7 +784,10 @@ function selectionOfCode(
   const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= lastSelected;
   const from = isOnAll ? Math.min(Math.max(start, first), last) : first;
   const to = isOnAll ? Math.min(Math.max(end, first), last) : last;
-  return { start: move(from), end: move(to) };
+  const moved = { start: move(from), end: move(to) };
+  // Without the indent of the fences, an end in front of the last line's words can be at the start of that line.
+  const losesLine = lastPosition({ text: result, ...moved }) < moved.end;
+  return losesLine ? { start: move(first), end: move(last) } : moved;
 }
 
 function edited(text: string, edits: readonly Edit[]): string {

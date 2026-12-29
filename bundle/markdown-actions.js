@@ -5149,11 +5149,13 @@ var MarkdownActions = (() => {
     ];
     const byStart3 = [...whole, ...containers3].sort((one, other) => one.start - other.start);
     const byEnd = [...byStart3].sort((one, other) => other.end - one.end);
+    const heldEnd = endOfHeldLines(text, containers3, lines);
     const grownOver = (range2, blocks) => {
       let { start, end } = range2;
       for (const one of blocks) {
         const current = { start, end };
-        if (touches(one, current) && !(partial.has(one) && holdsLines(text, one, current))) {
+        const held = { start, end: end === lines.end ? heldEnd : end };
+        if (touches(one, current) && !(partial.has(one) && holdsLines(text, one, held))) {
           start = Math.min(start, startOfLine(text, one.start));
           end = Math.max(end, endOfWords(text, one.end));
         }
@@ -5172,13 +5174,25 @@ var MarkdownActions = (() => {
   function holdsLines(text, container, lines) {
     return startOfLine(text, container.start) <= lines.start && lines.end <= endOfLine(text, container.end);
   }
+  function endOfHeldLines(text, containers3, lines) {
+    let { end } = lines;
+    while (end > lines.start && blankOrQuoted.test(text.slice(startOfLine(text, end), end))) {
+      end = Math.max(lines.start, startOfLine(text, end) - 1);
+    }
+    const held = { start: lines.start, end };
+    const cutsQuote = containers3.some(
+      (one) => one.item === null && holdsLines(text, one, held) && !holdsLines(text, one, lines)
+    );
+    return cutsQuote ? lines.end : end;
+  }
   function withFences(selection, blocks, lines) {
     const { text } = selection;
     if (hidesUsedAddress(text, lines)) {
       return null;
     }
     const isEmpty = blankOrQuoted.test(text.slice(lines.start, lines.end));
-    const holders = isEmpty ? holdersOfEmptyLine(text, lines) : blocks.containers.filter((one) => holdsLines(text, one, lines));
+    const held = { start: lines.start, end: endOfHeldLines(text, blocks.containers, lines) };
+    const holders = isEmpty ? holdersOfEmptyLine(text, lines) : blocks.containers.filter((one) => holdsLines(text, one, held));
     const prefix = prefixOf(holders);
     const lineBreak = lineBreakOf(text);
     const fence = fenceFor(text.slice(lines.start, lines.end));
@@ -5303,7 +5317,7 @@ var MarkdownActions = (() => {
       const misplaced = misplacedIn(text, unfenced, after, move);
       if (changed2.length === 0 && misplaced.length === 0) {
         const lines = codes.map((code) => movedLines(text, code, move));
-        return givesAddress(result, lines) || startsLongerCode(result, lines) ? null : { text: result, ...selectionOfCode(selection, codes, move) };
+        return givesAddress(result, lines) || startsLongerCode(result, lines) ? null : { text: result, ...selectionOfCode(selection, codes, result, move) };
       }
       if (!keepApart(text, unfenced, changed2, misplaced)) {
         return null;
@@ -5438,7 +5452,7 @@ var MarkdownActions = (() => {
     const spaces = " ".repeat(Math.max(0, width - removed));
     return { start: position, end, spaces, isWhole };
   }
-  function selectionOfCode({ text, start, end }, codes, move) {
+  function selectionOfCode({ text, start, end }, codes, result, move) {
     const lines = codes.map(
       (code) => codeLines(text, code) ?? { start: code.start, end: code.start }
     );
@@ -5448,7 +5462,9 @@ var MarkdownActions = (() => {
     const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= lastSelected;
     const from = isOnAll ? Math.min(Math.max(start, first), last) : first;
     const to = isOnAll ? Math.min(Math.max(end, first), last) : last;
-    return { start: move(from), end: move(to) };
+    const moved = { start: move(from), end: move(to) };
+    const losesLine = lastPosition({ text: result, ...moved }) < moved.end;
+    return losesLine ? { start: move(first), end: move(last) } : moved;
   }
   function edited(text, edits) {
     let result = "";
