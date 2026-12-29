@@ -332,9 +332,11 @@ CI fails when the committed bundle does not match `src`. The bundle includes the
 Dependabot's included, also needs `npm run bundle` and the rebuilt file committed with it.
 
 `tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same as the
-`wellFormed` cases. The texts are the same in every run. `tests/generatedCode.test.ts` does the same for Inline
-code, and `tests/generatedCodeBlock.test.ts` checks where Code block puts its fences. `tests/longText.test.ts` presses
-many of the buttons on long texts, and checks how long that takes or how often the text is read.
+`wellFormed` cases. The texts are the same in every run. `tests/generatedCode.test.ts` does the same for Inline code,
+and `tests/generatedCodeBlock.test.ts` checks where Code block puts its fences. `tests/generatedTabs.test.ts` compares
+each button on lines with a tab right after a quote marker with the same lines written with spaces.
+`tests/longText.test.ts` presses many of the buttons on long texts, and checks how long that takes or how often the text
+is read.
 
 ## Release
 

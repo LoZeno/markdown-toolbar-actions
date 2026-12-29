@@ -5472,11 +5472,14 @@ var MarkdownActions = (() => {
     const openLine = startOfLine(text, start);
     const outer = lineStartIn(text, openLine, holders);
     const indent = columnAt(text, start, outer) - outer.column + outer.spare;
+    const isOnItemLine = holders.some(({ item }) => item?.lineStart === openLine);
+    if (lines === null && isOnItemLine) {
+      return [{ start: outer.position, end: codeEnd, text: below, isBehind: true }];
+    }
     if (lines === null) {
       const outdented2 = editsWithoutIndent(text, openLine, holders, indent);
       return [...outdented2, { start, end: codeEnd, text: below, isBehind: true }];
     }
-    const isOnItemLine = holders.some(({ item }) => item?.lineStart === openLine);
     const first = outdentedStart(text, lines.start, holders, indent);
     const opening = isOnItemLine ? { start: outer.position, end: first.end, text: first.spaces } : { start: openLine, end: lines.start, text: isApartAbove ? separator + lineBreak : "" };
     const outdented = [];

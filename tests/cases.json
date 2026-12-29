@@ -22885,6 +22885,31 @@
     }
   },
   {
+    "name": "bold goes on an empty line that tabs put in a quoted item",
+    "button": "bold",
+    "text": ">\t- # h\n>\t\t",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": ">\t- # h\n>\t\t****",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "bold goes on an empty line that tabs put in a quoted item, pressed twice",
+    "button": "bold",
+    "text": ">\t- # h\n>\t\t",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": ">\t- # h\n>\t\t",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
     "name": "italic goes away from around the box of a task and its words",
     "button": "italic",
     "text": "- *[ ] Ask Zed*",
@@ -23282,6 +23307,31 @@
       "text": "> - [x] a\n>   ---",
       "start": 8,
       "end": 9
+    }
+  },
+  {
+    "name": "link goes on an empty line after a quote marker and a tab",
+    "button": "link",
+    "text": ">\tZed\n>\t",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": ">\tZed\n>\t[text](url)",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "link goes on an empty line after a quote marker and a tab, pressed twice",
+    "button": "link",
+    "text": ">\tZed\n>\t",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": ">\tZed\n>\t",
+      "start": 8,
+      "end": 8
     }
   },
   {
@@ -23835,6 +23885,31 @@
     }
   },
   {
+    "name": "bulletedList makes an item of a line that a tab puts in a quoted item",
+    "button": "bulletedList",
+    "text": "> - a\n>\tb",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "> - a\n>\t- b",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "bulletedList makes an item of a line that a tab puts in a quoted item, pressed twice",
+    "button": "bulletedList",
+    "text": "> - a\n>\tb",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "> - a\n>\tb",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
     "name": "numberedList takes many spaces behind the box of a task away with it",
     "button": "numberedList",
     "text": "- [ ]     a",
@@ -24007,6 +24082,31 @@
       "text": "Ask Zed",
       "start": 4,
       "end": 4
+    }
+  },
+  {
+    "name": "heading leaves a quoted line alone that a tab and spaces make code",
+    "button": "heading",
+    "text": "> \n>\t  Zed",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "> \n>\t  Zed",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "heading leaves a quoted line alone that a tab and spaces make code, pressed twice",
+    "button": "heading",
+    "text": "> \n>\t  Zed",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "> \n>\t  Zed",
+      "start": 10,
+      "end": 10
     }
   },
   {
@@ -26507,6 +26607,56 @@
       "text": "```\nReply:\n> yes\n```\n\n> Kira wrote this.\n\nZed",
       "start": 4,
       "end": 16
+    }
+  },
+  {
+    "name": "codeBlock keeps the list marker when empty fences after a tab go",
+    "button": "codeBlock",
+    "text": "1. >\t```\n   > ```",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "1. >\t",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "codeBlock keeps the list marker when empty fences after a tab go, pressed twice",
+    "button": "codeBlock",
+    "text": "1. >\t```\n   > ```",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "1. > ```\n   >    \n   > ```",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock keeps an item between others when empty fences after a tab go",
+    "button": "codeBlock",
+    "text": "1. a\n2. >\t```\n   > ```\n3. b",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "1. a\n2. >\t\n3. b",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "codeBlock keeps an item between others when empty fences after a tab go, pressed twice",
+    "button": "codeBlock",
+    "text": "1. a\n2. >\t```\n   > ```\n3. b",
+    "start": 13,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n2. > ```\n   >    \n   > ```\n3. b",
+      "start": 22,
+      "end": 22
     }
   }
 ]
