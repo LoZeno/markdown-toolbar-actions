@@ -26658,5 +26658,55 @@
       "start": 22,
       "end": 22
     }
+  },
+  {
+    "name": "codeBlock gives a line of equals signs below a quote its marker",
+    "button": "codeBlock",
+    "text": "> a\n===",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "> ```\n> a\n> ===\n> ```",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock gives a line of equals signs below a quote its marker, pressed twice",
+    "button": "codeBlock",
+    "text": "> a\n===",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "> a\n> ===",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around an open code block that would take in the next one",
+    "button": "codeBlock",
+    "text": "```\na\n```\n\n```\n~~~\n```\n\n```\nb\n```",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "a\n\n```\n~~~\n```\n\nb",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "codeBlock keeps the fences around an open code block that would take in the next one, pressed twice",
+    "button": "codeBlock",
+    "text": "```\na\n```\n\n```\n~~~\n```\n\n```\nb\n```",
+    "start": 0,
+    "end": 33,
+    "presses": 2,
+    "expected": {
+      "text": "````\na\n\n```\n~~~\n```\n\nb\n````",
+      "start": 5,
+      "end": 22
+    }
   }
 ]

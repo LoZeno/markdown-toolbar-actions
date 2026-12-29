@@ -595,7 +595,7 @@ function withoutFences(
     if (changed.length === 0 && misplaced.length === 0 && joined.length === 0) {
       const lines = codes.map((code) => movedLines(text, code, move));
       return givesAddress(result, lines) ||
-        startsLongerCode(result, lines) ||
+        startsLongerCode(result, after, lines) ||
         isOnlyOpenCode(after, lines)
         ? null
         : { text: result, ...selectionOfCode(selection, codes, result, move) };
@@ -657,23 +657,28 @@ function givesAddress(text: string, codes: readonly Range[]): boolean {
   );
 }
 
-/** Whether four tildes that were code now start a code block with the text below in it, which `contentTree` leaves out. */
-function startsLongerCode(text: string, codes: readonly Range[]): boolean {
-  const withTildes = codes.filter(({ start, end }) => text.slice(start, end).includes('~~~~'));
-  if (withTildes.length === 0) {
-    return false;
+/**
+ * Whether a line that was code now starts a code block with the text below its own block in it. `contentTree` reads four
+ * tildes alone on a line as words, so those are looked for in the text as Markdown shows it.
+ */
+function startsLongerCode(text: string, { leaves }: Blocks, codes: readonly Range[]): boolean {
+  const found: Range[] = leaves.filter(({ name }) => name === 'FencedCode');
+  if (codes.some(({ start, end }) => text.slice(start, end).includes('~~~~'))) {
+    contentTreeAsShown(text).tree.iterate({
+      enter: ({ name, from, to }) => {
+        if (name === 'FencedCode') {
+          found.push({ start: from, end: to });
+        }
+      },
+    });
   }
-  let isLonger = false;
-  contentTreeAsShown(text).tree.iterate({
-    enter: ({ name, from, to }) => {
-      isLonger ||=
-        name === 'FencedCode' &&
-        withTildes.some(
-          ({ start, end }) => start <= from && from <= end && end < endOfWordsAbove(text, to),
-        );
-    },
+  const starts = codes.map(({ start }) => start);
+  return found.some((block) => {
+    const code = codes[firstFrom(starts, block.start + 1) - 1];
+    return (
+      code !== undefined && block.start <= code.end && code.end < endOfWordsAbove(text, block.end)
+    );
   });
-  return isLonger;
 }
 
 /**

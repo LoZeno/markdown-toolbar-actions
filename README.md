@@ -194,8 +194,9 @@ wiring.
     that item or quote, without its marker in the code. When the first line of code right after a list marker starts
     with spaces, those count for the marker once the fences are gone, so the indent of the lines can come back
     different. On other words it can select more lines than before, writes a tab that stands before words as spaces,
-    gives unindented lines inside a list item or a quote the indent or the marker of the others, and leaves a blank line
-    it put in. Where the lines hold fences themselves, the second press can take those away too;
+    gives lines inside a list item or a quote that lack its indent or its marker the whole of it, before any spaces they
+    have, and leaves a blank line it put in. A line of `=` that gains it, as in `> a` with `===` right below, then makes
+    a heading of the words above it. Where the lines hold fences themselves, the second press can take those away too;
   - Quote twice also takes away quotes that were there before, gives every line of a quoted paragraph its marker, brings
     tabs before words or after a marker back as spaces, but not those inside code, gives the unindented lines inside a
     list item the indent of that item, leaves no spaces on an empty line, writes each marker as `> ` with no spaces

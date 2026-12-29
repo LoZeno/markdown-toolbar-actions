@@ -5353,7 +5353,7 @@ var MarkdownActions = (() => {
       });
       if (changed2.length === 0 && misplaced.length === 0 && joined2.length === 0) {
         const lines = codes.map((code) => movedLines(text, code, move));
-        return givesAddress(result, lines) || startsLongerCode(result, lines) || isOnlyOpenCode(after, lines) ? null : { text: result, ...selectionOfCode(selection, codes, result, move) };
+        return givesAddress(result, lines) || startsLongerCode(result, after, lines) || isOnlyOpenCode(after, lines) ? null : { text: result, ...selectionOfCode(selection, codes, result, move) };
       }
       if (!keepApart(text, unfenced, changed2, misplaced, joined2)) {
         return null;
@@ -5393,20 +5393,22 @@ var MarkdownActions = (() => {
       ({ from, to, uses }) => isInCode({ start: from, end: withoutReturn(text, to) }) && uses.some((use) => !isInCode({ start: use.from, end: use.to }))
     );
   }
-  function startsLongerCode(text, codes) {
-    const withTildes = codes.filter(({ start, end }) => text.slice(start, end).includes("~~~~"));
-    if (withTildes.length === 0) {
-      return false;
+  function startsLongerCode(text, { leaves }, codes) {
+    const found = leaves.filter(({ name: name2 }) => name2 === "FencedCode");
+    if (codes.some(({ start, end }) => text.slice(start, end).includes("~~~~"))) {
+      contentTreeAsShown(text).tree.iterate({
+        enter: ({ name: name2, from, to }) => {
+          if (name2 === "FencedCode") {
+            found.push({ start: from, end: to });
+          }
+        }
+      });
     }
-    let isLonger = false;
-    contentTreeAsShown(text).tree.iterate({
-      enter: ({ name: name2, from, to }) => {
-        isLonger ||= name2 === "FencedCode" && withTildes.some(
-          ({ start, end }) => start <= from && from <= end && end < endOfWordsAbove(text, to)
-        );
-      }
+    const starts = codes.map(({ start }) => start);
+    return found.some((block) => {
+      const code = codes[firstFrom(starts, block.start + 1) - 1];
+      return code !== void 0 && block.start <= code.end && code.end < endOfWordsAbove(text, block.end);
     });
-    return isLonger;
   }
   function isOnlyOpenCode({ leaves }, codes) {
     const all = { start: codes[0]?.start ?? 0, end: codes.at(-1)?.end ?? 0 };
