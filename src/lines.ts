@@ -1,4 +1,5 @@
 import { marksOf, type Range } from './markdownTree.js';
+import type { TextSelection } from './textSelection.js';
 
 const markerNames = /^(?:ListMark|QuoteMark|HeaderMark|TaskMarker)$/;
 
@@ -72,4 +73,9 @@ export function lineBreakOf(text: string): string {
 export function endOfWords(text: string, position: number): number {
   const end = endOfLine(text, position);
   return text[end - 1] === '\r' ? end - 1 : end;
+}
+
+/** Where the selection ends; one that ends right after a line break does not hold the line below it. */
+export function lastPosition({ text, start, end }: TextSelection): number {
+  return end > start && text[end - 1] === '\n' ? end - 1 : end;
 }

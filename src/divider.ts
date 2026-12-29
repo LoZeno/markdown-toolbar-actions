@@ -1,6 +1,13 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { endOfLine, endOfWords, endOfWordsAbove, lineBreakOf, startOfLine } from './lines.js';
+import {
+  endOfLine,
+  endOfWords,
+  endOfWordsAbove,
+  lastPosition,
+  lineBreakOf,
+  startOfLine,
+} from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
 import type { TextSelection } from './textSelection.js';
@@ -94,11 +101,6 @@ function dividersAt(selection: TextSelection, dividers: readonly Divider[]): rea
     return onLines;
   }
   return dividers.filter((one) => !one.isHeld && endOfLine(text, one.start) === lines.start - 1);
-}
-
-/** Where the selection ends; one that ends right after a line break does not hold the line below it. */
-function lastPosition({ text, start, end }: TextSelection): number {
-  return end > start && text[end - 1] === '\n' ? end - 1 : end;
 }
 
 function withDivider(selection: TextSelection, { outermost }: Blocks): TextSelection {

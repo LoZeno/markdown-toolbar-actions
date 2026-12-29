@@ -25435,6 +25435,81 @@
     }
   },
   {
+    "name": "codeBlock takes one line out of a paragraph below a line that ends in a space",
+    "button": "codeBlock",
+    "text": "Run this: \nnpm ci",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "Run this: \n```\nnpm ci\n```",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "codeBlock takes one line out of a paragraph below a line that ends in a space, pressed twice",
+    "button": "codeBlock",
+    "text": "Run this: \nnpm ci",
+    "start": 15,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "Run this: \nnpm ci",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock takes one line out of a paragraph below a line break of two spaces",
+    "button": "codeBlock",
+    "text": "Run this:  \nnpm ci",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "Run this:  \n```\nnpm ci\n```",
+      "start": 20,
+      "end": 20
+    }
+  },
+  {
+    "name": "codeBlock takes one line out of a paragraph below a line break of two spaces, pressed twice",
+    "button": "codeBlock",
+    "text": "Run this:  \nnpm ci",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "Run this:  \nnpm ci",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "codeBlock selects all lines when the selection ended at the start of the last one",
+    "button": "codeBlock",
+    "text": "```\nnpm ci\nnpm test\n```",
+    "start": 4,
+    "end": 11,
+    "expected": {
+      "text": "npm ci\nnpm test",
+      "start": 0,
+      "end": 15
+    }
+  },
+  {
+    "name": "codeBlock selects all lines when the selection ended at the start of the last one, pressed twice",
+    "button": "codeBlock",
+    "text": "```\nnpm ci\nnpm test\n```",
+    "start": 4,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "```\nnpm ci\nnpm test\n```",
+      "start": 4,
+      "end": 19
+    }
+  },
+  {
     "name": "codeBlock in an empty list item",
     "button": "codeBlock",
     "text": "- ",

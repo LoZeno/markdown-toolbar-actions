@@ -1,6 +1,13 @@
 import type { SyntaxNode } from '@lezer/common';
 import { contentTree } from './contentTree.js';
-import { endOfLine, endOfWords, endOfWordsAbove, lineBreakOf, startOfLine } from './lines.js';
+import {
+  endOfLine,
+  endOfWords,
+  endOfWordsAbove,
+  lastPosition,
+  lineBreakOf,
+  startOfLine,
+} from './lines.js';
 import { pressedWherePossible } from './linesPressed.js';
 import type { Range } from './markdownTree.js';
 import { contains, firstFrom, touches } from './ranges.js';
@@ -303,9 +310,9 @@ function prefixOf(holders: readonly Container[]): string {
 }
 
 /** The selected lines without the blank ones at their ends, or the last of them when all are blank. */
-function linesWithWords({ text, start, end }: TextSelection): Range {
-  // A selection that ends right after a line break does not hold the line below it.
-  const last = end > start && text[end - 1] === '\n' ? end - 1 : end;
+function linesWithWords(selection: TextSelection): Range {
+  const { text, start } = selection;
+  const last = lastPosition(selection);
   const lines = { start: startOfLine(text, start), end: endOfWords(text, last) };
   const wordsEnd = endOfWordsAbove(text, lines.end);
   if (wordsEnd <= lines.start) {
@@ -465,7 +472,8 @@ function partsBeside(text: string, leaf: Leaf, lines: Range): readonly Leaf[] {
   }
   const parts: Leaf[] = [];
   if (leaf.start < lines.start) {
-    parts.push({ ...leaf, end: endOfWordsAbove(text, lines.start) });
+    // The parser counts the spaces at the end of the line above as part of the paragraph.
+    parts.push({ ...leaf, end: endOfWords(text, startOfLine(text, lines.start - 1)) });
   }
   if (leaf.end > lines.end) {
     const below = endOfLine(text, lines.end) + 1;
@@ -720,7 +728,8 @@ function selectionOfCode(
   );
   const first = lines[0]?.start ?? start;
   const last = lines.at(-1)?.end ?? end;
-  const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= end;
+  const lastSelected = lastPosition({ text, start, end });
+  const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= lastSelected;
   const from = isOnAll ? Math.min(Math.max(start, first), last) : first;
   const to = isOnAll ? Math.min(Math.max(end, first), last) : last;
   return { start: move(from), end: move(to) };

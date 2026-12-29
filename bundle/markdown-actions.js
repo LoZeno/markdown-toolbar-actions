@@ -4790,6 +4790,9 @@ var MarkdownActions = (() => {
     const end = endOfLine(text, position);
     return text[end - 1] === "\r" ? end - 1 : end;
   }
+  function lastPosition({ text, start, end }) {
+    return end > start && text[end - 1] === "\n" ? end - 1 : end;
+  }
 
   // src/linesPressed.ts
   var few = 8;
@@ -5121,8 +5124,9 @@ var MarkdownActions = (() => {
   function prefixOf(holders) {
     return holders.map(({ item }) => item === null ? "> " : " ".repeat(item.width)).join("");
   }
-  function linesWithWords({ text, start, end }) {
-    const last = end > start && text[end - 1] === "\n" ? end - 1 : end;
+  function linesWithWords(selection) {
+    const { text, start } = selection;
+    const last = lastPosition(selection);
     const lines = { start: startOfLine(text, start), end: endOfWords(text, last) };
     const wordsEnd = endOfWordsAbove(text, lines.end);
     if (wordsEnd <= lines.start) {
@@ -5241,7 +5245,7 @@ var MarkdownActions = (() => {
     }
     const parts = [];
     if (leaf.start < lines.start) {
-      parts.push({ ...leaf, end: endOfWordsAbove(text, lines.start) });
+      parts.push({ ...leaf, end: endOfWords(text, startOfLine(text, lines.start - 1)) });
     }
     if (leaf.end > lines.end) {
       const below = endOfLine(text, lines.end) + 1;
@@ -5419,7 +5423,8 @@ var MarkdownActions = (() => {
     );
     const first = lines[0]?.start ?? start;
     const last = lines.at(-1)?.end ?? end;
-    const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= end;
+    const lastSelected = lastPosition({ text, start, end });
+    const isOnAll = start <= endOfLine(text, first) && startOfLine(text, last) <= lastSelected;
     const from = isOnAll ? Math.min(Math.max(start, first), last) : first;
     const to = isOnAll ? Math.min(Math.max(end, first), last) : last;
     return { start: move(from), end: move(to) };
@@ -5513,9 +5518,6 @@ var MarkdownActions = (() => {
       return onLines;
     }
     return dividers.filter((one) => !one.isHeld && endOfLine(text, one.start) === lines.start - 1);
-  }
-  function lastPosition({ text, start, end }) {
-    return end > start && text[end - 1] === "\n" ? end - 1 : end;
   }
   function withDivider(selection, { outermost: outermost2 }) {
     const { text } = selection;
